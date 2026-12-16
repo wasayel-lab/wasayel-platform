@@ -204,7 +204,8 @@ public class DisplayTimeAbsentTests(ITestOutputHelper output)
         // مِن اللَحظَةِ المُخَزَّنَة).
         // ‏2026-11-12 (الموجَة ١٣ W13-6·٥ — ADR-051 §١٣): ‏29 ← 31 — `MeterIndex.razor` و`MeterStore.razor` (آخِرُ سَحبٍ لِلمُجَمِّعِ بِـ`Culture.FormatTime`
         // مِن اللَحظَةِ المُخَزَّنَة `meter.agg_cursor.pulled_at`).
-        Assert.Equal(31, callers.Count);
+        Assert.Equal(32, callers.Count);
+        Assert.Contains(callers, c => c.File.EndsWith("Components/Pages/Admin/OperatingPricing.razor", StringComparison.Ordinal) && c.N == 2);
         Assert.Contains(callers, c => c.File.EndsWith("Chats.razor", StringComparison.Ordinal));
     }
 

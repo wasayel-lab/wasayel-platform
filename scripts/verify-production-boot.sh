@@ -461,7 +461,8 @@ else
     # وكانَت الخِزانَةُ تَقُصُّ بَياضَ يونيكود فَتَفُكُّ ما تَقولُ عَنه هذِه «لَيسَ base64» (تَوصيفُه `ab6db14`)؛ صارَت الخِزانَةُ تُعَرِّفُ وهذِه تَتبَع.
     KEK_BYTES="لَيسَ base64 صالِحاً"
     KEK_CLEAN="$(printf '%s' "${Providers__Kek__v1}" | tr -d ' \t\r\n')"
-    if printf '%s' "$KEK_CLEAN" | LC_ALL=C grep -Eq '^[A-Za-z0-9+/]+={0,2}$' \
+    if [ $((${#KEK_CLEAN} % 4)) -eq 0 ] \
+       && printf '%s' "$KEK_CLEAN" | LC_ALL=C grep -Eq '^[A-Za-z0-9+/]+={0,2}$' \
        && KEK_COUNT="$(printf '%s' "$KEK_CLEAN" | base64 -d 2>/dev/null | wc -c)"; then
         KEK_BYTES="$(printf '%s' "$KEK_COUNT" | tr -d ' ')"
     fi

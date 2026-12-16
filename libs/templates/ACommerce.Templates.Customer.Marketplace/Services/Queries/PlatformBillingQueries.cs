@@ -185,8 +185,13 @@ public sealed class PlatformBillingQueries
         catch { return new Dictionary<string, PaddleTransactionRecord>(StringComparer.Ordinal); }
     }
 
-    /// <summary>إعداداتُ المَنَصَّة — وَثيقَةٌ جَديدَةٌ فارِغَةٌ حينَ لا
-    /// تُخَزَّن بَعد، فَالشاشَةُ تَرسِم حَقلاً فارِغاً لا خَطَأً.</summary>
+    public async Task<IReadOnlyList<OperatingRate>> RatesAsync(CancellationToken ct = default)
+    {
+        await using var s = _store.QuerySession();
+        var settings = await s.LoadAsync<PlatformSettings>(PlatformSettings.SingletonId, ct);
+        return settings?.OperatingRates ?? [];
+    }
+
     public async Task<PlatformSettings> SettingsAsync(CancellationToken ct = default)
     {
         try

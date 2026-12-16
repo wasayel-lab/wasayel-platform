@@ -6,7 +6,7 @@
 @using ACommerce.Platform.Shared.Metering
 @using ACommerce.Templates.Customer.Marketplace.Services.Subscriptions
 @inject ACommerce.Templates.Customer.Marketplace.Services.PlatformAdminGuard PlatformGuard
-@inject OperatingPricingService Pricing
+@inject ACommerce.Templates.Customer.Marketplace.Services.Queries.PlatformBillingQueries Pricing
 @inject ILogger<OperatingPricing> Logger
 @inject L L
 
@@ -78,7 +78,7 @@
                                     <div class="studio-list-body">
                                         <strong>@L[MeterUnitCatalog.LabelKey(rate.Unit)]</strong>
                                         <div><code>@rate.Unit</code> · @L["admin.usage_pricing.effective_from"] @rate.EffectiveFrom</div>
-                                        <small>@L["admin.usage_pricing.publisher"] @rate.PublishedBy · @rate.PublishedAtUtc.ToString("u", CultureInfo.InvariantCulture)</small>
+                                        <small>@L["admin.usage_pricing.publisher"] @rate.PublishedBy · @CultureTime.FormatTime(rate.PublishedAtUtc, "yyyy-MM-dd HH:mm", MeterSql.DayZone, CultureInfo.InvariantCulture)</small>
                                     </div>
                                     <span class="st-chip">@rate.UnitPrice.ToString("G29", CultureInfo.InvariantCulture) @Money.DefaultCurrency</span>
                                 </div>
@@ -96,7 +96,7 @@
     [SupplyParameterFromQuery(Name = "err")] public string? Error { get; set; }
     [SupplyParameterFromQuery(Name = "saved")] public int? Saved { get; set; }
     IReadOnlyList<OperatingRate>? rates;
-    string today = OperatingPricingService.Today(DateTime.UtcNow).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    string today = CultureTime.FormatTime(DateTime.UtcNow, "yyyy-MM-dd", MeterSql.DayZone, CultureInfo.InvariantCulture);
 
     protected override async Task OnInitializedAsync()
     {

@@ -2613,9 +2613,15 @@ public static class MarketplaceTemplateExtensions
         {
             var decision = await Services.PlatformAdminGuard.EvaluateAsync(store, auth);
             if (!decision.Allowed) return Forbidden();
-            var error = await pricing.PublishAsync(req.Form["unit"].ToString().Trim(),
+            await using var s = store.LightweightSession();
+            var error = await pricing.PublishAsync(s, req.Form["unit"].ToString().Trim(),
                 req.Form["price"].ToString().Trim(), req.Form["effective_from"].ToString().Trim(),
                 decision.User!.Id, DateTime.UtcNow, req.HttpContext.RequestAborted);
+            if (error is null)
+            {
+                try { await s.SaveChangesAsync(req.HttpContext.RequestAborted); }
+                catch (JasperFx.ConcurrencyException) { error = "conflict"; }
+            }
             return Results.Redirect(error is null ? "/admin/pricing?saved=1"
                 : $"/admin/pricing?err={Uri.EscapeDataString(error)}");
         }).RequireFormBody().DisableAntiforgery();

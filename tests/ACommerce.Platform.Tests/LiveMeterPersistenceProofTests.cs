@@ -911,7 +911,7 @@ public class LiveMeterPersistenceProofTests(ITestOutputHelper output)
         await using var host = LiveTemplateDoorHost.Build(services: s => s.AddSingleton<IOtpChannel>(sms));
         var slug = NewSlug();
         var owner = Guid.NewGuid();
-        var tenant = new Tenant { Id = slug, Name = "مَتجَرُ الانضِمام", OwnerUserId = owner };
+        var tenant = new Tenant { Id = slug, Name = "مَتجَرُ الانضِمام", OwnerUserId = owner, AuthChannel = "phone" };
         await using (var s = host.Store.LightweightSession()) { s.Insert(tenant); await s.SaveChangesAsync(); }
         void AsStore(HttpContext ctx) => ctx.SetTenant(tenant.Id, tenant.Name, tenant.BrandColor, tenant.AuthChannel, tenant.TagLine, tenant.City, hasRoles: false);
         // ‏ما يَضَعُه الوَسيطُ لِمَتجَرٍ بِلا أَدوار (صَفّاه في G16 وG5): المَتجَرُ ومالِكُه و`_none`.

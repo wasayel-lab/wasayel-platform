@@ -484,7 +484,8 @@ public class EndpointBodyBleedTests
         // (`matchNotice`)، وقَبولُ العَرض (`acceptedNotice`)، ووُصولُ السائِق (`arrivedNotice`)، ورِسالَةُ المُحادَثَة (`chatNotice`) — سَطرٌ لِكُلٍّ بِلا قِراءَةٍ
         // ولا كِتابَة، والإرسالُ والعَدُّ في `WebPushService`. ونِداءا الرَفعِ في بابَيِ المَلَفِّ والإعلانِ سَطرٌ كَما كانا (`ProviderCall` في التَوقيع).
         // طَبَعَ العَدّادُ «‏2744 → 2748» و«‏3091 → 3095»، وعَدَدُ النِقاطِ ‏143 لَم يَتَحَرَّك.
-        new("libs/templates/ACommerce.Templates.Customer.Marketplace/MarketplaceTemplateExtensions.cs", 2748),
+        // +19 لنقطة نشر السعر المحروسة ذات الجلسة المملوكة، و+1 لرد تعارض تعليمات التحويل؛ حساب السعر خارج الجسم.
+        new("libs/templates/ACommerce.Templates.Customer.Marketplace/MarketplaceTemplateExtensions.cs", 2768),
 
         // ─── مِلَفٌّ ثانٍ يَحمِل نِقاطاً — الأَوَّلُ مُنذُ نَشأَةِ
         //     هذا العَدّاد، ويُقال لِماذا ────────────────────────────
@@ -1284,7 +1285,7 @@ public class EndpointBodyBleedTests
     /// وPaddle)؛ ومِلَفُّ PayPal دونَ سَقفِه ‏140. التَفصيلُ عِندَ سَقفَي المِلَفَّين. وعَدَدُ النِقاطِ ‏143 لَم يَتَحَرَّك.</remarks>
     /// <remarks><b>‏3098 ← 3099 يَوم ‏2026-11-12</b> (الموجَة ١٣ W13-6·١٥ — ADR-051 §١٩): سَطرُ دَورِ <c>_provider</c> أَوَّلَ وارِدِ OTO؛ التَفصيلُ عِندَ سَقفِ المِلَفّ.
     /// وعَدَدُ النِقاطِ ‏143 لَم يَتَحَرَّك.</remarks>
-    private const int PinnedTotal = 3099;
+    private const int PinnedTotal = 3119;
 
     /// <summary>وعَدَد النِقاط نَفسِها — سَقفٌ ثانٍ. فَنَقلُ المَنطِق
     /// إلى مُعالِج يُنقِص الأَسطُر <b>والنِقاط</b> مَعاً، ونُقطَةٌ
@@ -1470,7 +1471,7 @@ public class EndpointBodyBleedTests
     /// — كانَ 404 بِجِسمٍ فارِغٍ لِمَن حَفِظَه مِن شَريطِ كُلِّ صَفحَةِ استوديو. نُقطَةٌ بِلا مَنطِق، والعَدَدُ يَقيسُ «كَم نُقطَة».</para>
     /// <para>‏142 ← <b>143</b> يَومَ ‏2026-11-07 (مُراجَعَةُ C2b الجَولَةُ الثانِيَة · W13-4·SEC-C2b-R2-2): <c>GET /{slug}/auth/logout/continue</c> — مَحَطَّةُ مُرورِ الخُروجِ
     /// عَلى مُضيفٍ آخَرَ لِلمَتجَر؛ الكَعكاتُ مَقصورَةٌ عَلى مُضيفِها فَلا يَمحو جَرَّةَ مُضيفٍ إلّا طَلَبٌ إلَيه.</para>
-    private const int PinnedEndpointCount = 143;
+    private const int PinnedEndpointCount = 144;
 
     // ─── الفَحص ───────────────────────────────────────────────────────
 

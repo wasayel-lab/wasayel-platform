@@ -18,25 +18,17 @@ public sealed record UsageCostReading(IReadOnlyList<UsageCostLine> Lines)
     public int ExcludedRows => Lines.Count(l => l.Excluded);
 }
 
-public sealed class OperatingPricingService(IDocumentStore store)
+public sealed class OperatingPricingService
 {
     public static DateOnly Today(DateTime utcNow) => DateOnly.FromDateTime(
         TimeZoneInfo.ConvertTimeFromUtc(utcNow, TimeZoneInfo.FindSystemTimeZoneById(MeterSql.DayZone)));
 
-    public async Task<IReadOnlyList<OperatingRate>> RatesAsync(CancellationToken ct = default)
-    {
-        await using var s = store.QuerySession();
-        var settings = await s.LoadAsync<PlatformSettings>(PlatformSettings.SingletonId, ct);
-        return settings?.OperatingRates ?? [];
-    }
-
     public async Task<string?> PublishAsync(
-        string unit, string price, string effectiveFrom, Guid actor, DateTime utcNow,
+        IDocumentSession s, string unit, string price, string effectiveFrom, Guid actor, DateTime utcNow,
         CancellationToken ct = default)
     {
         decimal? value = decimal.TryParse(price, NumberStyles.Float,
             CultureInfo.InvariantCulture, out var parsed) ? parsed : null;
-        await using var s = store.LightweightSession();
         var settings = await s.LoadAsync<PlatformSettings>(PlatformSettings.SingletonId, ct)
             ?? new PlatformSettings();
         var error = OperatingRatePolicy.Validate(MeterUnitCatalog.Default.Find(unit) is not null,
@@ -47,14 +39,6 @@ public sealed class OperatingPricingService(IDocumentStore store)
         settings.UpdatedAt = utcNow;
         settings.UpdatedBy = actor.ToString();
         s.Store(settings);
-        try
-        {
-            await s.SaveChangesAsync(ct);
-        }
-        catch (JasperFx.ConcurrencyException)
-        {
-            return "conflict";
-        }
         return null;
     }
 

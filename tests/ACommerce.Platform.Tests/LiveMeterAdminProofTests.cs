@@ -559,7 +559,13 @@ public class LiveMeterAdminProofTests(ITestOutputHelper output)
             Assert.Equal("_none", Attr(page, "data-meter-role"));
             Assert.Equal($"owner-{App}", Attr(page, "data-meter-entrepreneur"));
             Assert.DoesNotContain($"data-meter-role=\"{MeterSentinels.SystemJob}\"", page, StringComparison.Ordinal);
-            Assert.DoesNotContain("presence.", page, StringComparison.Ordinal);
+            var operations = Regex.Match(page, "<table data-usage-cost-side=\"operation\">(?<body>[\\s\\S]*?)</table>");
+            Assert.True(operations.Success);
+            Assert.DoesNotContain("presence.", operations.Groups["body"].Value, StringComparison.Ordinal);
+            var technology = Regex.Match(page, "<table data-usage-cost-side=\"technology\">(?<body>[\\s\\S]*?)</table>");
+            Assert.True(technology.Success);
+            Assert.Contains("presence.auth_channel", technology.Groups["body"].Value, StringComparison.Ordinal);
+            Assert.DoesNotContain("presence.", page[page.IndexOf("data-meter-total=", StringComparison.Ordinal)..], StringComparison.Ordinal);
             Assert.Equal("0", Attr(idlePage, "data-meter-total"));
             Assert.Contains(Text("admin.meter.store_empty"), idlePage, StringComparison.Ordinal);
             Assert.Equal(App, Attr(index, "data-meter-app"));

@@ -108,6 +108,8 @@ internal static class PinnedRoutes
         "/admin/tenants/{slug}/plan/save",
         "/admin/tenants/{slug}/plan/status",
         "/admin/transfer/save",
+        // إعداد عالمي محروس بـPlatformAdminGuard؛ خدمة التسعير تأخذ جلسة النقطة ولا تفتح أو تودع.
+        "/admin/pricing/save",
         "/admin/tenants/{slug}/theme/propose",
         "/admin/tenants/{slug}/theme/{themeSlug}/decide",
         "/admin/tenants/{slug}/theme/apply",

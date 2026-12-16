@@ -89,8 +89,13 @@ public sealed class OperatingPricingTests
     {
         var root = ThemeZeroEquivalenceTests.RepoRoot;
         var template = Path.Combine(root, "libs", "templates", "ACommerce.Templates.Customer.Marketplace");
-        var endpoints = File.ReadAllText(Path.Combine(template, "MarketplaceTemplateExtensions.cs"));
-        var endpoint = endpoints[endpoints.IndexOf("app.MapPost(\"/admin/pricing/save\"", StringComparison.Ordinal)..];
+        var endpoint = Assert.Single(WriteEndpointGuardTests.AllMinimalApiEndpoints(), e => e.Route == "/admin/pricing/save").Body;
+        Assert.Equal(19, endpoint.Split('\n').Count(line => !string.IsNullOrWhiteSpace(line)));
+        Assert.Contains("}).RequireFormBody().DisableAntiforgery();", endpoint);
+        Assert.Contains("await using var s = store.LightweightSession();", endpoint);
+        Assert.Contains("pricing.PublishAsync(s,", endpoint);
+        Assert.Contains("await s.SaveChangesAsync(req.HttpContext.RequestAborted)", endpoint);
+        Assert.Contains("catch (JasperFx.ConcurrencyException)", endpoint);
         Assert.True(endpoint.IndexOf("if (!decision.Allowed)", StringComparison.Ordinal) < endpoint.IndexOf("pricing.PublishAsync", StringComparison.Ordinal));
         var page = File.ReadAllText(Path.Combine(template, "Components", "Pages", "Admin", "OperatingPricing.razor"));
         Assert.Contains("<RequirePlatformAdmin>", page);

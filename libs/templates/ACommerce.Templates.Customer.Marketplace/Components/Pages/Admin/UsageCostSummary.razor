@@ -1,9 +1,10 @@
 @using System.Globalization
 @using Microsoft.Extensions.Logging
 @using ACommerce.Kit.Culture
+@using ACommerce.Platform.Shared.Metering
 @using ACommerce.Templates.Customer.Marketplace.Services.Queries
 @using ACommerce.Templates.Customer.Marketplace.Services.Subscriptions
-@inject OperatingPricingService Pricing
+@inject PlatformBillingQueries Pricing
 @inject ILogger<UsageCostSummary> Logger
 @inject L L
 
@@ -38,7 +39,10 @@
         <details class="st-card">
             <summary>@L.Markup("admin.usage_pricing.details")</summary>
             <div style="overflow-x:auto;">
-                <table class="ac-table">
+                @foreach (var side in new[] { MeterSides.Operation, MeterSides.Technology })
+                {
+                <h3>@L[$"admin.usage_pricing.side_{side}"]</h3>
+                <table data-usage-cost-side="@side">
                     <thead><tr>
                         <th>@L.Markup("admin.usage_pricing.day")</th>
                         <th>@L.Markup("admin.usage_pricing.unit")</th>
@@ -47,7 +51,7 @@
                         <th>@L.Markup("admin.usage_pricing.amount")</th>
                     </tr></thead>
                     <tbody>
-                        @foreach (var line in costs.Lines)
+                        @foreach (var line in costs.Lines.Where(line => line.Side == side))
                         {
                             <tr data-usage-rate="@line.RateId">
                                 <td>@line.Day</td><td><code>@line.Unit</code></td><td>@line.Quantity</td>
@@ -57,6 +61,7 @@
                         }
                     </tbody>
                 </table>
+                }
             </div>
         </details>
     }

@@ -57,6 +57,7 @@ public class MeterCrossTenantReadersTests(ITestOutputHelper output)
         ["scripts/repair-commercial-categories.cs"] = (2, "سكربتُ إصلاحٍ يُعرَضُ ثُمَّ يُطَبَّقُ بِحُضورِ المالِك"),
         ["scripts/repair-role-floor.cs"] = (4, "سكربتُ إصلاحٍ يُعرَضُ ثُمَّ يُطَبَّقُ بِحُضورِ المالِك"),
         ["scripts/repair-plan-day-end.cs"] = (2, "سكربتُ إصلاحٍ يُعرَضُ ثُمَّ يُطَبَّقُ بِحُضورِ المالِك"),
+        ["scripts/manage-current-stores.cs"] = (3, "نقل المتاجر بقرار المالك: Tenant وTenantPlan عالميان؛ StudioUser محصور بـ_studio والبريد، والعرض بلا كتابة والتطبيق مؤكد بنسخة رجوع"),
     };
 
     /// <summary>مَواضِعُ القِراءَةِ العابِرَةِ في نَصِّ مِلَفٍّ — لِكُلِّ نَوع، بَعدَ نَزعِ تَعليقاتِ Razor وC# (والنُصوصُ باقِيَة).</summary>
@@ -131,6 +132,7 @@ public class MeterCrossTenantReadersTests(ITestOutputHelper output)
         var deals = files.Single(f => f.Path.EndsWith("Services/Deals/DealsService.cs", StringComparison.Ordinal));
         var page = files.Single(f => f.Path.EndsWith("Pages/Admin/MeterStore.razor", StringComparison.Ordinal));
         var reader = files.Single(f => f.Path == ReconcileReaders);
+        var migration = files.Single(f => f.Path == "scripts/manage-current-stores.cs");
 
         List<(string Path, string Text)> With((string Path, string Text) replaced)
             => [.. files.Select(f => f.Path == replaced.Path ? replaced : f)];
@@ -141,6 +143,8 @@ public class MeterCrossTenantReadersTests(ITestOutputHelper output)
             ("cross_tenant_read_unpinned", With((page.Path, page.Text + "\n@code { const string Sql = \"select tenant_id from platform.mt_doc_deal\"; }"))),
             ("cross_tenant_read_count_changed", With((reader.Path, reader.Text + "\nstatic class Injected { const string Sql = \"select count(*) from platform.mt_events\"; }"))),
             ("cross_tenant_read_count_changed", With((reader.Path, "namespace Emptied;"))),
+            ("cross_tenant_read_count_changed", With((migration.Path, migration.Text + "\nstatic class Injected { const string Sql = \"select count(*) from platform.mt_doc_deal\"; }"))),
+            ("cross_tenant_read_count_changed", With((migration.Path, "namespace Emptied;"))),
         };
         var produced = new SortedSet<string>(StringComparer.Ordinal);
         foreach (var (code, injected) in injections)
