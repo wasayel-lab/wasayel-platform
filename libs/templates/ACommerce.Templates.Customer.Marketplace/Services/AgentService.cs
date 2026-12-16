@@ -881,7 +881,9 @@ public sealed class AgentToolExecutor
         var color   = Str(root, "color");
         var tagline = Str(root, "tagline");
         var city    = Str(root, "city");
-        var channel = ACommerce.Kit.Auth.AuthChannels.NormalizeOrDefault(Str(root, "channel"));
+        var requestedChannel = Str(root, "channel");
+        var channel = ACommerce.Kit.Auth.AuthChannels.IsSupported(requestedChannel)
+            ? requestedChannel : ACommerce.Kit.Auth.AuthChannels.Email;
         // ‏(‏2026-11-07، مُراجَعَةُ عَدَساتِ C1 · W13-1·SEC-C1-2 — يُلحَقُ ولا يُعادُ حَرفٌ فَوقَه) شَكلُ المُعَرِّفِ الواحِدُ ومَحجوزُه: كانَ هُنا `^[a-z0-9_-]+$`
         // بِلا قائِمَةِ مَحجوز، فَالأَداةُ تُنشِئُ `_studio` و`pricing`. والرَدُّ نَصُّه القائِم.
         if (Services.Incubator.TenantFromAnalysisFactory.SlugRefusal(slug) is not null)

@@ -1,0 +1,24 @@
+schema_version: 1
+module_path: templates/business_services/incubator/feasibility_analysis
+title: دراسة جدوى الاستثمارية (Incubator Feasibility Analysis)
+scope:
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Incubator/FeasibilityAnalysisService.cs
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Incubator/FeasibilityExcelExporter.cs
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Incubator/FeasibilityPromptBuilder.cs
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: 3d127807-8e54-4948-8e1b-96cbaa8d340f
+kk_cards:
+    architecture_design:
+        id: 670b5918-6ee9-432c-8532-80bbf252f427
+        title: دراسة جدوى الاستثمارية (Incubator Feasibility Analysis)
+    coding_conventions:
+        id: 85dd6633-77b4-4df8-afcd-ec89ef87be56
+        title: دراسة جدوى الاستثمارية (Incubator Feasibility Analysis)
+    overview:
+        id: c9d31759-4895-4357-8867-20d340275d29
+        title: دراسة جدوى الاستثمارية (Incubator Feasibility Analysis)
+    tech_stack:
+        id: f4a50757-5962-4927-bb4c-4bc9122aa17b
+        title: دراسة جدوى الاستثمارية (Incubator Feasibility Analysis)

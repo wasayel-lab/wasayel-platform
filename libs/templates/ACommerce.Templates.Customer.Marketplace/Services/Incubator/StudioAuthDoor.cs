@@ -36,8 +36,8 @@ public static class StudioAuthDoor
         bool phoneChannelRegistered, bool emailChannelRegistered)
     {
         var list = new List<StudioAuthMethod>(2);
-        if (phoneChannelRegistered) list.Add(StudioAuthMethod.Phone);
         if (emailChannelRegistered) list.Add(StudioAuthMethod.Email);
+        if (phoneChannelRegistered) list.Add(StudioAuthMethod.Phone);
         return list;
     }
 

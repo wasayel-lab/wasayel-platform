@@ -1,0 +1,26 @@
+schema_version: 1
+module_path: importer_tool
+title: ACommerce 旧系统数据导入工具 (Ashare/Ejar → platform-v1)
+scope:
+    - tools/ACommerce.Importer/
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: d944a285-f8d8-47df-aaf1-6dc55aadbb06
+kk_ordinal: 23
+kk_cards:
+    architecture_design:
+        id: fcce789a-282f-4222-8520-c586a4d49783
+        title: ACommerce 旧系统数据导入工具 (Ashare/Ejar → platform-v1)
+    coding_conventions:
+        id: fb0b69aa-78ac-478c-b567-8bc101762618
+        title: ACommerce 旧系统数据导入工具 (Ashare/Ejar → platform-v1)
+    overview:
+        id: fc25db17-a638-499a-a42e-5ed7c4343a0d
+        title: ACommerce 旧系统数据导入工具 (Ashare/Ejar → platform-v1)
+    tech_stack:
+        id: 705fd56b-0ad6-4e59-9bae-f6334c01aef4
+        title: ACommerce 旧系统数据导入工具 (Ashare/Ejar → platform-v1)
+    unique_setup_and_commands:
+        id: af2fef12-7b46-491e-80e7-af4e057b49fc
+        title: ACommerce 旧系统数据导入工具 (Ashare/Ejar → platform-v1)

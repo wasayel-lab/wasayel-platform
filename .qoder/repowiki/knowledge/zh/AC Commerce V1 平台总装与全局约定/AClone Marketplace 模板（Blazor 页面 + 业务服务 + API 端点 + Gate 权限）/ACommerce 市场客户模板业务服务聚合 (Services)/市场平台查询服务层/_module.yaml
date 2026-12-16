@@ -1,0 +1,23 @@
+schema_version: 1
+module_path: templates/business_services/queries
+title: 市场平台查询服务层
+scope:
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Queries/
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: 35ddffbd-51d8-4e14-adf7-c7c0c0d97796
+kk_ordinal: 9
+kk_cards:
+    architecture_design:
+        id: d45f1ac8-c695-4c53-a91e-3a38eac056bd
+        title: 市场平台查询服务层
+    coding_conventions:
+        id: d49ebb75-2d0f-4b98-ae8b-36ab5e1234b6
+        title: 市场平台查询服务层
+    overview:
+        id: f24110c0-543d-4a8c-b658-ea437f4831f2
+        title: 市场平台查询服务层
+    tech_stack:
+        id: a53eec01-d193-47f8-97c4-51bdd06d917b
+        title: 市场平台查询服务层

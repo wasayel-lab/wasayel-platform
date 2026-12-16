@@ -1,0 +1,28 @@
+schema_version: 1
+module_path: templates/business_services/platform_identity
+title: 平台标识与代理配置服务
+scope:
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Identity/
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/AgentProfiles.cs
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/PlatformAdminGuard.cs
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: 57268a3b-cb37-466a-9140-43c773873006
+kk_ordinal: 10
+kk_cards:
+    architecture_design:
+        id: 6e5fef38-f1a8-44d2-aca9-99b9a5da11df
+        title: 平台标识与代理配置服务
+    coding_conventions:
+        id: c293af81-eb16-43f9-862d-01dc9b832614
+        title: 平台标识与代理配置服务
+    overview:
+        id: 0a85c66d-6f49-451f-8fb4-c3064e080dc9
+        title: 平台标识与代理配置服务
+    tech_stack:
+        id: 1039c780-0a8f-4aaa-9ff4-25e2fb6ba45f
+        title: 平台标识与代理配置服务
+    unique_setup_and_commands:
+        id: e7bc9ea8-eaf4-4210-a226-08263ded84be
+        title: 平台标识与代理配置服务

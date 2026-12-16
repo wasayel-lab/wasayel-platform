@@ -1,0 +1,25 @@
+schema_version: 1
+module_path: reports_kit
+title: 举报（Report）域模块
+scope:
+    - libs/kits/Reports/
+source_files: []
+depends_on: []
+related_to:
+    - path: tenants_kit
+      reason: reports_kit 的举报领域通过 tenants_kit 的主机名校验与租户上下文识别被举报 Listing 或用户所属商店，实现跨 listing/user/deal/chat 的多租户隔离报告。
+kk_module_id: 48b46471-92cd-41e1-82fa-6d17762feadd
+kk_ordinal: 15
+kk_cards:
+    architecture_design:
+        id: 9097663f-ec80-4ef4-b006-4684fd094baa
+        title: 举报（Report）域模块
+    coding_conventions:
+        id: 7916a3bf-bef6-4c1d-a503-f8c5983c15e9
+        title: 举报（Report）域模块
+    overview:
+        id: a5c46337-9883-4bfe-9690-47272b913d1f
+        title: 举报（Report）域模块
+    tech_stack:
+        id: 12896710-3f37-453e-a9b1-64a1c65a9619
+        title: 举报（Report）域模块

@@ -1,0 +1,23 @@
+schema_version: 1
+module_path: templates/pages_components/platform_pages
+title: 平台文档页面集合（条款/隐私/退款/定价/联系）
+scope:
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Components/Pages/Platform/
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: 895e27a9-fda1-4bad-892e-8ef227f08604
+kk_ordinal: 2
+kk_cards:
+    architecture_design:
+        id: 1ecb5487-fac0-4244-a8fa-a9e796b6319c
+        title: 平台文档页面集合（条款/隐私/退款/定价/联系）
+    coding_conventions:
+        id: 037d3681-550b-44a7-9607-ef47828edb48
+        title: 平台文档页面集合（条款/隐私/退款/定价/联系）
+    overview:
+        id: 0064f822-9690-4c4c-8fe8-33b34539adae
+        title: 平台文档页面集合（条款/隐私/退款/定价/联系）
+    tech_stack:
+        id: 7b818009-f199-4d62-b321-68130f018c03
+        title: 平台文档页面集合（条款/隐私/退款/定价/联系）

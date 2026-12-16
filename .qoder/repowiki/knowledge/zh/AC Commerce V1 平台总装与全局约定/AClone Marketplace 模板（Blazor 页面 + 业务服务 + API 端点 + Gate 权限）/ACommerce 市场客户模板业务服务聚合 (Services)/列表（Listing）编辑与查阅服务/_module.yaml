@@ -1,0 +1,26 @@
+schema_version: 1
+module_path: templates/business_services/listings
+title: 列表（Listing）编辑与查阅服务
+scope:
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Listings/
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/ListingLookupService.cs
+source_files: []
+depends_on: []
+related_to:
+    - path: listings_kit
+      reason: templates/business_services/listings 通过 Marten 访问 listings_kit 定义的 Listing 聚合事件源，实现列表的创建后置编辑、删除查询与读取模型。
+kk_module_id: 0cee6614-225f-455a-811d-195ebef12283
+kk_ordinal: 4
+kk_cards:
+    architecture_design:
+        id: 537b737c-22e3-46f3-b536-83aee806b8e2
+        title: 列表（Listing）编辑与查阅服务
+    coding_conventions:
+        id: 3de12b8c-63da-4f1b-8954-e093f4ca7252
+        title: 列表（Listing）编辑与查阅服务
+    overview:
+        id: 46d552b4-2d10-48b9-8db6-9c8b98e08317
+        title: 列表（Listing）编辑与查阅服务
+    tech_stack:
+        id: 3a9c59fd-1af5-4d4b-a81b-db101a86e37b
+        title: 列表（Listing）编辑与查阅服务

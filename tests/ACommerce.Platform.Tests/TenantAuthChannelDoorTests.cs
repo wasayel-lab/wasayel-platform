@@ -158,22 +158,20 @@ public class TenantAuthChannelDoorTests(ITestOutputHelper output)
     public void TheOfferedOrderIsPinned_BecauseItDecidesTheDefault()
     {
         Assert.Equal(
-            new[] { AuthChannels.Phone, AuthChannels.Nafath, AuthChannels.Email },
+            new[] { AuthChannels.Email, AuthChannels.Phone, AuthChannels.Nafath },
             TenantAuthChannelDoor.Offered(phone: true, nafath: true, email: true));
 
-        // ونَفسُ تَرتيبِ المَعجَمِ المُثَبَّتِ في AuthEmailChannelTests.
-        Assert.Equal(AuthChannels.All,
-            TenantAuthChannelDoor.Offered(true, true, true));
+        Assert.Equal(AuthChannels.All.OrderBy(c => c, StringComparer.Ordinal),
+            TenantAuthChannelDoor.Offered(true, true, true).OrderBy(c => c, StringComparer.Ordinal));
     }
 
-    /// <summary>‏Development كَما كانَ: الثَلاثَةُ مَعروضَة، والافتِراضيُّ
-    /// الهاتِف — فَلا تَنكَسِرُ الطَبَقَةُ الحَيَّة.</summary>
+    /// <summary>الثَلاثَةُ مَعروضَة في التَطوير، والبَريدُ الافتِراضيُّ الجَديد.</summary>
     [Fact]
-    public void InDevelopment_AllThreeAreOffered_AndTheDefaultIsPhone_AsBefore()
+    public void InDevelopment_AllThreeAreOffered_AndTheDefaultIsEmail()
     {
         var door = DoorIn(isDevelopment: true, null, null, null);
-        Assert.Equal(AuthChannels.All, door);
-        Assert.Equal(AuthChannels.Phone, TenantAuthChannelDoor.Default(door));
+        Assert.Equal(new[] { AuthChannels.Email, AuthChannels.Phone, AuthChannels.Nafath }, door);
+        Assert.Equal(AuthChannels.Email, TenantAuthChannelDoor.Default(door));
     }
 
     /// <summary>والقَناةُ القائِمَةُ لِلمُستَأجِرِ تَغلِبُ الافتِراضيَّ ما

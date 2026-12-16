@@ -1,0 +1,25 @@
+schema_version: 1
+module_path: cart_kit
+title: 购物车领域 Kit（Cart）
+scope:
+    - libs/kits/Cart/
+source_files: []
+depends_on: []
+related_to:
+    - path: templates/business_services/deals/checkout_billing
+      reason: templates/business_services/deals/checkout_billing 调用 cart_kit 暴露的购物车命令处理接口写入结账暂存地址与支付方式到 Marten 购物车文档。
+kk_module_id: 8600defe-6109-4c34-8841-012c67bf5ef0
+kk_ordinal: 3
+kk_cards:
+    architecture_design:
+        id: 11ad943b-4b8c-40f9-b472-ed9587870916
+        title: 购物车领域 Kit（Cart）
+    coding_conventions:
+        id: 15f548ac-f3f5-4ed4-b58a-a8c26bd56860
+        title: 购物车领域 Kit（Cart）
+    overview:
+        id: 662add4b-5473-4e54-878e-48957f24f8be
+        title: 购物车领域 Kit（Cart）
+    tech_stack:
+        id: 7cd0cd2a-f221-42d8-84c9-c7e67a9a8c35
+        title: 购物车领域 Kit（Cart）

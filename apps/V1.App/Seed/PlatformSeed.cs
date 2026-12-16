@@ -22,7 +22,7 @@ public static class PlatformSeed
             color: "#345454",   // Deep Olive Green — هُويَّة عَشير V3 الرَسمِيَّة
             city: "إب",
             tagLine: "السَكَن المُشتَرَك بأَريَحيّة",
-            authChannel: "nafath",
+            authChannel: "email",
             categories: new[]
             {
                 ("roommate_has",   "عشير عنده سكن", "🏠", "roommate"),
@@ -46,7 +46,7 @@ public static class PlatformSeed
             color: "#1d4ed8",  // Marketplace Blue — هُويَّة إيجار V1 الرَسمِيَّة
             city: "إب",
             tagLine: "كلّ ما يُؤَجَّر في مَدينَتك",
-            authChannel: "phone",
+            authChannel: "email",
             categories: new[]
             {
                 // عَقارات سَكَنيَّة
@@ -89,7 +89,7 @@ public static class PlatformSeed
             color: "#7c3aed",   // Vivid Purple — هُويَّة Order V2
             city: "الرِياض",
             tagLine: "عُروض مَقاهيك المُفَضَّلَة في مَكان واحِد",
-            authChannel: "phone",
+            authChannel: "email",
             categories: new[]
             {
                 ("coffee",   "قَهوَة",      "☕", "menu"),

@@ -1,0 +1,24 @@
+schema_version: 1
+module_path: templates/business_services/metering/classification_rules
+title: 计量分类与对账规则
+scope:
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Metering/MeterClassification.cs
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Metering/MeterRules.cs
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Metering/MeterReconciliation.cs
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: a1ba482c-e168-4b19-a96b-c50221b8ea4a
+kk_cards:
+    architecture_design:
+        id: c805958b-17b5-45ca-ba1b-4dd794265a9f
+        title: 计量分类与对账规则
+    coding_conventions:
+        id: f19b17ad-66a9-4004-83d2-ec153443331c
+        title: 计量分类与对账规则
+    overview:
+        id: 52465ae7-32bb-444b-8f37-7380b89fbe6e
+        title: 计量分类与对账规则
+    tech_stack:
+        id: 53cf3ed6-d65e-4d5d-9788-83a7e7b88e73
+        title: 计量分类与对账规则

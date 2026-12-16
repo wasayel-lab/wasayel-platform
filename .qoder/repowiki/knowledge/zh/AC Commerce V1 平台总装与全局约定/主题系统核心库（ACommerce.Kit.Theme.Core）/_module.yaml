@@ -1,0 +1,28 @@
+schema_version: 1
+module_path: theme_kit
+title: 主题系统核心库（ACommerce.Kit.Theme.Core）
+scope:
+    - libs/kits/Theme/
+source_files: []
+depends_on: []
+related_to:
+    - path: widgets
+      reason: theme_kit 声明式主题定义与变体白名单由 widgets 组件库在渲染时读取，以应用租户/平台设计令牌、颜色与布局。
+kk_module_id: 0f12b14b-e435-42e3-8162-0645628bf01b
+kk_ordinal: 20
+kk_cards:
+    architecture_design:
+        id: f08f8aeb-656d-4b0a-a133-34553c9954b8
+        title: 主题系统核心库（ACommerce.Kit.Theme.Core）
+    coding_conventions:
+        id: 191d627f-689f-4afd-9cce-b3855dfd8689
+        title: 主题系统核心库（ACommerce.Kit.Theme.Core）
+    overview:
+        id: 96752de1-1c3d-4bec-bf80-e80cba064069
+        title: 主题系统核心库（ACommerce.Kit.Theme.Core）
+    tech_stack:
+        id: a6401d59-a7ea-446c-8a56-582a4a8d4a69
+        title: 主题系统核心库（ACommerce.Kit.Theme.Core）
+    unique_setup_and_commands:
+        id: 0bcca4eb-96d6-48da-b821-37ac64080880
+        title: 主题系统核心库（ACommerce.Kit.Theme.Core）

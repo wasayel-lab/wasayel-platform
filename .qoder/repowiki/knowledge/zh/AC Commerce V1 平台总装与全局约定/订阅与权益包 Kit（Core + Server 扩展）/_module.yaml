@@ -1,0 +1,26 @@
+schema_version: 1
+module_path: subscriptions_kit
+title: 订阅与权益包 Kit（Core + Server 扩展）
+scope:
+    - libs/kits/Subscriptions/
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: 4c319ff5-f641-44f8-821c-09704348e901
+kk_ordinal: 17
+kk_cards:
+    architecture_design:
+        id: 41efa047-e0c7-4cfc-9a17-6d5f639707e6
+        title: 订阅与权益包 Kit（Core + Server 扩展）
+    coding_conventions:
+        id: fb8bf9f8-0859-45a0-8d8f-84eb63c2117d
+        title: 订阅与权益包 Kit（Core + Server 扩展）
+    overview:
+        id: d59b486b-b15b-49da-986a-28cb0b50b015
+        title: 订阅与权益包 Kit（Core + Server 扩展）
+    tech_stack:
+        id: 9ba935b8-df1e-4710-8247-b766d32c444d
+        title: 订阅与权益包 Kit（Core + Server 扩展）
+    unique_setup_and_commands:
+        id: ddb5f690-4c76-4fac-b4a3-76a24702f44a
+        title: 订阅与权益包 Kit（Core + Server 扩展）

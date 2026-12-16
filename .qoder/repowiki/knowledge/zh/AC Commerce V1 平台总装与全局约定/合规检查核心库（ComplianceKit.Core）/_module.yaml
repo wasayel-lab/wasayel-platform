@@ -1,0 +1,28 @@
+schema_version: 1
+module_path: compliance_kit
+title: 合规检查核心库（ComplianceKit.Core）
+scope:
+    - libs/kits/Compliance/
+source_files: []
+depends_on: []
+related_to:
+    - path: templates/business_services/platform_identity
+      reason: compliance_kit 的合规义务清单被 templates/business_services/platform_identity 的账户擦除逻辑调用，作为用户数据删除时的合规判定框架。
+kk_module_id: 29e36d1f-de79-40f9-8d36-303659790fc1
+kk_ordinal: 5
+kk_cards:
+    architecture_design:
+        id: 300c335c-8b94-4a16-94e8-2d2aa0223e92
+        title: 合规检查核心库（ComplianceKit.Core）
+    coding_conventions:
+        id: fe46fc99-8b8f-4ce9-b8e9-cbd4aa08e42a
+        title: 合规检查核心库（ComplianceKit.Core）
+    overview:
+        id: be2e93cd-12cd-481d-8c40-f818264ed790
+        title: 合规检查核心库（ComplianceKit.Core）
+    tech_stack:
+        id: 79dadce5-1759-49c5-81fd-fa3d0255d230
+        title: 合规检查核心库（ComplianceKit.Core）
+    unique_setup_and_commands:
+        id: 0b049d0c-e3df-4fc6-a55e-7a66dfc8670a
+        title: 合规检查核心库（ComplianceKit.Core）

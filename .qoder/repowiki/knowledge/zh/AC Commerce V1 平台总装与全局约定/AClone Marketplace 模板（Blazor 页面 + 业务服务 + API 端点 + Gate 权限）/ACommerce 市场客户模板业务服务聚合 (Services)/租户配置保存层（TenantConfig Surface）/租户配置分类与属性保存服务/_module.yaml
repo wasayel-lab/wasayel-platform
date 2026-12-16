@@ -1,0 +1,27 @@
+schema_version: 1
+module_path: templates/business_services/tenant_config/catalog_save_services
+title: 租户配置分类与属性保存服务
+scope:
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/TenantConfig/CategoriesSaveService.cs
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/TenantConfig/AttributesSaveService.cs
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/TenantConfig/CommercialCategoryRepair.cs
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: 9506e3f1-852a-451d-afa0-5e0bc02ed51a
+kk_cards:
+    architecture_design:
+        id: 0dae9a94-5dae-4941-8fbd-e408cfb3e032
+        title: 租户配置分类与属性保存服务
+    coding_conventions:
+        id: a5b73586-6c45-47cc-b41c-948ff7b67046
+        title: 租户配置分类与属性保存服务
+    overview:
+        id: 2b8a21e9-1909-4bef-a8d1-6f4cd73a5ea6
+        title: 租户配置分类与属性保存服务
+    tech_stack:
+        id: f06dc127-1842-4ad8-9d25-7e40be8c9fa4
+        title: 租户配置分类与属性保存服务
+    unique_setup_and_commands:
+        id: d7309844-af07-4b5a-9cd5-ec29b0ad3e5d
+        title: 租户配置分类与属性保存服务

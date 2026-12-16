@@ -1,0 +1,32 @@
+schema_version: 1
+module_path: notifications_kit
+title: 通知 Kit（Core 模型与 Wolverine 处理器）
+scope:
+    - libs/kits/Notifications/
+source_files: []
+depends_on: []
+related_to:
+    - path: realtime_kit
+      reason: notifications_kit 使用 realtime_kit 提供的 SignalR 通道在 Wolverine 处理器中向已连接客户端广播通知事件。
+    - path: chat_kit
+      reason: chat_kit 的 Marten Chat 文档与 notifications_kit 的 INotificationChannel 在同一套消息广播管道上协作，聊天记录可被通知消费。
+    - path: templates/business_services/deals
+      reason: notifications_kit 的 INotificationChannel 被 templates/business_services/deals 的 DealNotices 用于向买卖双方发送下单、发货与退款通知。
+similar_to:
+    - path: auth_kit
+      reason: auth_kit 的 IOtpChannel/IEmailOtpChannel/INafathChannel 与 notifications_kit 的 INotificationChannel 都是多供应商通道抽象，但一个用于登录认证、一个用于通知广播。
+kk_module_id: 0d0f5d24-b99d-470a-8225-75765b76110f
+kk_ordinal: 11
+kk_cards:
+    architecture_design:
+        id: cc5a150c-98b6-4006-8a8d-cc358a01ae9b
+        title: 通知 Kit（Core 模型与 Wolverine 处理器）
+    coding_conventions:
+        id: 0a925e0d-be44-4744-98ab-dd5203086709
+        title: 通知 Kit（Core 模型与 Wolverine 处理器）
+    overview:
+        id: a4ec2321-484d-4997-9df4-7fabe8dc7327
+        title: 通知 Kit（Core 模型与 Wolverine 处理器）
+    tech_stack:
+        id: 0098d980-a4af-44e7-a572-41f5c66ebbe2
+        title: 通知 Kit（Core 模型与 Wolverine 处理器）

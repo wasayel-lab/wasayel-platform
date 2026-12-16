@@ -541,7 +541,8 @@ public class DealConcurrencyRefusalTests
         Assert.Equal(1, Count(host, "opts.Schema.For<ACommerce.Kit.Auth.User>().Identity(x => x.Id).UseOptimisticConcurrency(true);"));
         Assert.Equal(1, Count(Code(Template, "MarketplaceTemplateExtensions.cs"),
             "opts.Schema.For<Services.Incubator.StudioUser>().Identity(x => x.Id).UseOptimisticConcurrency(true);"));
-        Assert.True(scanned > 200 && hits == 3, $"فُحِصَ {scanned} مِلَفّاً و`UseOptimisticConcurrency(` {hits} — المُتَوَقَّعُ ثَلاثَة (Deal وUser وStudioUser).");
+        Assert.Contains(".UseOptimisticConcurrency(true);", host[host.IndexOf("opts.Schema.For<ACommerce.Kit.Subscriptions.PlatformSettings>()", StringComparison.Ordinal)..], StringComparison.Ordinal);
+        Assert.True(scanned > 200 && hits == 4, $"فُحِصَ {scanned} مِلَفّاً و`UseOptimisticConcurrency(` {hits} — المُتَوَقَّعُ أَربَعَة (Deal وUser وStudioUser وPlatformSettings).");
     }
 
     /// <summary><b>كُلُّ بابِ كِتابَةٍ عامٍّ في الخِدمَةِ يَلتَقِطُ التَعارُض</b> — بِاسمِه؛ وقائِمَةُ مَن لا يَلتَقِطُ مُسَمّاةٌ بِسَبَبِها:

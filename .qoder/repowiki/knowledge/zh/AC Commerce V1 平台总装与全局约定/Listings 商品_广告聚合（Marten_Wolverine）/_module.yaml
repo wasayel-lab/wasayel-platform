@@ -1,0 +1,30 @@
+schema_version: 1
+module_path: listings_kit
+title: Listings 商品/广告聚合（Marten/Wolverine）
+scope:
+    - libs/kits/Listings/
+source_files: []
+depends_on: []
+related_to:
+    - path: maps_kit
+      reason: maps_kit 的 Location 值对象与 OpenStreetMap URL 工具被 listings_kit 与 cart_kit/checkout_billing 用于展示房源地理位置及 OSM 嵌入地图视图。
+    - path: favorites_kit
+      reason: favorites_kit 通过 Wolverine HTTP 端点暴露收藏操作，其 Favorite 领域模型以 ListingId 关联 listings_kit 的 Listing，两者共享 Listing 聚合根作为业务实体。
+kk_module_id: 1241e708-2b44-43de-ac87-616775294a40
+kk_ordinal: 9
+kk_cards:
+    architecture_design:
+        id: 5661f427-cfb2-42ac-9152-a95655190282
+        title: Listings 商品/广告聚合（Marten/Wolverine）
+    coding_conventions:
+        id: 2ef0c053-7f24-46eb-ba86-67c803e7fe37
+        title: Listings 商品/广告聚合（Marten/Wolverine）
+    overview:
+        id: 0b268604-7a71-4fb5-bb24-d51deeb57229
+        title: Listings 商品/广告聚合（Marten/Wolverine）
+    tech_stack:
+        id: b0fbcc88-53a3-461b-8050-abd073b75cdb
+        title: Listings 商品/广告聚合（Marten/Wolverine）
+    unique_setup_and_commands:
+        id: 94b06e0c-6df2-45c0-a9ad-3d9c69a0aceb
+        title: Listings 商品/广告聚合（Marten/Wolverine）

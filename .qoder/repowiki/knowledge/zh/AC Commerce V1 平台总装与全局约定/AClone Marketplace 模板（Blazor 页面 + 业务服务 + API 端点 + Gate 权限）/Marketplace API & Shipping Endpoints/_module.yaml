@@ -1,0 +1,28 @@
+schema_version: 1
+module_path: templates/api_layer
+title: Marketplace API & Shipping Endpoints
+scope:
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Api/
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Shipping/
+source_files: []
+depends_on: []
+related_to:
+    - path: delivery_kit
+      reason: templates/api_layer 的 VendorShipping 表单端点接收卖家提交的 OTO 配送账户绑定数据，交由 delivery_kit 的校验逻辑签名核验并持久化。
+    - path: templates/business_services/deals
+      reason: templates/api_layer 以 /api/v1/deals 为端点暴露无状态请求，由 templates/business_services/deals 门面 DealsService 作为唯一变更入口进行执行业务编排。
+kk_module_id: 2c9d8157-3065-4ec8-a798-ae2937f86433
+kk_ordinal: 1
+kk_cards:
+    architecture_design:
+        id: 2a520a94-c634-4dfb-9178-5788c0c7cf6f
+        title: Marketplace API & Shipping Endpoints
+    coding_conventions:
+        id: 8dc6eb35-098e-4963-92cc-189a21971f0b
+        title: Marketplace API & Shipping Endpoints
+    overview:
+        id: 32fd6ae2-381c-42f7-8724-336d44d4df34
+        title: Marketplace API & Shipping Endpoints
+    tech_stack:
+        id: 9b7bf0cd-4050-434b-bbbc-26db300901ea
+        title: Marketplace API & Shipping Endpoints

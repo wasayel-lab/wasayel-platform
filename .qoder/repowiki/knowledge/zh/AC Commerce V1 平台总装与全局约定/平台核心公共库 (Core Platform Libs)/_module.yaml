@@ -1,0 +1,26 @@
+schema_version: 1
+module_path: core_platform_libs
+title: 平台核心公共库 (Core Platform Libs)
+scope:
+    - libs/core/
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: cf3dc804-165c-480f-bbc4-e2e32a854943
+kk_ordinal: 1
+kk_cards:
+    architecture_design:
+        id: cfb224a3-b90b-4af6-87ba-d37619101323
+        title: 平台核心公共库 (Core Platform Libs)
+    coding_conventions:
+        id: 381172b7-1893-41e9-ac2c-946c49cb1c50
+        title: 平台核心公共库 (Core Platform Libs)
+    overview:
+        id: d05a00a8-f500-41f5-9f20-c33fbe036ea4
+        title: 平台核心公共库 (Core Platform Libs)
+    tech_stack:
+        id: 63baac3c-84a9-42be-aba9-aa7eb863ad7e
+        title: 平台核心公共库 (Core Platform Libs)
+    unique_setup_and_commands:
+        id: 7c781f7b-ee96-4d96-80e7-eecf46fbc5c4
+        title: 平台核心公共库 (Core Platform Libs)

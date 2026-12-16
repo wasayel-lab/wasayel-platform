@@ -1,0 +1,23 @@
+schema_version: 1
+module_path: chat_kit
+title: 聊天（Chat）领域库与端点占位
+scope:
+    - libs/kits/Chat/
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: 5cb5cfba-d1bf-45ed-95ae-35e5814a0816
+kk_ordinal: 4
+kk_cards:
+    architecture_design:
+        id: 32a49cf6-e637-4ce0-b8ff-0e2134f0e31c
+        title: 聊天（Chat）领域库与端点占位
+    coding_conventions:
+        id: fd9d059d-8ddc-43fc-b1cd-6392ca54a492
+        title: 聊天（Chat）领域库与端点占位
+    overview:
+        id: 0af05665-bdf0-487b-9817-bf67a6761fc9
+        title: 聊天（Chat）领域库与端点占位
+    tech_stack:
+        id: d0b027d5-a771-4468-b474-43297a698974
+        title: 聊天（Chat）领域库与端点占位

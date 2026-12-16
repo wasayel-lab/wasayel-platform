@@ -1,0 +1,25 @@
+schema_version: 1
+module_path: templates/business_services/deals/authorization
+title: Deal Lifecycle Authorization Gates
+scope:
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Deals/DealAcceptAuthorization.cs
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Deals/DealCancelAuthorization.cs
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Deals/DealReviewAuthorization.cs
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: e29b3650-2fd6-4d2b-abf0-9d2cd91c145d
+kk_ordinal: 1
+kk_cards:
+    architecture_design:
+        id: 24b1ebf8-aee0-4a16-a27c-a69766fa1a9c
+        title: Deal Lifecycle Authorization Gates
+    coding_conventions:
+        id: 1b2c7e34-0906-496f-9478-6d4161a9e35c
+        title: Deal Lifecycle Authorization Gates
+    overview:
+        id: edd2211c-fe77-4ea3-a58c-e886f7518e17
+        title: Deal Lifecycle Authorization Gates
+    tech_stack:
+        id: 69ed1ce4-bbf5-4072-9b6c-f47e96679a3e
+        title: Deal Lifecycle Authorization Gates

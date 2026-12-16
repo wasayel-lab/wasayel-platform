@@ -1,0 +1,23 @@
+schema_version: 1
+module_path: favorites_kit
+title: 收藏 (Favorites) Kit
+scope:
+    - libs/kits/Favorites/
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: f4f965da-a6b7-4df7-b2d7-9b8d5f07c2a6
+kk_ordinal: 7
+kk_cards:
+    architecture_design:
+        id: 984d6843-9c15-4417-8aff-07fa2eccaa1b
+        title: 收藏 (Favorites) Kit
+    coding_conventions:
+        id: db83e65f-cf4e-410a-a100-0e6078e488a6
+        title: 收藏 (Favorites) Kit
+    overview:
+        id: e79e5d01-f754-49e9-a505-429f8179976a
+        title: 收藏 (Favorites) Kit
+    tech_stack:
+        id: a7a55f47-2559-45b2-9986-ab58be6d71ba
+        title: 收藏 (Favorites) Kit

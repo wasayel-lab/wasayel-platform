@@ -1,0 +1,28 @@
+schema_version: 1
+module_path: files_kit
+title: 文件存储抽象与 Provider（Local / S3-R2）
+scope:
+    - libs/kits/Files/
+source_files: []
+depends_on: []
+related_to:
+    - path: templates/business_services/export
+      reason: templates/business_services/export 使用 files_kit 的 IFileStorage 抽象写入 ZIP 归档及白名单/清单文件，实现租户数据导出。
+similar_to:
+    - path: delivery_kit
+      reason: files_kit 的 Local/S3-R2 IFileStorage 实现模式与 delivery_kit 一致（统一抽象+多后端），但文件存储与物流供应商用途不同。
+kk_module_id: a710a1f4-d3e7-444b-9825-782a425116d9
+kk_ordinal: 8
+kk_cards:
+    architecture_design:
+        id: c5588d81-01a4-47bf-90da-5a5127e7b118
+        title: 文件存储抽象与 Provider（Local / S3-R2）
+    coding_conventions:
+        id: d7d894a8-75a9-49aa-975f-e2c0e23727de
+        title: 文件存储抽象与 Provider（Local / S3-R2）
+    overview:
+        id: f26b860b-5699-40d1-b598-709460217d5e
+        title: 文件存储抽象与 Provider（Local / S3-R2）
+    tech_stack:
+        id: f725c02f-acf1-490a-96b6-1c25fdb486a6
+        title: 文件存储抽象与 Provider（Local / S3-R2）

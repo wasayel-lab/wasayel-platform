@@ -1,0 +1,25 @@
+schema_version: 1
+module_path: templates/pages_components/admin_pages
+title: ACommerce Marketplace 平台租户管理后台页面
+scope:
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Components/Pages/Admin/
+source_files: []
+depends_on: []
+related_to:
+    - path: roles_kit
+      reason: templates/pages_components/admin_pages 使用 roles_kit 的角色模板与权限检查做租户/用户/角色后台管理操作的鉴权守卫。
+kk_module_id: 0790eba4-fb09-4621-9981-4d2551fe71fd
+kk_ordinal: 1
+kk_cards:
+    architecture_design:
+        id: c49148a8-9123-4230-b34e-4c0c589e0954
+        title: ACommerce Marketplace 平台租户管理后台页面
+    coding_conventions:
+        id: 795014a1-1294-4805-8ee8-7ad9c110b4d8
+        title: ACommerce Marketplace 平台租户管理后台页面
+    overview:
+        id: a5a4e5ec-bc0d-4afe-8d7a-e062b4d1463e
+        title: ACommerce Marketplace 平台租户管理后台页面
+    tech_stack:
+        id: af67763a-585f-4f00-9b40-2498e5a575d6
+        title: ACommerce Marketplace 平台租户管理后台页面

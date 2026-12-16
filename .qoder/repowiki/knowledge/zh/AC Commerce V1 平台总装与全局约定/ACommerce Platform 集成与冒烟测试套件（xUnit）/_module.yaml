@@ -1,0 +1,26 @@
+schema_version: 1
+module_path: tests
+title: ACommerce Platform 集成与冒烟测试套件（xUnit）
+scope:
+    - tests/
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: 50b37cc6-d152-4ec2-b3e3-7ef5f4c1587f
+kk_ordinal: 24
+kk_cards:
+    architecture_design:
+        id: 9d3f35b5-7753-4872-b126-744581bed6bd
+        title: ACommerce Platform 集成与冒烟测试套件（xUnit）
+    coding_conventions:
+        id: 44d74d05-e7a0-4e8f-a0f6-738ec11ecd69
+        title: ACommerce Platform 集成与冒烟测试套件（xUnit）
+    overview:
+        id: dd90a8d0-367b-482a-91e4-a2aa4da737cd
+        title: ACommerce Platform 集成与冒烟测试套件（xUnit）
+    tech_stack:
+        id: fae9d2ed-4919-4ff9-910a-bc2bae1f1a8f
+        title: ACommerce Platform 集成与冒烟测试套件（xUnit）
+    unique_setup_and_commands:
+        id: 95437a73-3c23-45b6-9e09-0d72b96f9af8
+        title: ACommerce Platform 集成与冒烟测试套件（xUnit）

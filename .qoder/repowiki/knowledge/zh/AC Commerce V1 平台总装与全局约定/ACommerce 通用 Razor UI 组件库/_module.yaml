@@ -1,0 +1,23 @@
+schema_version: 1
+module_path: widgets
+title: ACommerce 通用 Razor UI 组件库
+scope:
+    - libs/widgets/ACommerce.Widgets/
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: bbfd9039-200f-4146-bb6b-cc04fae7e20a
+kk_ordinal: 22
+kk_cards:
+    architecture_design:
+        id: 28edbdf6-347f-4dd9-aec0-59583ceb7437
+        title: ACommerce 通用 Razor UI 组件库
+    coding_conventions:
+        id: ed00fe86-2e50-4e3b-8f40-f17be3f37581
+        title: ACommerce 通用 Razor UI 组件库
+    overview:
+        id: 5471a447-024e-4c83-8b9b-c5b843d1b8e2
+        title: ACommerce 通用 Razor UI 组件库
+    tech_stack:
+        id: bd7f6664-51cc-42f9-adde-a1913147333f
+        title: ACommerce 通用 Razor UI 组件库

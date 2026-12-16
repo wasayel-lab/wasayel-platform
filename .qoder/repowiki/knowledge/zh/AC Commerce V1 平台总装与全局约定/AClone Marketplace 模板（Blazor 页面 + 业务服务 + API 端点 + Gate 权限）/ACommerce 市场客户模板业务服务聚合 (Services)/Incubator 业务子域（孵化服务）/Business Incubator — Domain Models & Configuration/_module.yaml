@@ -1,0 +1,28 @@
+schema_version: 1
+module_path: templates/business_services/incubator/incubator_core_and_data
+title: Business Incubator — Domain Models & Configuration
+scope:
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Incubator/IncubatorSession.cs
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Incubator/ConsentRecord.cs
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Incubator/DiscoveryQuestionBank.cs
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Incubator/IncubatorFixtures.cs
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Incubator/PlatformAdminGrant.cs
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Incubator/SaudiDataProvider.cs
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: dccbb2df-c1c5-4880-ae9e-d4cbc66d1d66
+kk_ordinal: 2
+kk_cards:
+    architecture_design:
+        id: fc583430-ee17-4926-a6e9-4f9060f9567d
+        title: Business Incubator — Domain Models & Configuration
+    coding_conventions:
+        id: f456e607-fc47-4497-9e69-36ba2c26202f
+        title: Business Incubator — Domain Models & Configuration
+    overview:
+        id: dcb55d20-6b04-467e-acab-23515baa851e
+        title: Business Incubator — Domain Models & Configuration
+    tech_stack:
+        id: 2da3fb9f-7703-414f-bfb4-81f30f25597b
+        title: Business Incubator — Domain Models & Configuration

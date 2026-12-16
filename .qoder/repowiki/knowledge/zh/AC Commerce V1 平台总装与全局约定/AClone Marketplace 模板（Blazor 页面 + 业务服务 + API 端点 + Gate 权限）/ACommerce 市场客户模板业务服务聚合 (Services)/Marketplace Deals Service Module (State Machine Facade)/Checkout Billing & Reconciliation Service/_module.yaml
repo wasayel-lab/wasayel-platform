@@ -1,0 +1,28 @@
+schema_version: 1
+module_path: templates/business_services/deals/checkout_billing
+title: Checkout Billing & Reconciliation Service
+scope:
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Deals/CheckoutCart.cs
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Deals/CheckoutClaim.cs
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Deals/CheckoutDetails.cs
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Deals/CheckoutPayment.cs
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: ae0ed7d3-f89e-44a6-80d7-4e7a8dee60d6
+kk_cards:
+    architecture_design:
+        id: 75677ffc-943e-4b39-907a-7ebdf54a5da0
+        title: Checkout Billing & Reconciliation Service
+    coding_conventions:
+        id: 1980bfee-ad90-4907-8e8b-4cef7e2e5e7d
+        title: Checkout Billing & Reconciliation Service
+    overview:
+        id: b83ffb1a-815b-4b84-a25d-e358f03d44b8
+        title: Checkout Billing & Reconciliation Service
+    tech_stack:
+        id: ed4e8464-dbf1-4a1a-a24b-17a95e7a72dd
+        title: Checkout Billing & Reconciliation Service
+    unique_setup_and_commands:
+        id: ba574217-74d9-4204-80f2-040e859556cb
+        title: Checkout Billing & Reconciliation Service

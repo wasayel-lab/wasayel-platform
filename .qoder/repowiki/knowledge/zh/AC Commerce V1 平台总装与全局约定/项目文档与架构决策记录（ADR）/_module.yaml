@@ -1,0 +1,26 @@
+schema_version: 1
+module_path: docs
+title: 项目文档与架构决策记录（ADR）
+scope:
+    - docs/
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: b270d996-ecea-4395-ae42-882e94b02661
+kk_ordinal: 25
+kk_cards:
+    architecture_design:
+        id: 8e0c183a-8ead-481e-82b4-d3ae37a4606e
+        title: 项目文档与架构决策记录（ADR）
+    coding_conventions:
+        id: da0eaf12-bc82-4c2e-8adc-33f988ef8163
+        title: 项目文档与架构决策记录（ADR）
+    overview:
+        id: 51ad707c-c9d6-4f8a-87a1-bb315c738af9
+        title: 项目文档与架构决策记录（ADR）
+    tech_stack:
+        id: f57808f0-1559-4da6-bbc2-42f599eaa319
+        title: 项目文档与架构决策记录（ADR）
+    unique_setup_and_commands:
+        id: 8b6e9ad3-881d-4a14-8050-c1cdd2c1f801
+        title: 项目文档与架构决策记录（ADR）

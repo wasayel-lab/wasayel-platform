@@ -29,6 +29,8 @@ public sealed class PlatformSettings
     /// </summary>
     public string TransferInstructions { get; set; } = "";
 
+    public List<OperatingRate> OperatingRates { get; set; } = [];
+
     public string UpdatedBy { get; set; } = "";
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 }

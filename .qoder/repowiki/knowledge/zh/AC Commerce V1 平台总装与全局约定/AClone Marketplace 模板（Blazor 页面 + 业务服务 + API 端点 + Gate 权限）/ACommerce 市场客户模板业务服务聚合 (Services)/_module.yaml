@@ -1,0 +1,17 @@
+schema_version: 1
+module_path: templates/business_services
+title: ACommerce 市场客户模板业务服务聚合 (Services)
+scope:
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: 6b67eda4-be7f-470b-85fa-866fd00c0d47
+kk_ordinal: 5
+kk_cards:
+    architecture_design:
+        id: 29b9c182-befa-4be1-8cbc-1cbbec00bc59
+        title: ACommerce 市场客户模板业务服务聚合 (Services)
+    overview:
+        id: 2a58c39e-2fbc-4175-9c07-87fe68a4a704
+        title: ACommerce 市场客户模板业务服务聚合 (Services)

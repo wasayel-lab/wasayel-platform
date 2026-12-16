@@ -1,0 +1,27 @@
+schema_version: 1
+module_path: templates/business_services/deals/shipping_payment_gateway
+title: 订单履约与网关支付验证门控
+scope:
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Deals/DealShipping.cs
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Deals/GatewayPaymentNotice.cs
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Deals/GatewayPaymentProof.cs
+source_files: []
+depends_on: []
+related_to:
+    - path: delivery_kit
+      reason: templates/business_services/deals/shipping_payment_gateway 的 DealShipping 通过 delivery_kit 的 OTO 契约类型与签名逻辑创建托运记录并生成运费报价。
+kk_module_id: 3b0f0619-5850-4059-b3db-9b281caaddc0
+kk_ordinal: 2
+kk_cards:
+    architecture_design:
+        id: efb239ee-d488-4b18-baa0-e4eb86a6bb08
+        title: 订单履约与网关支付验证门控
+    coding_conventions:
+        id: f9659515-d139-4d5b-be4f-4297e632e95e
+        title: 订单履约与网关支付验证门控
+    overview:
+        id: 85eb1919-5974-40f8-8b50-d62ca64d8e3b
+        title: 订单履约与网关支付验证门控
+    tech_stack:
+        id: ef53c1cf-de63-4b28-b0b8-355e5e27578b
+        title: 订单履约与网关支付验证门控

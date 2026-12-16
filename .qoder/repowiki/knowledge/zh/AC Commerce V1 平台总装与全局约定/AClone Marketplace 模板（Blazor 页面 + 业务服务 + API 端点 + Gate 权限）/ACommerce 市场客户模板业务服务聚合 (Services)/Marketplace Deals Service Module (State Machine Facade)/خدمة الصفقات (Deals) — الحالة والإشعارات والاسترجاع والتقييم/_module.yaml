@@ -1,0 +1,27 @@
+schema_version: 1
+module_path: templates/business_services/deals/returns_notices_policy
+title: خدمة الصفقات (Deals) — الحالة والإشعارات والاسترجاع والتقييم
+scope:
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Deals/DealNotices.cs
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Deals/DealReturnRequest.cs
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Deals/DealReviews.cs
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Deals/DealsPolicy.cs
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Deals/DealsService.cs
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: 15602889-3adc-49c8-9581-110e3317dc24
+kk_ordinal: 4
+kk_cards:
+    architecture_design:
+        id: 0b07441d-c85d-4135-be9e-5ddf09a2a814
+        title: خدمة الصفقات (Deals) — الحالة والإشعارات والاسترجاع والتقييم
+    coding_conventions:
+        id: cd7ad037-6abd-48f5-82e6-4d9ac52eb912
+        title: خدمة الصفقات (Deals) — الحالة والإشعارات والاسترجاع والتقييم
+    overview:
+        id: 6428ea14-45fa-4392-8607-f4b3b4708e29
+        title: خدمة الصفقات (Deals) — الحالة والإشعارات والاسترجاع والتقييم
+    tech_stack:
+        id: df9b1e5c-7785-4c1d-8abc-68ecc9836302
+        title: خدمة الصفقات (Deals) — الحالة والإشعارات والاسترجاع والتقييم

@@ -1,0 +1,28 @@
+schema_version: 1
+module_path: realtime_kit
+title: 实时通信 SDK（SignalR Hub/Client/Authorizer）
+scope:
+    - libs/kits/Realtime/
+source_files: []
+depends_on: []
+related_to:
+    - path: auth_kit
+      reason: realtime_kit 提供 SignalR Authorizer/Hub DTO，auth_kit 的登录流程通过后返回令牌给客户端建立实时连接以消费 notifications_kit 广播的通知消息。
+kk_module_id: 315f9a33-61cb-4883-be84-e979cafa0055
+kk_ordinal: 14
+kk_cards:
+    architecture_design:
+        id: 9b3c9233-5052-4521-808b-303715721074
+        title: 实时通信 SDK（SignalR Hub/Client/Authorizer）
+    coding_conventions:
+        id: 26d5f48e-ef54-4307-a2e7-5e3e8b9c4fa8
+        title: 实时通信 SDK（SignalR Hub/Client/Authorizer）
+    overview:
+        id: ed89cd9d-5e7d-4143-a1bc-67e610bfcdb1
+        title: 实时通信 SDK（SignalR Hub/Client/Authorizer）
+    tech_stack:
+        id: 931ec842-33a6-466d-ad9c-abbff547ed39
+        title: 实时通信 SDK（SignalR Hub/Client/Authorizer）
+    unique_setup_and_commands:
+        id: 7c87495f-15c1-44d1-b8ac-70ed3f29a2d7
+        title: 实时通信 SDK（SignalR Hub/Client/Authorizer）

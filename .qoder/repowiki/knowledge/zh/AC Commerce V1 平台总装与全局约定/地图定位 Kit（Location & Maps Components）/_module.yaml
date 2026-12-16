@@ -1,0 +1,23 @@
+schema_version: 1
+module_path: maps_kit
+title: 地图定位 Kit（Location & Maps Components）
+scope:
+    - libs/kits/Maps/
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: 664f2132-c168-47c0-a221-7d8aa72ce1ab
+kk_ordinal: 10
+kk_cards:
+    architecture_design:
+        id: db03018f-cdfc-49fc-b918-71e67d2b4ab7
+        title: 地图定位 Kit（Location & Maps Components）
+    coding_conventions:
+        id: dd5b494a-c988-4503-be3a-1787da10178e
+        title: 地图定位 Kit（Location & Maps Components）
+    overview:
+        id: 4d866e78-db06-4748-ab80-a7bed0b15a7c
+        title: 地图定位 Kit（Location & Maps Components）
+    tech_stack:
+        id: 7cf69364-6656-4ff4-aaca-e170d30ea4fe
+        title: 地图定位 Kit（Location & Maps Components）

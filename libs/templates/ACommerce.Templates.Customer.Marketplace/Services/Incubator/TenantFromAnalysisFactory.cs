@@ -234,7 +234,7 @@ public sealed class TenantFromAnalysisFactory
         var tenant = new Tenant
         {
             Id = slug, Name = name, BrandColor = color, TagLine = tagLine, City = city,
-            AuthChannel = AuthChannels.NormalizeOrDefault(authChannel),
+            AuthChannel = AuthChannels.IsSupported(authChannel) ? authChannel : AuthChannels.Email,
             Categories = categories,
             Roles = roles,
             OwnerUserId = ownerId,

@@ -1,0 +1,22 @@
+schema_version: 1
+module_path: templates/shared_template
+title: ACommerce 模板共享视图与契约库
+scope:
+    - libs/templates/ACommerce.Templates.Shared/
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: fbfc2a94-f866-45d0-a5aa-4fca9e9a282f
+kk_cards:
+    architecture_design:
+        id: 6953cab6-ba0e-407d-b09e-f9237502ba0d
+        title: ACommerce 模板共享视图与契约库
+    coding_conventions:
+        id: 4e9d8965-30bc-41ad-b1bb-940fd7b03a82
+        title: ACommerce 模板共享视图与契约库
+    overview:
+        id: 946e5516-dbe2-42cd-a25c-fa7457def2a4
+        title: ACommerce 模板共享视图与契约库
+    tech_stack:
+        id: a049a2d1-27d6-41d0-b381-6ce740e781a7
+        title: ACommerce 模板共享视图与契约库

@@ -1,0 +1,28 @@
+schema_version: 1
+module_path: payments_kit
+title: Payments Kit — 支付提供程序抽象与 PayPal/Paddle 实现
+scope:
+    - libs/kits/Payments/
+source_files: []
+depends_on: []
+related_to:
+    - path: templates/business_services/billing_providers
+      reason: payments_kit 定义 IPaymentProvider 抽象及 PayPal/Paddle 实现，被 templates/business_services/billing_providers 的订阅计费层用于生成支付链接和处理订阅回调。
+similar_to:
+    - path: delivery_kit
+      reason: payments_kit 的 IPaymentProvider 与 delivery_kit 的 OTO 配送契约都遵循 provider 选择+签名校验的双层结构，但一个面向支付、一个面向物流。
+kk_module_id: 0ab227c0-82f8-407d-a020-0a2194948c46
+kk_ordinal: 12
+kk_cards:
+    architecture_design:
+        id: 73cd43c6-9237-4b9b-a1b4-f94fea7ab8ef
+        title: Payments Kit — 支付提供程序抽象与 PayPal/Paddle 实现
+    coding_conventions:
+        id: acd5f742-c448-4918-a0d5-1e8a77abc98c
+        title: Payments Kit — 支付提供程序抽象与 PayPal/Paddle 实现
+    overview:
+        id: 19b410ed-d0cd-480f-8a3f-b8c5bbf20861
+        title: Payments Kit — 支付提供程序抽象与 PayPal/Paddle 实现
+    tech_stack:
+        id: 6acae86a-1b9e-4ab7-bd95-079b0c7a7b0d
+        title: Payments Kit — 支付提供程序抽象与 PayPal/Paddle 实现

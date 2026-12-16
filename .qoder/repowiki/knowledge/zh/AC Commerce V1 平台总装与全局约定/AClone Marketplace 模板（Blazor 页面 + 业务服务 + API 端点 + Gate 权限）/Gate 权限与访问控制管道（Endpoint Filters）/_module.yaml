@@ -1,0 +1,30 @@
+schema_version: 1
+module_path: templates/gates_permissions
+title: Gate 权限与访问控制管道（Endpoint Filters）
+scope:
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Gates/
+source_files: []
+depends_on: []
+related_to:
+    - path: roles_kit
+      reason: templates/gates_permissions 的 IEndpointFilter 组合调用 roles_kit 的 RoleTemplate 校验角色权限，以及 subscriptions_kit 配额能力进行请求门控。
+    - path: templates/business_services/deals
+      reason: templates/gates_permissions 对 /api/v1/deals 等端点组合授权管道，其结果由 templates/business_services/deals/state_machine 消费完成状态机流转。
+kk_module_id: 0a836e35-d503-4bef-861e-99181e15fd86
+kk_ordinal: 3
+kk_cards:
+    architecture_design:
+        id: 00518245-a70c-4e93-8a78-a2a84d0a5ee6
+        title: Gate 权限与访问控制管道（Endpoint Filters）
+    coding_conventions:
+        id: 5936ba80-f8b7-4972-b460-3d3500df6a87
+        title: Gate 权限与访问控制管道（Endpoint Filters）
+    overview:
+        id: 5533c5b5-abd2-4296-9157-5d4da8bdc408
+        title: Gate 权限与访问控制管道（Endpoint Filters）
+    tech_stack:
+        id: a3b41bce-d1da-4767-a5ea-49340c862ea3
+        title: Gate 权限与访问控制管道（Endpoint Filters）
+    unique_setup_and_commands:
+        id: eca67012-6532-4e0b-9003-915cc5f578d2
+        title: Gate 权限与访问控制管道（Endpoint Filters）

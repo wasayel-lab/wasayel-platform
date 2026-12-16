@@ -1,0 +1,33 @@
+schema_version: 1
+module_path: templates/business_services/incubator/studio_subsystem
+title: Incubator Studio Subsystem
+scope:
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Incubator/StudioAgentDoor.cs
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Incubator/StudioAuth.cs
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Incubator/StudioAuthDoor.cs
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Incubator/StudioRefineSection.cs
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Incubator/StudioStoreCreate.cs
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Incubator/StudioTierRepair.cs
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Incubator/StudioUser.cs
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Incubator/StudioAgentSwitch.cs
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: ea66f6f8-4948-40b6-8963-04671422b3d3
+kk_ordinal: 1
+kk_cards:
+    architecture_design:
+        id: cbfaae91-32d8-48b6-806c-edc25f8daa9d
+        title: Incubator Studio Subsystem
+    coding_conventions:
+        id: fa87fd5f-446c-4253-9bdb-976752743c9a
+        title: Incubator Studio Subsystem
+    overview:
+        id: c735d5ab-19ae-4025-a41d-9d7e3c6b48e2
+        title: Incubator Studio Subsystem
+    tech_stack:
+        id: f4cacf60-032e-48e9-9eb6-efab4e64e254
+        title: Incubator Studio Subsystem
+    unique_setup_and_commands:
+        id: 09470f3b-8817-40f7-acec-6b6df5464db6
+        title: Incubator Studio Subsystem

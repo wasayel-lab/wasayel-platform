@@ -1,0 +1,24 @@
+schema_version: 1
+module_path: templates/business_services/api_keys
+title: API Key & Login Channel Orchestration
+scope:
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Api/
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/LoginChannels.cs
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/LoginStageQuery.cs
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: cc19470a-8b23-446e-9fcf-a642708f89d4
+kk_cards:
+    architecture_design:
+        id: 3562a051-061c-480a-a729-aea852c069b5
+        title: API Key & Login Channel Orchestration
+    coding_conventions:
+        id: e269f824-3198-4702-a33c-b687de76f16e
+        title: API Key & Login Channel Orchestration
+    overview:
+        id: 5ec97018-db6a-4f7f-abb3-3f29216ff779
+        title: API Key & Login Channel Orchestration
+    tech_stack:
+        id: 1901bd06-40c8-44b8-8c66-2f5e598785df
+        title: API Key & Login Channel Orchestration

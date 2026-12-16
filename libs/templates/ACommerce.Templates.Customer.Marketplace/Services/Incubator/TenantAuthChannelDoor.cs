@@ -50,17 +50,13 @@ public static class TenantAuthChannelDoor
     /// لا مَتجَرٌ بِبابٍ مُغلَق.</b></summary>
     public const string NoChannel = "no_auth_channel";
 
-    /// <summary>ما تَقبَلُه هذِه النُسخَةُ فِعلاً، <b>بِتَرتيبٍ
-    /// مُثَبَّت</b> — والتَرتيبُ لَيسَ ذَوقاً: أَوَّلُ المَعروضِ هُوَ
-    /// الافتِراضيُّ لِمَتجَرٍ يُبنى الآن. وهُوَ تَرتيبُ
-    /// <see cref="AuthChannels.All"/> نَفسُه وتَرتيبُ أَزرارِ صَفحَةِ
-    /// الإدارَة — فَلا يَخفى انحِرافٌ بَينَها.</summary>
+    /// <summary>المُسَجَّلُ فِعلاً، والبَريدُ أَوَّلاً لِلمَتجَرِ الجَديد؛ الاختِيارُ الصَريحُ يَبقى مَحفوظاً.</summary>
     public static IReadOnlyList<string> Offered(bool phone, bool nafath, bool email)
     {
         var list = new List<string>(3);
+        if (email)  list.Add(AuthChannels.Email);
         if (phone)  list.Add(AuthChannels.Phone);
         if (nafath) list.Add(AuthChannels.Nafath);
-        if (email)  list.Add(AuthChannels.Email);
         return list;
     }
 

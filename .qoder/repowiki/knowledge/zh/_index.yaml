@@ -1,0 +1,704 @@
+# 知识卡导出索引文件
+schema_version: 1
+locale: zh-CN
+commit: 69df198ff1651475650f50fd6284fedf9adab786
+branch: main
+exported_at: "2026-12-16T15:13:13Z"
+modules:
+    apps:
+        dir_name: V1 平台应用与独立计量聚合器
+        title: V1 平台应用与独立计量聚合器
+        scope:
+            - apps/V1.App/
+            - apps/V1.Meter/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    auth_kit:
+        dir_name: 认证与第三方渠道集 (Auth Kit)
+        title: 认证与第三方渠道集 (Auth Kit)
+        scope:
+            - libs/kits/Auth/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to:
+            - path: templates/business_services/api_keys
+              reason: templates/business_services/api_keys 的 LoginChannels/LoginStageQuery 调用 auth_kit 暴露的 IOtpChannel/IEmailOtpChannel/INafathChannel 接口完成短信、邮件与国民身份登录通道。
+    cart_kit:
+        dir_name: 购物车领域 Kit（Cart）
+        title: 购物车领域 Kit（Cart）
+        scope:
+            - libs/kits/Cart/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to:
+            - path: templates/business_services/deals/checkout_billing
+              reason: templates/business_services/deals/checkout_billing 调用 cart_kit 暴露的购物车命令处理接口写入结账暂存地址与支付方式到 Marten 购物车文档。
+    chat_kit:
+        dir_name: 聊天（Chat）领域库与端点占位
+        title: 聊天（Chat）领域库与端点占位
+        scope:
+            - libs/kits/Chat/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    compliance_kit:
+        dir_name: 合规检查核心库（ComplianceKit.Core）
+        title: 合规检查核心库（ComplianceKit.Core）
+        scope:
+            - libs/kits/Compliance/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to:
+            - path: templates/business_services/platform_identity
+              reason: compliance_kit 的合规义务清单被 templates/business_services/platform_identity 的账户擦除逻辑调用，作为用户数据删除时的合规判定框架。
+    core_platform_libs:
+        dir_name: 平台核心公共库 (Core Platform Libs)
+        title: 平台核心公共库 (Core Platform Libs)
+        scope:
+            - libs/core/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    delivery_kit:
+        dir_name: Delivery Kit — OTO 配送抽象与核心类型
+        title: Delivery Kit — OTO 配送抽象与核心类型
+        scope:
+            - libs/kits/Delivery/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    docs:
+        dir_name: 项目文档与架构决策记录（ADR）
+        title: 项目文档与架构决策记录（ADR）
+        scope:
+            - docs/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    favorites_kit:
+        dir_name: 收藏 (Favorites) Kit
+        title: 收藏 (Favorites) Kit
+        scope:
+            - libs/kits/Favorites/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    files_kit:
+        dir_name: 文件存储抽象与 Provider（Local _ S3-R2）
+        title: 文件存储抽象与 Provider（Local / S3-R2）
+        scope:
+            - libs/kits/Files/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to:
+            - path: templates/business_services/export
+              reason: templates/business_services/export 使用 files_kit 的 IFileStorage 抽象写入 ZIP 归档及白名单/清单文件，实现租户数据导出。
+        similar_to:
+            - path: delivery_kit
+              reason: files_kit 的 Local/S3-R2 IFileStorage 实现模式与 delivery_kit 一致（统一抽象+多后端），但文件存储与物流供应商用途不同。
+    importer_tool:
+        dir_name: ACommerce 旧系统数据导入工具 (Ashare_Ejar → platform-v1)
+        title: ACommerce 旧系统数据导入工具 (Ashare/Ejar → platform-v1)
+        scope:
+            - tools/ACommerce.Importer/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    listings_kit:
+        dir_name: Listings 商品_广告聚合（Marten_Wolverine）
+        title: Listings 商品/广告聚合（Marten/Wolverine）
+        scope:
+            - libs/kits/Listings/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to:
+            - path: maps_kit
+              reason: maps_kit 的 Location 值对象与 OpenStreetMap URL 工具被 listings_kit 与 cart_kit/checkout_billing 用于展示房源地理位置及 OSM 嵌入地图视图。
+            - path: favorites_kit
+              reason: favorites_kit 通过 Wolverine HTTP 端点暴露收藏操作，其 Favorite 领域模型以 ListingId 关联 listings_kit 的 Listing，两者共享 Listing 聚合根作为业务实体。
+    maps_kit:
+        dir_name: 地图定位 Kit（Location & Maps Components）
+        title: 地图定位 Kit（Location & Maps Components）
+        scope:
+            - libs/kits/Maps/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    notifications_kit:
+        dir_name: 通知 Kit（Core 模型与 Wolverine 处理器）
+        title: 通知 Kit（Core 模型与 Wolverine 处理器）
+        scope:
+            - libs/kits/Notifications/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to:
+            - path: realtime_kit
+              reason: notifications_kit 使用 realtime_kit 提供的 SignalR 通道在 Wolverine 处理器中向已连接客户端广播通知事件。
+            - path: chat_kit
+              reason: chat_kit 的 Marten Chat 文档与 notifications_kit 的 INotificationChannel 在同一套消息广播管道上协作，聊天记录可被通知消费。
+            - path: templates/business_services/deals
+              reason: notifications_kit 的 INotificationChannel 被 templates/business_services/deals 的 DealNotices 用于向买卖双方发送下单、发货与退款通知。
+        similar_to:
+            - path: auth_kit
+              reason: auth_kit 的 IOtpChannel/IEmailOtpChannel/INafathChannel 与 notifications_kit 的 INotificationChannel 都是多供应商通道抽象，但一个用于登录认证、一个用于通知广播。
+    payments_kit:
+        dir_name: Payments Kit — 支付提供程序抽象与 PayPal_Paddle 实现
+        title: Payments Kit — 支付提供程序抽象与 PayPal/Paddle 实现
+        scope:
+            - libs/kits/Payments/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to:
+            - path: templates/business_services/billing_providers
+              reason: payments_kit 定义 IPaymentProvider 抽象及 PayPal/Paddle 实现，被 templates/business_services/billing_providers 的订阅计费层用于生成支付链接和处理订阅回调。
+        similar_to:
+            - path: delivery_kit
+              reason: payments_kit 的 IPaymentProvider 与 delivery_kit 的 OTO 配送契约都遵循 provider 选择+签名校验的双层结构，但一个面向支付、一个面向物流。
+    profiles_kit:
+        dir_name: Profiles Kit（用户偏好配置中心）
+        title: Profiles Kit（用户偏好配置中心）
+        scope:
+            - libs/kits/Profiles/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to:
+            - path: roles_kit
+              reason: profiles_kit 的用户偏好文档与 roles_kit 的角色模板一起支撑 templates/pages_components/layout_rolehomes_shared 按租户角色渲染不同主页入口。
+    realtime_kit:
+        dir_name: 实时通信 SDK（SignalR Hub_Client_Authorizer）
+        title: 实时通信 SDK（SignalR Hub/Client/Authorizer）
+        scope:
+            - libs/kits/Realtime/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to:
+            - path: auth_kit
+              reason: realtime_kit 提供 SignalR Authorizer/Hub DTO，auth_kit 的登录流程通过后返回令牌给客户端建立实时连接以消费 notifications_kit 广播的通知消息。
+    reports_kit:
+        dir_name: 举报（Report）域模块
+        title: 举报（Report）域模块
+        scope:
+            - libs/kits/Reports/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to:
+            - path: tenants_kit
+              reason: reports_kit 的举报领域通过 tenants_kit 的主机名校验与租户上下文识别被举报 Listing 或用户所属商店，实现跨 listing/user/deal/chat 的多租户隔离报告。
+    roles_kit:
+        dir_name: 角色目录与定义加载（Roles Core Kit）
+        title: 角色目录与定义加载（Roles Core Kit）
+        scope:
+            - libs/kits/Roles/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    root:
+        dir_name: AC Commerce V1 平台总装与全局约定
+        title: AC Commerce V1 平台总装与全局约定
+        scope:
+            - PlatformV1.slnx
+            - Directory.Build.props
+            - Directory.Packages.props
+            - Dockerfile
+            - docker-compose.yml
+            - .dockerignore
+            - .gitignore
+            - .github/workflows/ci.yml
+        source_files: []
+        children:
+            - apps
+            - auth_kit
+            - cart_kit
+            - chat_kit
+            - compliance_kit
+            - core_platform_libs
+            - delivery_kit
+            - docs
+            - favorites_kit
+            - files_kit
+            - importer_tool
+            - listings_kit
+            - maps_kit
+            - notifications_kit
+            - payments_kit
+            - profiles_kit
+            - realtime_kit
+            - reports_kit
+            - roles_kit
+            - scripts
+            - subscriptions_kit
+            - support_kit
+            - templates
+            - tenants_kit
+            - tests
+            - theme_kit
+            - widgets
+        depends_on: []
+        related_to: []
+    scripts:
+        dir_name: 平台本地开发与静态验证脚本集
+        title: 平台本地开发与静态验证脚本集
+        scope:
+            - scripts/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    subscriptions_kit:
+        dir_name: 订阅与权益包 Kit（Core + Server 扩展）
+        title: 订阅与权益包 Kit（Core + Server 扩展）
+        scope:
+            - libs/kits/Subscriptions/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    support_kit:
+        dir_name: Support Kit（工单_支持系统）
+        title: Support Kit（工单/支持系统）
+        scope:
+            - libs/kits/Support/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    templates:
+        dir_name: AClone Marketplace 模板（Blazor 页面 + 业务服务 + API 端点 + Gate 权限）
+        title: AClone Marketplace 模板（Blazor 页面 + 业务服务 + API 端点 + Gate 权限）
+        scope:
+            - libs/templates/
+        source_files: []
+        children:
+            - templates/api_layer
+            - templates/billing_subscriptions
+            - templates/business_services
+            - templates/gates_permissions
+            - templates/pages_components
+            - templates/shared_template
+        depends_on: []
+        related_to: []
+    templates/api_layer:
+        dir_name: Marketplace API & Shipping Endpoints
+        title: Marketplace API & Shipping Endpoints
+        scope:
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Api/
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Shipping/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to:
+            - path: delivery_kit
+              reason: templates/api_layer 的 VendorShipping 表单端点接收卖家提交的 OTO 配送账户绑定数据，交由 delivery_kit 的校验逻辑签名核验并持久化。
+            - path: templates/business_services/deals
+              reason: templates/api_layer 以 /api/v1/deals 为端点暴露无状态请求，由 templates/business_services/deals 门面 DealsService 作为唯一变更入口进行执行业务编排。
+    templates/billing_subscriptions:
+        dir_name: بوابات الدفع والاشتراك (Paddle & PayPal)
+        title: بوابات الدفع والاشتراك (Paddle & PayPal)
+        scope:
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Billing/
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Subscriptions/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    templates/business_services:
+        dir_name: ACommerce 市场客户模板业务服务聚合 (Services)
+        title: ACommerce 市场客户模板业务服务聚合 (Services)
+        scope:
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/
+        source_files: []
+        children:
+            - templates/business_services/api_keys
+            - templates/business_services/billing_providers
+            - templates/business_services/deals
+            - templates/business_services/export
+            - templates/business_services/incubator
+            - templates/business_services/listings
+            - templates/business_services/metering
+            - templates/business_services/platform_identity
+            - templates/business_services/queries
+            - templates/business_services/tenant_config
+            - templates/business_services/ux_hooks
+        depends_on: []
+        related_to: []
+    templates/business_services/api_keys:
+        dir_name: API Key & Login Channel Orchestration
+        title: API Key & Login Channel Orchestration
+        scope:
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Api/
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/LoginChannels.cs
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/LoginStageQuery.cs
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    templates/business_services/billing_providers:
+        dir_name: Billing Provider Bindings & Subscription Billing Services
+        title: Billing Provider Bindings & Subscription Billing Services
+        scope:
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Subscriptions/
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Providers/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to:
+            - path: subscriptions_kit
+              reason: templates/business_services/billing_providers 的订阅服务把 Paddle/PayPal 回调转发给 subscriptions_kit 的租户套餐处理端点，更新租户订阅状态与权益。
+    templates/business_services/deals:
+        dir_name: Marketplace Deals Service Module (State Machine Facade)
+        title: Marketplace Deals Service Module (State Machine Facade)
+        scope:
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Deals/
+        source_files: []
+        children:
+            - templates/business_services/deals/authorization
+            - templates/business_services/deals/checkout_billing
+            - templates/business_services/deals/pattern_catalog
+            - templates/business_services/deals/returns_notices_policy
+            - templates/business_services/deals/shipping_payment_gateway
+        depends_on: []
+        related_to: []
+    templates/business_services/deals/authorization:
+        dir_name: Deal Lifecycle Authorization Gates
+        title: Deal Lifecycle Authorization Gates
+        scope:
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Deals/DealAcceptAuthorization.cs
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Deals/DealCancelAuthorization.cs
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Deals/DealReviewAuthorization.cs
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    templates/business_services/deals/checkout_billing:
+        dir_name: Checkout Billing & Reconciliation Service
+        title: Checkout Billing & Reconciliation Service
+        scope:
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Deals/CheckoutCart.cs
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Deals/CheckoutClaim.cs
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Deals/CheckoutDetails.cs
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Deals/CheckoutPayment.cs
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    templates/business_services/deals/pattern_catalog:
+        dir_name: Deal Pattern Catalog & Flow Bridge
+        title: Deal Pattern Catalog & Flow Bridge
+        scope:
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Deals/DealPatternCatalog.cs
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Deals/DealPatternDefinition.cs
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Deals/DealPatternFlowBridge.cs
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Deals/DealPatternValidator.cs
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    templates/business_services/deals/returns_notices_policy:
+        dir_name: خدمة الصفقات (Deals) — الحالة والإشعارات والاسترجاع والتقييم
+        title: خدمة الصفقات (Deals) — الحالة والإشعارات والاسترجاع والتقييم
+        scope:
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Deals/DealNotices.cs
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Deals/DealReturnRequest.cs
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Deals/DealReviews.cs
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Deals/DealsPolicy.cs
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Deals/DealsService.cs
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    templates/business_services/deals/shipping_payment_gateway:
+        dir_name: 订单履约与网关支付验证门控
+        title: 订单履约与网关支付验证门控
+        scope:
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Deals/DealShipping.cs
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Deals/GatewayPaymentNotice.cs
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Deals/GatewayPaymentProof.cs
+        source_files: []
+        children: []
+        depends_on: []
+        related_to:
+            - path: delivery_kit
+              reason: templates/business_services/deals/shipping_payment_gateway 的 DealShipping 通过 delivery_kit 的 OTO 契约类型与签名逻辑创建托运记录并生成运费报价。
+    templates/business_services/export:
+        dir_name: 租户数据导出服务
+        title: 租户数据导出服务
+        scope:
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Export/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    templates/business_services/incubator:
+        dir_name: Incubator 业务子域（孵化服务）
+        title: Incubator 业务子域（孵化服务）
+        scope:
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Incubator/
+        source_files: []
+        children:
+            - templates/business_services/incubator/feasibility_analysis
+            - templates/business_services/incubator/incubator_core_and_data
+            - templates/business_services/incubator/studio_subsystem
+        depends_on: []
+        related_to: []
+    templates/business_services/incubator/feasibility_analysis:
+        dir_name: دراسة جدوى الاستثمارية (Incubator Feasibility Analysis)
+        title: دراسة جدوى الاستثمارية (Incubator Feasibility Analysis)
+        scope:
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Incubator/FeasibilityAnalysisService.cs
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Incubator/FeasibilityExcelExporter.cs
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Incubator/FeasibilityPromptBuilder.cs
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    templates/business_services/incubator/incubator_core_and_data:
+        dir_name: Business Incubator — Domain Models & Configuration
+        title: Business Incubator — Domain Models & Configuration
+        scope:
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Incubator/IncubatorSession.cs
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Incubator/ConsentRecord.cs
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Incubator/DiscoveryQuestionBank.cs
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Incubator/IncubatorFixtures.cs
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Incubator/PlatformAdminGrant.cs
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Incubator/SaudiDataProvider.cs
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    templates/business_services/incubator/studio_subsystem:
+        dir_name: Incubator Studio Subsystem
+        title: Incubator Studio Subsystem
+        scope:
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Incubator/StudioAgentDoor.cs
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Incubator/StudioAuth.cs
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Incubator/StudioAuthDoor.cs
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Incubator/StudioRefineSection.cs
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Incubator/StudioStoreCreate.cs
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Incubator/StudioTierRepair.cs
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Incubator/StudioUser.cs
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Incubator/StudioAgentSwitch.cs
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    templates/business_services/listings:
+        dir_name: 列表（Listing）编辑与查阅服务
+        title: 列表（Listing）编辑与查阅服务
+        scope:
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Listings/
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/ListingLookupService.cs
+        source_files: []
+        children: []
+        depends_on: []
+        related_to:
+            - path: listings_kit
+              reason: templates/business_services/listings 通过 Marten 访问 listings_kit 定义的 Listing 聚合事件源，实现列表的创建后置编辑、删除查询与读取模型。
+    templates/business_services/metering:
+        dir_name: 市场模板计量子系统 (Metering)
+        title: 市场模板计量子系统 (Metering)
+        scope:
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Metering/
+        source_files: []
+        children:
+            - templates/business_services/metering/classification_rules
+            - templates/business_services/metering/source_presence_usage
+        depends_on: []
+        related_to: []
+    templates/business_services/metering/classification_rules:
+        dir_name: 计量分类与对账规则
+        title: 计量分类与对账规则
+        scope:
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Metering/MeterClassification.cs
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Metering/MeterRules.cs
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Metering/MeterReconciliation.cs
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    templates/business_services/metering/source_presence_usage:
+        dir_name: 源事件读取与用量计量流水记录
+        title: 源事件读取与用量计量流水记录
+        scope:
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Metering/MeterSourceReaders.cs
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Metering/PresenceReader.cs
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Metering/UsageLedgerWriter.cs
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Metering/UsageListener.cs
+        source_files: []
+        children: []
+        depends_on: []
+        related_to:
+            - path: apps
+              reason: templates/business_services/metering/source_presence_usage 通过 Marten/Npgsql 读取源事件并写计量流水，与 apps/V1.Meter 聚合器从同一套源事件表做跨租户用量汇总。
+    templates/business_services/platform_identity:
+        dir_name: 平台标识与代理配置服务
+        title: 平台标识与代理配置服务
+        scope:
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Identity/
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/AgentProfiles.cs
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/PlatformAdminGuard.cs
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    templates/business_services/queries:
+        dir_name: 市场平台查询服务层
+        title: 市场平台查询服务层
+        scope:
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Queries/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    templates/business_services/tenant_config:
+        dir_name: 租户配置保存层（TenantConfig Surface）
+        title: 租户配置保存层（TenantConfig Surface）
+        scope:
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/TenantConfig/
+        source_files: []
+        children:
+            - templates/business_services/tenant_config/catalog_save_services
+        depends_on: []
+        related_to: []
+    templates/business_services/tenant_config/catalog_save_services:
+        dir_name: 租户配置分类与属性保存服务
+        title: 租户配置分类与属性保存服务
+        scope:
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/TenantConfig/CategoriesSaveService.cs
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/TenantConfig/AttributesSaveService.cs
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/TenantConfig/CommercialCategoryRepair.cs
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    templates/business_services/ux_hooks:
+        dir_name: Marketplace UX 视图决策与供应商发货门面
+        title: " Marketplace UX 视图决策与供应商发货门面"
+        scope:
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Ux/
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Shipping/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    templates/gates_permissions:
+        dir_name: Gate 权限与访问控制管道（Endpoint Filters）
+        title: Gate 权限与访问控制管道（Endpoint Filters）
+        scope:
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Gates/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to:
+            - path: roles_kit
+              reason: templates/gates_permissions 的 IEndpointFilter 组合调用 roles_kit 的 RoleTemplate 校验角色权限，以及 subscriptions_kit 配额能力进行请求门控。
+            - path: templates/business_services/deals
+              reason: templates/gates_permissions 对 /api/v1/deals 等端点组合授权管道，其结果由 templates/business_services/deals/state_machine 消费完成状态机流转。
+    templates/pages_components:
+        dir_name: Marketplace 模板页面组件集
+        title: Marketplace 模板页面组件集
+        scope:
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Components/
+        source_files: []
+        children:
+            - templates/pages_components/admin_pages
+            - templates/pages_components/layout_rolehomes_shared
+            - templates/pages_components/platform_pages
+        depends_on: []
+        related_to: []
+    templates/pages_components/admin_pages:
+        dir_name: ACommerce Marketplace 平台租户管理后台页面
+        title: ACommerce Marketplace 平台租户管理后台页面
+        scope:
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Components/Pages/Admin/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to:
+            - path: roles_kit
+              reason: templates/pages_components/admin_pages 使用 roles_kit 的角色模板与权限检查做租户/用户/角色后台管理操作的鉴权守卫。
+    templates/pages_components/layout_rolehomes_shared:
+        dir_name: 页面布局与角色主页外壳（MainLayout _ EmptyLayout _ RoleHomes）
+        title: 页面布局与角色主页外壳（MainLayout / EmptyLayout / RoleHomes）
+        scope:
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Components/Layout/
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Components/RoleHomes/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    templates/pages_components/platform_pages:
+        dir_name: 平台文档页面集合（条款_隐私_退款_定价_联系）
+        title: 平台文档页面集合（条款/隐私/退款/定价/联系）
+        scope:
+            - libs/templates/ACommerce.Templates.Customer.Marketplace/Components/Pages/Platform/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    templates/shared_template:
+        dir_name: ACommerce 模板共享视图与契约库
+        title: ACommerce 模板共享视图与契约库
+        scope:
+            - libs/templates/ACommerce.Templates.Shared/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    tenants_kit:
+        dir_name: 多租户与商店主机名体系
+        title: 多租户与商店主机名体系
+        scope:
+            - libs/kits/Tenants/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    tests:
+        dir_name: ACommerce Platform 集成与冒烟测试套件（xUnit）
+        title: ACommerce Platform 集成与冒烟测试套件（xUnit）
+        scope:
+            - tests/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    theme_kit:
+        dir_name: 主题系统核心库（ACommerce.Kit.Theme.Core）
+        title: 主题系统核心库（ACommerce.Kit.Theme.Core）
+        scope:
+            - libs/kits/Theme/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to:
+            - path: widgets
+              reason: theme_kit 声明式主题定义与变体白名单由 widgets 组件库在渲染时读取，以应用租户/平台设计令牌、颜色与布局。
+    widgets:
+        dir_name: ACommerce 通用 Razor UI 组件库
+        title: ACommerce 通用 Razor UI 组件库
+        scope:
+            - libs/widgets/ACommerce.Widgets/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []

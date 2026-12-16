@@ -1,0 +1,26 @@
+schema_version: 1
+module_path: apps
+title: V1 平台应用与独立计量聚合器
+scope:
+    - apps/V1.App/
+    - apps/V1.Meter/
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: aaf9020c-d923-44d2-946b-da2023e0c778
+kk_cards:
+    architecture_design:
+        id: 63d8b437-03cd-42f1-813a-0693192966ff
+        title: V1 平台应用与独立计量聚合器
+    coding_conventions:
+        id: 3ed36513-ee78-489b-adab-d9df4e63e690
+        title: V1 平台应用与独立计量聚合器
+    overview:
+        id: 7f37d21d-11e1-413f-a28c-562036cae61b
+        title: V1 平台应用与独立计量聚合器
+    tech_stack:
+        id: 1c13ab50-fec3-407d-8d64-e96441a44080
+        title: V1 平台应用与独立计量聚合器
+    unique_setup_and_commands:
+        id: e12686d3-efb7-4df5-88f6-6c015a673a1b
+        title: V1 平台应用与独立计量聚合器

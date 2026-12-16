@@ -66,6 +66,7 @@ public static class MarketplaceTemplateExtensions
         services.AddScoped<Services.Queries.PlatformBillingQueries>();
         // ‏(‏2026-11-12، W13-6·٥ — ADR-051 §١٣) قارِئُ صَفحَتَي العَدِّ لِمُشرِفِ المَنَصَّة: المَجموعُ مَعَ الذَيلِ الخامّ في لَقطَةٍ واحِدَة.
         services.AddScoped<Services.Queries.MeterQueries>();
+        services.AddScoped<Services.Subscriptions.OperatingPricingService>();
         // ‏(‏2026-11-13، W13-6·٢٠ — ADR-051 §٢٤) مُطابَقَةُ المَتجَرِ في صَفحَتِه: المَصادِرُ والنِيّاتُ والمَجاميعُ في لَقطَةٍ واحِدَة — الدالَّةُ الَّتي يُناديها السكربت.
         services.AddScoped<Services.Metering.MeterReconciliation>();
         // مُزَوِّد الخَلفيّات المُسَمّى: كُلّ وَكيل مَنطِقيّ (Studio / Analysis)
@@ -2366,7 +2367,7 @@ public static class MarketplaceTemplateExtensions
             var color   = f["color"].ToString().Trim();
             var city    = f["city"].ToString().Trim();
             var channel = f["channel"].ToString().Trim();
-            channel = AuthChannels.NormalizeOrDefault(channel);
+            channel = AuthChannels.IsSupported(channel) ? channel : AuthChannels.Email;
             var catsRaw = f["categories"].ToString();
 
             // ── سَلاسِل الإعادَة في حالَة الخَطَأ ──
@@ -2605,6 +2606,20 @@ public static class MarketplaceTemplateExtensions
         // وتَعليماتُ التَحويلِ إلى وَسايِل — نَصٌّ واحِدٌ لِلمَنَصَّة
         // كُلِّها، يَراه رائِدُ الأَعمال في الاستوديو. حَرفِيَّةٌ في
         // الكود كانَت سَتَجعَل تَغييرَ آيبانٍ إصداراً.
+        app.MapPost("/admin/pricing/save",
+            async (HttpRequest req, IDocumentStore store,
+                   Services.Incubator.StudioAuth auth,
+                   Services.Subscriptions.OperatingPricingService pricing) =>
+        {
+            var decision = await Services.PlatformAdminGuard.EvaluateAsync(store, auth);
+            if (!decision.Allowed) return Forbidden();
+            var error = await pricing.PublishAsync(req.Form["unit"].ToString().Trim(),
+                req.Form["price"].ToString().Trim(), req.Form["effective_from"].ToString().Trim(),
+                decision.User!.Id, DateTime.UtcNow, req.HttpContext.RequestAborted);
+            return Results.Redirect(error is null ? "/admin/pricing?saved=1"
+                : $"/admin/pricing?err={Uri.EscapeDataString(error)}");
+        }).RequireFormBody().DisableAntiforgery();
+
         app.MapPost("/admin/transfer/save",
             async (HttpRequest req, IDocumentStore store,
                    Services.Incubator.StudioAuth auth,
@@ -2622,7 +2637,8 @@ public static class MarketplaceTemplateExtensions
                            ?? new ACommerce.Kit.Subscriptions.PlatformSettings();
             Services.Subscriptions.TenantPlanAdminService.SaveTransferInstructions(
                 s, settings, req.Form["instructions"].ToString(), by, DateTime.UtcNow);
-            await s.SaveChangesAsync();
+            try { await s.SaveChangesAsync(); }
+            catch (JasperFx.ConcurrencyException) { return Results.Redirect("/admin/transfer?err=conflict"); }
             return Results.Redirect("/admin/transfer?saved=1");
         }).RequireFormBody().DisableAntiforgery();
 

@@ -1,0 +1,76 @@
+@using System.Globalization
+@using Microsoft.Extensions.Logging
+@using ACommerce.Kit.Culture
+@using ACommerce.Templates.Customer.Marketplace.Services.Queries
+@using ACommerce.Templates.Customer.Marketplace.Services.Subscriptions
+@inject OperatingPricingService Pricing
+@inject ILogger<UsageCostSummary> Logger
+@inject L L
+
+<section aria-label="@L["admin.usage_pricing.summary"]">
+    <h2 class="st-section-title">@L.Markup("admin.usage_pricing.summary")</h2>
+    <p>@L.Markup("admin.usage_pricing.summary_hint")</p>
+    <a class="ac-btn ac-btn-ghost ac-btn-sm" href="/admin/pricing">@L.Markup("admin.usage_pricing.title")</a>
+    @if (costs is null)
+    {
+        <AcAlert Variant="danger" Message="@L["admin.usage_pricing.read_error"]" />
+    }
+    else
+    {
+        <div class="studio-stats" data-usage-cost="known">
+            <div class="studio-stat">
+                <div class="studio-stat-label">@L.Markup("admin.usage_pricing.side_operation")</div>
+                <div class="studio-stat-value">@Amount(costs.Operations) @Money.DefaultCurrency</div>
+            </div>
+            <div class="studio-stat">
+                <div class="studio-stat-label">@L.Markup("admin.usage_pricing.side_technology")</div>
+                <div class="studio-stat-value">@Amount(costs.Technology) @Money.DefaultCurrency</div>
+            </div>
+        </div>
+        @if (costs.UnpricedRows > 0)
+        {
+            <AcAlert Variant="warning" Message="@L.Format("admin.usage_pricing.unpriced", costs.UnpricedRows)" />
+        }
+        @if (costs.ExcludedRows > 0)
+        {
+            <AcAlert Variant="info" Message="@L.Format("admin.usage_pricing.excluded", costs.ExcludedRows)" />
+        }
+        <details class="st-card">
+            <summary>@L.Markup("admin.usage_pricing.details")</summary>
+            <div style="overflow-x:auto;">
+                <table class="ac-table">
+                    <thead><tr>
+                        <th>@L.Markup("admin.usage_pricing.day")</th>
+                        <th>@L.Markup("admin.usage_pricing.unit")</th>
+                        <th>@L.Markup("admin.usage_pricing.quantity")</th>
+                        <th>@L.Format("admin.usage_pricing.price", Money.DefaultCurrency)</th>
+                        <th>@L.Markup("admin.usage_pricing.amount")</th>
+                    </tr></thead>
+                    <tbody>
+                        @foreach (var line in costs.Lines)
+                        {
+                            <tr data-usage-rate="@line.RateId">
+                                <td>@line.Day</td><td><code>@line.Unit</code></td><td>@line.Quantity</td>
+                                <td>@(line.UnitPrice is { } price ? price.ToString("G29", CultureInfo.InvariantCulture) : L["admin.usage_pricing.unset"])</td>
+                                <td>@(line.Excluded ? L["admin.usage_pricing.excluded_label"] : line.Amount is { } amount ? Amount(amount) : L["admin.usage_pricing.unset"])</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </details>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public MeterReading Reading { get; set; } = default!;
+    UsageCostReading? costs;
+    static string Amount(decimal amount) => amount.ToString("G29", CultureInfo.InvariantCulture);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        costs = null;
+        try { costs = OperatingPricingService.Calculate(Reading, await Pricing.RatesAsync()); }
+        catch (Exception error) { Logger.LogError(error, "Unable to calculate operating usage"); }
+    }
+}

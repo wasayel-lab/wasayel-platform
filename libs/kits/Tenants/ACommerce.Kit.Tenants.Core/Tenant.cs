@@ -21,7 +21,7 @@ public sealed class Tenant
     /// <summary>"phone" أو "nafath" أو "email" — يَختار التَطبيق طَريقَة
     /// الدُخول المُتاحَة لِهذا المُستَأجِر. صَفحَة Login تَقرَأ هذه القيمَة
     /// وتَعرِض واجهَة واحِدَة (لا tabs).</summary>
-    public string AuthChannel { get; set; } = "phone";
+    public string AuthChannel { get; set; } = "email";
 
     /// <summary><b>نَمَطُ سَلَّةِ المَتجَر</b> (‏2026-10-29، قَرارُ المالِك د2): <c>mixed</c> (سَلَّةٌ تَحمِلُ بائِعينَ بِفاتورَةٍ واحِدَة) أَو <c>per_vendor</c> (سَلَّةٌ
     /// لِبائِعٍ واحِد، فَفاتورَةٌ لِكُلِّ بائِع) — المَعجَمُ والمُصادِقُ في القالِب (<c>CartModes</c>). و<c>null</c> — حالُ كُلِّ مَتجَرٍ قَبلَه — المُختَلِطَةُ كَما كانَت.</summary>

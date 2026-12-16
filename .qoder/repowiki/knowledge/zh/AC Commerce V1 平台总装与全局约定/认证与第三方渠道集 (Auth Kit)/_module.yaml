@@ -1,0 +1,28 @@
+schema_version: 1
+module_path: auth_kit
+title: 认证与第三方渠道集 (Auth Kit)
+scope:
+    - libs/kits/Auth/
+source_files: []
+depends_on: []
+related_to:
+    - path: templates/business_services/api_keys
+      reason: templates/business_services/api_keys 的 LoginChannels/LoginStageQuery 调用 auth_kit 暴露的 IOtpChannel/IEmailOtpChannel/INafathChannel 接口完成短信、邮件与国民身份登录通道。
+kk_module_id: 3a5cb809-9e71-43a5-98bd-8c44c30da2e1
+kk_ordinal: 2
+kk_cards:
+    architecture_design:
+        id: 0b7fad1c-bfb1-4189-9795-db7fcb7f6e4b
+        title: 认证与第三方渠道集 (Auth Kit)
+    coding_conventions:
+        id: 5bfc2d7a-2eb8-47fd-ad8d-ec2de6f8dc65
+        title: 认证与第三方渠道集 (Auth Kit)
+    overview:
+        id: 6f99694c-0150-458c-97c3-f0d872080351
+        title: 认证与第三方渠道集 (Auth Kit)
+    tech_stack:
+        id: 30704cff-02c0-4568-854f-38ecc5a05f6e
+        title: 认证与第三方渠道集 (Auth Kit)
+    unique_setup_and_commands:
+        id: 20df035c-e774-4c05-9516-f0f04477479e
+        title: 认证与第三方渠道集 (Auth Kit)

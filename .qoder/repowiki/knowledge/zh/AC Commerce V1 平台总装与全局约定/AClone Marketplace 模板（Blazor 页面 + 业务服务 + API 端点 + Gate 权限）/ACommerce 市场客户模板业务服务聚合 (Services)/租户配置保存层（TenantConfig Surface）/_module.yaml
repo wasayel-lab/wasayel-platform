@@ -1,0 +1,23 @@
+schema_version: 1
+module_path: templates/business_services/tenant_config
+title: 租户配置保存层（TenantConfig Surface）
+scope:
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/TenantConfig/
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: 9590b3e0-b93d-4271-b177-de575ed0ac4d
+kk_ordinal: 7
+kk_cards:
+    architecture_design:
+        id: 4fb3d32b-81a0-4fd4-bba7-77ef840d877c
+        title: 租户配置保存层（TenantConfig Surface）
+    coding_conventions:
+        id: 4142f2a3-5c7c-4ec5-9b9e-01452ab69d37
+        title: 租户配置保存层（TenantConfig Surface）
+    overview:
+        id: 236f9d70-2a07-41f6-ac64-db964d9c7e2c
+        title: 租户配置保存层（TenantConfig Surface）
+    tech_stack:
+        id: 811fc624-fc6d-4fb2-836c-04f619aa9ccf
+        title: 租户配置保存层（TenantConfig Surface）

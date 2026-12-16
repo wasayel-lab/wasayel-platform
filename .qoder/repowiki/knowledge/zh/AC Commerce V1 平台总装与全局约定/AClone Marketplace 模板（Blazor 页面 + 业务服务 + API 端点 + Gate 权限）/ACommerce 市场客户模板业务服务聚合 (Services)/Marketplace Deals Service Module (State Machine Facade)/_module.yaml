@@ -1,0 +1,20 @@
+schema_version: 1
+module_path: templates/business_services/deals
+title: Marketplace Deals Service Module (State Machine Facade)
+scope:
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Deals/
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: e16f2a03-f0b5-4daa-a5f9-ca399b4fd387
+kk_ordinal: 1
+kk_cards:
+    architecture_design:
+        id: fd8a16fd-0ca4-4b28-8f09-3e57b9d9f7bb
+        title: Marketplace Deals Service Module (State Machine Facade)
+    coding_conventions:
+        id: 3be5317d-54c0-416a-9b89-ab3d9642d724
+        title: Marketplace Deals Service Module (State Machine Facade)
+    overview:
+        id: 6608bf70-8a90-4501-9648-7cc1e502841d
+        title: Marketplace Deals Service Module (State Machine Facade)

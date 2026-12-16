@@ -1,0 +1,23 @@
+schema_version: 1
+module_path: delivery_kit
+title: Delivery Kit — OTO 配送抽象与核心类型
+scope:
+    - libs/kits/Delivery/
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: daf101e4-9d8f-4aac-81f6-32c7fca07df5
+kk_ordinal: 6
+kk_cards:
+    architecture_design:
+        id: 832492cf-7ace-4c9c-aafb-8f94a00f258d
+        title: Delivery Kit — OTO 配送抽象与核心类型
+    coding_conventions:
+        id: a192a0e4-4528-4488-8ae8-47d61fa30381
+        title: Delivery Kit — OTO 配送抽象与核心类型
+    overview:
+        id: a29f1007-d166-494a-89b3-2e9661a59267
+        title: Delivery Kit — OTO 配送抽象与核心类型
+    tech_stack:
+        id: 177ea906-bee7-4a7c-9eaf-b40cfeb53b6c
+        title: Delivery Kit — OTO 配送抽象与核心类型

@@ -1,0 +1,31 @@
+schema_version: 1
+module_path: templates/business_services/metering/source_presence_usage
+title: 源事件读取与用量计量流水记录
+scope:
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Metering/MeterSourceReaders.cs
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Metering/PresenceReader.cs
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Metering/UsageLedgerWriter.cs
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Metering/UsageListener.cs
+source_files: []
+depends_on: []
+related_to:
+    - path: apps
+      reason: templates/business_services/metering/source_presence_usage 通过 Marten/Npgsql 读取源事件并写计量流水，与 apps/V1.Meter 聚合器从同一套源事件表做跨租户用量汇总。
+kk_module_id: 585abd35-36cc-459e-a59c-f7039c8e5157
+kk_ordinal: 1
+kk_cards:
+    architecture_design:
+        id: a9b20a6f-1ff9-47af-b250-1dbbcb679680
+        title: 源事件读取与用量计量流水记录
+    coding_conventions:
+        id: 99868f30-6985-497a-9e3c-1db934e44924
+        title: 源事件读取与用量计量流水记录
+    overview:
+        id: d691d662-e3e4-4147-a309-6c5bd675919c
+        title: 源事件读取与用量计量流水记录
+    tech_stack:
+        id: b74d481e-2ce0-460a-9ccc-81b6346fdcad
+        title: 源事件读取与用量计量流水记录
+    unique_setup_and_commands:
+        id: 694a010b-0fce-4464-b408-37598b31ff3f
+        title: 源事件读取与用量计量流水记录

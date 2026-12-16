@@ -1,0 +1,57 @@
+schema_version: 1
+module_path: root
+title: AC Commerce V1 平台总装与全局约定
+scope:
+    - PlatformV1.slnx
+    - Directory.Build.props
+    - Directory.Packages.props
+    - Dockerfile
+    - docker-compose.yml
+    - .dockerignore
+    - .gitignore
+    - .github/workflows/ci.yml
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: 70c22fa9-2a4e-4ec4-93a8-c6fdfbaa60f2
+kk_cards:
+    architecture_design:
+        id: 37dde795-f4df-42cd-b370-69f2dfe98570
+        title: AC Commerce V1 平台总装与全局约定
+    coding_conventions:
+        id: ccc1b950-dc03-49c2-bdf1-5cdc1174f63c
+        title: AC Commerce V1 平台总装与全局约定
+    overview:
+        id: a6449285-5a7e-43f5-944e-f554ed89646b
+        title: AC Commerce V1 平台总装与全局约定
+    tech_stack:
+        id: b0216a9e-c797-4867-af1f-2e00c8f653e6
+        title: AC Commerce V1 平台总装与全局约定
+    unique_setup_and_commands:
+        id: 5ba5e1c0-8915-4066-8ede-4c85b0727ce1
+        title: AC Commerce V1 平台总装与全局约定
+    build_system:
+        id: 8758bf53-39d0-43fc-98ba-f20ef3978a5e
+        title: .NET 10 多工程构建、包管理与容器化发布
+    configuration_system:
+        id: a3b621a4-18ca-4709-b87b-7ac23525c756
+        title: ACCommerce V1 平台 .NET 配置系统：AppSettings、环境变量与启动装配约定
+    dependency_management:
+        id: 9fa6d3e3-2afb-4e33-b2bc-b67cada6e5c1
+        title: .NET 集中式包版本管理与 NuGetAudit 安全加固
+    error_handling:
+        id: f29e5eb5-213e-4b23-8407-806edfffb7f8
+        title: ASP.NET Core 平台统一错误处理与 API 错误目录
+    frontend_style:
+        id: a7ebe008-8102-4a6c-954e-a6324deaa930
+        title: ACommerce Blazor 前端样式系统：纯 CSS 变体令牌 + Razor 原子组件
+    logging_system:
+        id: acdc6fe9-f402-42b0-9fe8-0252037b4642
+        title: Serilog 控制台日志与最小级别策略
+kk_repo_cards:
+    - build_system
+    - configuration_system
+    - dependency_management
+    - error_handling
+    - frontend_style
+    - logging_system

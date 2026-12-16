@@ -1,0 +1,107 @@
+@page "/admin/pricing"
+@using System.Globalization
+@using Microsoft.Extensions.Logging
+@using ACommerce.Kit.Subscriptions
+@using ACommerce.Kit.Culture
+@using ACommerce.Platform.Shared.Metering
+@using ACommerce.Templates.Customer.Marketplace.Services.Subscriptions
+@inject ACommerce.Templates.Customer.Marketplace.Services.PlatformAdminGuard PlatformGuard
+@inject OperatingPricingService Pricing
+@inject ILogger<OperatingPricing> Logger
+@inject L L
+
+<RequirePlatformAdmin>
+<div class="studio-root">
+    <div class="studio-shell">
+        <div class="studio-main">
+            <header class="studio-topbar">
+                <h2 class="studio-topbar-title">@L.Markup("admin.usage_pricing.title")</h2>
+            </header>
+            <div class="studio-content">
+                <div class="studio-page-head">
+                    <a class="ac-btn ac-btn-ghost ac-btn-sm" href="/admin">@L.Markup("admin.nav.tenants")</a>
+                    <a class="ac-btn ac-btn-ghost ac-btn-sm" href="/admin/meter">@L.Markup("admin.nav.meter")</a>
+                    <h1>@L.Markup("admin.usage_pricing.title")</h1>
+                    <p>@L.Markup("admin.usage_pricing.description")</p>
+                </div>
+                @if (rates is null)
+                {
+                    <AcAlert Variant="danger" Message="@L["admin.usage_pricing.read_error"]" />
+                }
+                else
+                {
+                    @if (Saved == 1)
+                    {
+                        <AcAlert Variant="success" Message="@L["admin.usage_pricing.saved"]" />
+                    }
+                    @if (Error is "unit_unknown" or "price_invalid" or "date_invalid" or "date_past" or "date_published" or "conflict")
+                    {
+                        <AcAlert Variant="danger" Message="@L[$"admin.usage_pricing.err_{Error}"]" />
+                    }
+                    <div class="st-card">
+                        <form method="post" action="/admin/pricing/save">
+                            <AcField Label="@L["admin.usage_pricing.unit"]" Required="true">
+                                <select id="usage-unit" name="unit" class="ac-input" required aria-label="@L["admin.usage_pricing.unit"]">
+                                    <option value="">@L.Markup("admin.usage_pricing.select_unit")</option>
+                                    @foreach (var side in new[] { MeterSides.Operation, MeterSides.Technology })
+                                    {
+                                        <optgroup label="@L[$"admin.usage_pricing.side_{side}"]">
+                                            @foreach (var unit in MeterUnitCatalog.Default.Units.Where(u => u.Side == side))
+                                            {
+                                                <option value="@unit.Code">@L[MeterUnitCatalog.LabelKey(unit.Code)] · @unit.Code · @L[$"admin.usage_pricing.measure_{unit.Measure}"]</option>
+                                            }
+                                        </optgroup>
+                                    }
+                                </select>
+                            </AcField>
+                            <AcField Label="@L.Format("admin.usage_pricing.price", Money.DefaultCurrency)" Required="true" Hint="@L["admin.usage_pricing.price_hint"]">
+                                <input id="usage-price" type="number" name="price" class="ac-input" required min="0" step="any" aria-label="@L.Format("admin.usage_pricing.price", Money.DefaultCurrency)"
+                                       max="@OperatingRatePolicy.MaxUnitPrice.ToString(CultureInfo.InvariantCulture)" />
+                            </AcField>
+                            <AcField Label="@L["admin.usage_pricing.effective_from"]" Required="true" Hint="@L["admin.usage_pricing.date_hint"]">
+                                <input id="usage-date" type="date" name="effective_from" class="ac-input" required min="@today" value="@today" aria-label="@L["admin.usage_pricing.effective_from"]" />
+                            </AcField>
+                            <AcButton Type="submit" Text="@L["admin.usage_pricing.publish"]" />
+                        </form>
+                    </div>
+                    <h2 class="st-section-title">@L.Markup("admin.usage_pricing.history")</h2>
+                    @if (rates.Count == 0)
+                    {
+                        <AcEmptyState IconName="inbox" Title="@L["admin.usage_pricing.empty"]" Message="@L["admin.usage_pricing.empty_hint"]" />
+                    }
+                    else
+                    {
+                        <div class="studio-list">
+                            @foreach (var rate in rates.OrderByDescending(r => r.EffectiveFrom).ThenBy(r => r.Unit))
+                            {
+                                <div class="studio-list-row">
+                                    <div class="studio-list-body">
+                                        <strong>@L[MeterUnitCatalog.LabelKey(rate.Unit)]</strong>
+                                        <div><code>@rate.Unit</code> · @L["admin.usage_pricing.effective_from"] @rate.EffectiveFrom</div>
+                                        <small>@L["admin.usage_pricing.publisher"] @rate.PublishedBy · @rate.PublishedAtUtc.ToString("u", CultureInfo.InvariantCulture)</small>
+                                    </div>
+                                    <span class="st-chip">@rate.UnitPrice.ToString("G29", CultureInfo.InvariantCulture) @Money.DefaultCurrency</span>
+                                </div>
+                            }
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+</div>
+</RequirePlatformAdmin>
+
+@code {
+    [SupplyParameterFromQuery(Name = "err")] public string? Error { get; set; }
+    [SupplyParameterFromQuery(Name = "saved")] public int? Saved { get; set; }
+    IReadOnlyList<OperatingRate>? rates;
+    string today = OperatingPricingService.Today(DateTime.UtcNow).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!(await PlatformGuard.EvaluateAsync()).Allowed) return;
+        try { rates = await Pricing.RatesAsync(); }
+        catch (Exception error) { Logger.LogError(error, "Unable to read operating rates"); }
+    }
+}

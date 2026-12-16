@@ -23,6 +23,7 @@
     </div>
 
     @if (Saved == "1") { <AcAlert Variant="success" Message="@L["admin.transfer.saved"]" /> }
+    @if (Error == "conflict") { <AcAlert Variant="danger" Message="@L["admin.usage_pricing.err_conflict"]" /> }
 
     <form method="post" action="/admin/transfer/save">
         <AcCard>
@@ -46,6 +47,7 @@
 
 @code {
     [SupplyParameterFromQuery(Name = "saved")] public string? Saved { get; set; }
+    [SupplyParameterFromQuery(Name = "err")] public string? Error { get; set; }
 
     ACommerce.Kit.Subscriptions.PlatformSettings settings = new();
 

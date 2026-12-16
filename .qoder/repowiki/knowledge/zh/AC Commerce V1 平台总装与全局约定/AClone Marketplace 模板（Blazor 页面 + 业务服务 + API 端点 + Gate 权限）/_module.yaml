@@ -1,0 +1,23 @@
+schema_version: 1
+module_path: templates
+title: AClone Marketplace 模板（Blazor 页面 + 业务服务 + API 端点 + Gate 权限）
+scope:
+    - libs/templates/
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: 75c7500a-5b18-4ef3-bd39-b158f910fa79
+kk_ordinal: 21
+kk_cards:
+    architecture_design:
+        id: 3a3853ef-a3a6-4573-9e4b-13d18d932ad2
+        title: AClone Marketplace 模板（Blazor 页面 + 业务服务 + API 端点 + Gate 权限）
+    coding_conventions:
+        id: b5d5ab7c-c1fb-45e6-a3f5-0e3157f969c6
+        title: AClone Marketplace 模板（Blazor 页面 + 业务服务 + API 端点 + Gate 权限）
+    overview:
+        id: fdf0c701-69ea-4763-99a3-5efe4b8e7fab
+        title: AClone Marketplace 模板（Blazor 页面 + 业务服务 + API 端点 + Gate 权限）
+    tech_stack:
+        id: 30f5872d-8667-48c4-844f-667f07e61b98
+        title: AClone Marketplace 模板（Blazor 页面 + 业务服务 + API 端点 + Gate 权限）

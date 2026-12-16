@@ -1,0 +1,20 @@
+schema_version: 1
+module_path: templates/pages_components
+title: Marketplace 模板页面组件集
+scope:
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Components/
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: 276acf82-0590-47ea-9b9d-84a175e590bb
+kk_ordinal: 4
+kk_cards:
+    architecture_design:
+        id: bdc95830-7774-48a5-8817-7c9c7b20e1cb
+        title: Marketplace 模板页面组件集
+    coding_conventions:
+        id: d8af1117-e624-412a-add3-4fdf9ae360b8
+        title: Marketplace 模板页面组件集
+    overview:
+        id: 0b946a37-963a-4e16-9cfd-d000fba3a759
+        title: Marketplace 模板页面组件集

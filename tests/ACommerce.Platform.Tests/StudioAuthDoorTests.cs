@@ -62,9 +62,9 @@ public class StudioAuthDoorTests
 
     /// <summary>‏Development كَما كان: البابانِ مَفتوحان بِمُحاكٍ.</summary>
     [Fact]
-    public void Development_OffersBoth_AsBefore()
+    public void Development_OffersBoth_EmailFirst()
         => Assert.Equal(
-            new[] { StudioAuthMethod.Phone, StudioAuthMethod.Email },
+            new[] { StudioAuthMethod.Email, StudioAuthMethod.Phone },
             DoorIn(isDevelopment: true, null, null));
 
     /// <summary>‏`mock` مَكتوبَةً صَراحَةً خارِجَ التَطوير لا تَفتَح

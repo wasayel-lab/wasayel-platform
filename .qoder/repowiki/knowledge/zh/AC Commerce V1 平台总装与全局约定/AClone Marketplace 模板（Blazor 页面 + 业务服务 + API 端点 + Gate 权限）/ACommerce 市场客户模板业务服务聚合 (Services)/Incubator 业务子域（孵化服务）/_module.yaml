@@ -1,0 +1,23 @@
+schema_version: 1
+module_path: templates/business_services/incubator
+title: Incubator 业务子域（孵化服务）
+scope:
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Incubator/
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: 8e58868c-e8e9-48da-a7e8-b554d4cd218f
+kk_ordinal: 3
+kk_cards:
+    architecture_design:
+        id: 119a110c-2b3e-4313-94ca-ff559ab38e2b
+        title: Incubator 业务子域（孵化服务）
+    coding_conventions:
+        id: d4406018-e434-40cd-8945-990c65c50ff3
+        title: Incubator 业务子域（孵化服务）
+    overview:
+        id: 35b65270-6f4e-4b19-bb46-9a5e2e7a53ae
+        title: Incubator 业务子域（孵化服务）
+    tech_stack:
+        id: 22dcc402-7924-453d-aec5-03a8f0e76b6a
+        title: Incubator 业务子域（孵化服务）

@@ -343,24 +343,7 @@ await using (var scope = app.Services.CreateAsyncScope())
     // ويُعادُ ما قَبلَه عِندَ نِهايَةِ الكُتلَة، فَلا يَرِثُه ما يَبدَأُ بَعدَها (خِدماتُ الخَلفِيَّةِ وطَلَباتُ الخادِم).
     using var meterSeedScope = ACommerce.Platform.Shared.Metering.MeterScope.Seed();
     await PlatformSeed.RunAsync(scope.ServiceProvider);
-    // اِربِط المَتاجِر القَديمَة بِأَوَّل مُستَخدِم studio (إن وُجِد).
-    // ‏(‏2026-10-25، W8-3 — lens-security-14) بِأَقدَمِ مُشرِفِ مَنَصَّةٍ — لا أَيِّ مُستَخدِم — وهُنا وَحدَه لا عِندَ كُلِّ دُخول.
     var docStore = scope.ServiceProvider.GetRequiredService<Marten.IDocumentStore>();
-    await ACommerce.Templates.Customer.Marketplace.Services.Incubator
-        .StudioOwnershipSeeder.RunAsync(docStore);
-
-    // بَيانات اختِبار لِفَحص Layer 6 — لا تَعمَل في الإنتاج. تُفَعَّل
-    // بِـ ENV TEST_DATA_SEED=1، وإلّا تُتَجاوَز.
-    if (Environment.GetEnvironmentVariable("TEST_DATA_SEED") == "1")
-        await TestDataSeeder.RunAsync(scope.ServiceProvider);
-
-    // سَلَّةُ **عَيِّنَةِ بِنيَة** — تَفتَح جِسمَ مُعالِج الشِراء الثُلاثيّ
-    // الَّذي لا يُصَيَّر بِلا سَلَّة، وكانَ في القاعِدَة صِفرُ سَلَّة.
-    // نَفسُ الاصطِلاح: ‏ENV CART_SAMPLE_SEED=1، وإلّا صِفرُ قِراءَةٍ
-    // وصِفرُ كِتابَة. التَفصيلُ في `CartSampleSeeder`.
-    if (Environment.GetEnvironmentVariable("CART_SAMPLE_SEED") == "1")
-        await CartSampleSeeder.RunAsync(scope.ServiceProvider);
-
     // مَنح صَلاحِيَّة مُشرِف المَنصَّة صَراحَةً — ENV PLATFORM_ADMIN_PHONE
     // و/أَو PLATFORM_ADMIN_EMAIL، وخارِج التَطوير يَلزَم
     // PLATFORM_ADMIN_BOOTSTRAP=1 مَعَهُما. البَريدُ أُضيفَ لِأَنّ الهاتِفَ
@@ -380,6 +363,23 @@ await using (var scope = app.Services.CreateAsyncScope())
         app.Logger.LogWarning(
             "[platform-admin] {Var} صيغَتُه غَير صالِحَة — لا مَنحَ بِالبَريد",
             PlatformAdminSeeder.EmailVar);
+
+    // اِربِط المَتاجِر القَديمَة بِأَوَّل مُستَخدِم studio (إن وُجِد).
+    // ‏(‏2026-10-25، W8-3 — lens-security-14) بِأَقدَمِ مُشرِفِ مَنَصَّةٍ — لا أَيِّ مُستَخدِم — وهُنا وَحدَه لا عِندَ كُلِّ دُخول.
+    await ACommerce.Templates.Customer.Marketplace.Services.Incubator
+        .StudioOwnershipSeeder.RunAsync(docStore);
+
+    // بَيانات اختِبار لِفَحص Layer 6 — لا تَعمَل في الإنتاج. تُفَعَّل
+    // بِـ ENV TEST_DATA_SEED=1، وإلّا تُتَجاوَز.
+    if (Environment.GetEnvironmentVariable("TEST_DATA_SEED") == "1")
+        await TestDataSeeder.RunAsync(scope.ServiceProvider);
+
+    // سَلَّةُ **عَيِّنَةِ بِنيَة** — تَفتَح جِسمَ مُعالِج الشِراء الثُلاثيّ
+    // الَّذي لا يُصَيَّر بِلا سَلَّة، وكانَ في القاعِدَة صِفرُ سَلَّة.
+    // نَفسُ الاصطِلاح: ‏ENV CART_SAMPLE_SEED=1، وإلّا صِفرُ قِراءَةٍ
+    // وصِفرُ كِتابَة. التَفصيلُ في `CartSampleSeeder`.
+    if (Environment.GetEnvironmentVariable("CART_SAMPLE_SEED") == "1")
+        await CartSampleSeeder.RunAsync(scope.ServiceProvider);
 
     // ‏**بَذّارا التَطويرِ بَعدَ مَنحِ المُشرِف** (‏2026-10-24، تَيّارُ S15 البَند E؛ RELEASE-READINESS §١ البَند ٨): كِلاهُما يَحتاجُ مُستَخدِمَ
     // استوديو — المُشرِفَ نَفسَه — وكانا قَبلَ مَنحِه، فَعَلى قاعِدَةٍ بارِدَةٍ يَطبَعانِ «لا مُستَخدِمَ استوديو» ويُتِمُّ الإقلاعُ الثاني ما فاتَ.

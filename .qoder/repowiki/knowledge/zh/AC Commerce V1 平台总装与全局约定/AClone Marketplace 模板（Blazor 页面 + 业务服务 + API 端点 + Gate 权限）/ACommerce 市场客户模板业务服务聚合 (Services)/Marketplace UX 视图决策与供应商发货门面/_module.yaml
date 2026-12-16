@@ -1,0 +1,24 @@
+schema_version: 1
+module_path: templates/business_services/ux_hooks
+title: " Marketplace UX 视图决策与供应商发货门面"
+scope:
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Ux/
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Shipping/
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: 45d4e14d-fcbe-4478-bddd-23140324e322
+kk_ordinal: 8
+kk_cards:
+    architecture_design:
+        id: d972509a-70af-47ca-b864-ce91365f4802
+        title: " Marketplace UX 视图决策与供应商发货门面"
+    coding_conventions:
+        id: a26e6179-2106-4a23-9cf1-ca9214b5bebc
+        title: " Marketplace UX 视图决策与供应商发货门面"
+    overview:
+        id: 48f097c3-85bc-4373-93e1-c97130de19d4
+        title: " Marketplace UX 视图决策与供应商发货门面"
+    tech_stack:
+        id: d9fab754-718b-48c6-a002-e97038bd828f
+        title: " Marketplace UX 视图决策与供应商发货门面"

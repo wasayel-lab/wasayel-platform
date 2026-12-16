@@ -122,7 +122,8 @@ public static class HostingExtensions
                     .Identity(x => x.Id);
                 opts.Schema.For<ACommerce.Kit.Subscriptions.PlatformSettings>()
                     .SingleTenanted()
-                    .Identity(x => x.Id);
+                    .Identity(x => x.Id)
+                    .UseOptimisticConcurrency(true);
 
                 // رِباطُ باقَةِ المَنَصَّةِ بِخُطَّةِ PayPal — مُعَرِّفُه
                 // **سلاجُ الباقَة** لا سلاجُ مَتجَر: الخُطَّةُ خَصيصَةُ

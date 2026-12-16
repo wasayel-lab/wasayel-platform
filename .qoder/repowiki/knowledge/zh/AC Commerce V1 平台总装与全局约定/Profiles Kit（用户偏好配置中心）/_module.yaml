@@ -1,0 +1,25 @@
+schema_version: 1
+module_path: profiles_kit
+title: Profiles Kit（用户偏好配置中心）
+scope:
+    - libs/kits/Profiles/
+source_files: []
+depends_on: []
+related_to:
+    - path: roles_kit
+      reason: profiles_kit 的用户偏好文档与 roles_kit 的角色模板一起支撑 templates/pages_components/layout_rolehomes_shared 按租户角色渲染不同主页入口。
+kk_module_id: 1f3602b0-5cbb-4f74-976f-41b060f3e183
+kk_ordinal: 13
+kk_cards:
+    architecture_design:
+        id: ed3d44f9-0e1b-499d-83da-77c6c4e6c726
+        title: Profiles Kit（用户偏好配置中心）
+    coding_conventions:
+        id: 59ba1b89-26d9-497f-8360-25a20a5039fa
+        title: Profiles Kit（用户偏好配置中心）
+    overview:
+        id: 4c14d310-6d0e-4f33-b059-a6e08e913dd0
+        title: Profiles Kit（用户偏好配置中心）
+    tech_stack:
+        id: 589e74e6-e96f-4f01-bd65-469480b44603
+        title: Profiles Kit（用户偏好配置中心）

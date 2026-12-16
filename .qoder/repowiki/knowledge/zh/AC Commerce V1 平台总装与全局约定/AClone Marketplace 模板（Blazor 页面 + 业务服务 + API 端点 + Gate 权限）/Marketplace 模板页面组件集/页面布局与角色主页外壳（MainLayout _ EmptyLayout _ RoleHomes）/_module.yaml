@@ -1,0 +1,23 @@
+schema_version: 1
+module_path: templates/pages_components/layout_rolehomes_shared
+title: 页面布局与角色主页外壳（MainLayout / EmptyLayout / RoleHomes）
+scope:
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Components/Layout/
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Components/RoleHomes/
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: aeaef977-0d0d-40b8-b6ba-3121055e1954
+kk_cards:
+    architecture_design:
+        id: 6c1edf4c-e9c1-4e82-a265-9be36e6b63f0
+        title: 页面布局与角色主页外壳（MainLayout / EmptyLayout / RoleHomes）
+    coding_conventions:
+        id: f88a89e3-4b0a-43ce-adbd-6c1a9070e53f
+        title: 页面布局与角色主页外壳（MainLayout / EmptyLayout / RoleHomes）
+    overview:
+        id: cd5c6792-3078-4827-9b6e-65405331820f
+        title: 页面布局与角色主页外壳（MainLayout / EmptyLayout / RoleHomes）
+    tech_stack:
+        id: 2120da5d-ffa5-4596-8127-50de08d30421
+        title: 页面布局与角色主页外壳（MainLayout / EmptyLayout / RoleHomes）

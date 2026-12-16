@@ -1,0 +1,24 @@
+schema_version: 1
+module_path: templates/billing_subscriptions
+title: بوابات الدفع والاشتراك (Paddle & PayPal)
+scope:
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Billing/
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Subscriptions/
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: 628ebc39-decc-4a3d-949a-218c62f96fc7
+kk_ordinal: 2
+kk_cards:
+    architecture_design:
+        id: b8bc637f-33d6-4131-b04a-1a3ec90ff9eb
+        title: بوابات الدفع والاشتراك (Paddle & PayPal)
+    coding_conventions:
+        id: 1a8a61c3-d77b-45e6-8085-1232e78354c6
+        title: بوابات الدفع والاشتراك (Paddle & PayPal)
+    overview:
+        id: 569c986b-3d60-432d-8eea-c12382b5ff5b
+        title: بوابات الدفع والاشتراك (Paddle & PayPal)
+    tech_stack:
+        id: ccff5fc1-babf-4be5-9754-6ee7fe8d2a13
+        title: بوابات الدفع والاشتراك (Paddle & PayPal)

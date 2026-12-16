@@ -1,0 +1,26 @@
+schema_version: 1
+module_path: templates/business_services/billing_providers
+title: Billing Provider Bindings & Subscription Billing Services
+scope:
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Subscriptions/
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Providers/
+source_files: []
+depends_on: []
+related_to:
+    - path: subscriptions_kit
+      reason: templates/business_services/billing_providers 的订阅服务把 Paddle/PayPal 回调转发给 subscriptions_kit 的租户套餐处理端点，更新租户订阅状态与权益。
+kk_module_id: 218f8036-251e-4803-9c70-50b170260f8b
+kk_ordinal: 6
+kk_cards:
+    architecture_design:
+        id: c1996bce-ee09-4224-9eda-19e184ec5dea
+        title: Billing Provider Bindings & Subscription Billing Services
+    coding_conventions:
+        id: 09f494de-83a5-4ffc-8d91-11aa6110a6a1
+        title: Billing Provider Bindings & Subscription Billing Services
+    overview:
+        id: adb74535-5f04-4863-a978-cf4516b96dfd
+        title: Billing Provider Bindings & Subscription Billing Services
+    tech_stack:
+        id: 5e3d2b72-60dd-4b5b-9613-6da970a129f1
+        title: Billing Provider Bindings & Subscription Billing Services

@@ -1,0 +1,26 @@
+schema_version: 1
+module_path: templates/business_services/deals/pattern_catalog
+title: Deal Pattern Catalog & Flow Bridge
+scope:
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Deals/DealPatternCatalog.cs
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Deals/DealPatternDefinition.cs
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Deals/DealPatternFlowBridge.cs
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Deals/DealPatternValidator.cs
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: 9629553f-d6fc-4178-bcb1-3dc3120b5d7f
+kk_ordinal: 3
+kk_cards:
+    architecture_design:
+        id: e9803b14-e0e0-4388-96fc-29ef93665c83
+        title: Deal Pattern Catalog & Flow Bridge
+    coding_conventions:
+        id: fb18f250-f443-4d99-90af-86c87e6d2c75
+        title: Deal Pattern Catalog & Flow Bridge
+    overview:
+        id: e022d79f-f95f-4891-8f54-5b38a319da15
+        title: Deal Pattern Catalog & Flow Bridge
+    tech_stack:
+        id: 6664560a-05cc-49c1-89e3-f7fa841d56c9
+        title: Deal Pattern Catalog & Flow Bridge

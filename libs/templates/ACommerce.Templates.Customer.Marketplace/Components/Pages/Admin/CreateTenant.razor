@@ -74,7 +74,7 @@
                 <div class="acm-radio-cards">
                     <label class="acm-radio-card">
                         <input type="radio" name="channel" value="phone"
-                               checked="@(Form?["channel"] is not "nafath" and not "email")" />
+                               checked="@(Form?["channel"] == "phone")" />
                         <span class="acm-radio-card-body">
                             <strong><AcIcon Name="phone" Size="16" /> @L.Markup("admin.new.channel_phone")</strong>
                             <span>@L.Markup("admin.new.channel_phone_note")</span>
@@ -90,7 +90,7 @@
                     </label>
                     <label class="acm-radio-card">
                         <input type="radio" name="channel" value="email"
-                               checked="@(Form?["channel"] == "email")" />
+                               checked="@(Form?["channel"] is not "phone" and not "nafath")" />
                         <span class="acm-radio-card-body">
                             <strong><AcIcon Name="mail" Size="16" /> @L.Markup("admin.new.channel_email")</strong>
                             <span>@L.Markup("admin.new.channel_email_note")</span>

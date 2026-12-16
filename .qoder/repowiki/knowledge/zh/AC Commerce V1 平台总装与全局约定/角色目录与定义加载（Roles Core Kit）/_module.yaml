@@ -1,0 +1,23 @@
+schema_version: 1
+module_path: roles_kit
+title: 角色目录与定义加载（Roles Core Kit）
+scope:
+    - libs/kits/Roles/
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: c0cd0624-8284-4ac0-948a-590e87356da3
+kk_ordinal: 16
+kk_cards:
+    architecture_design:
+        id: db3a79c0-3249-4892-aa52-a32580623c0a
+        title: 角色目录与定义加载（Roles Core Kit）
+    coding_conventions:
+        id: 6ce65dcb-c466-41a1-85af-84557b20cd74
+        title: 角色目录与定义加载（Roles Core Kit）
+    overview:
+        id: 4a065740-c1af-47b2-8860-61d5ccfe725b
+        title: 角色目录与定义加载（Roles Core Kit）
+    tech_stack:
+        id: 0d9779ff-6535-476e-86eb-a0cec85caee0
+        title: 角色目录与定义加载（Roles Core Kit）

@@ -37,7 +37,7 @@ public class BootSeederOrderTests(ITestOutputHelper output)
         Assert.True(At(p, "await AppearanceBaselineSeeder.RunAsync(scope.ServiceProvider, app.Environment)") > admin);
     }
 
-    /// <summary><b>ويَبقى بِحَرفِه</b>: بَذرُ الإنتاجِ (ما لا مُتَغَيِّرَ يَحرُسُه) بِتَرتيبِه — المَنَصَّة، ثُمَّ رَبطُ المِلكِيَّة، ثُمَّ مَنحُ المُشرِف —
+    /// <summary>بَذرُ المَنَصَّة، ثُمَّ مَنحُ المُشرِف، ثُمَّ رَبطُ المِلكِيَّة —
     /// وكُلُّ بَذّارِ تَطويرٍ خَلفَ مُتَغَيِّرِه حَرفاً؛ فَما يُنقَلُ مِنها لا يَعمَلُ بِلا مُتَغَيِّرِه في أَيِّ مَوضِع.</summary>
     [Fact]
     public void Production_seeding_keeps_its_order_and_every_dev_seeder_stays_behind_its_variable()
@@ -46,7 +46,7 @@ public class BootSeederOrderTests(ITestOutputHelper output)
         var platform = At(p, "await PlatformSeed.RunAsync(scope.ServiceProvider);");
         var ownership = At(p, ".StudioOwnershipSeeder.RunAsync(docStore);");
         var admin = At(p, "await PlatformAdminSeeder.RunAsync(docStore, app.Environment)");
-        Assert.True(platform < ownership && ownership < admin, $"تَرتيبُ بَذرِ الإنتاج: {platform} · {ownership} · {admin}");
+        Assert.True(platform < admin && admin < ownership, $"تَرتيبُ بَذرِ الإنتاج: {platform} · {admin} · {ownership}");
 
         (string Guard, string Call)[] dev =
         {

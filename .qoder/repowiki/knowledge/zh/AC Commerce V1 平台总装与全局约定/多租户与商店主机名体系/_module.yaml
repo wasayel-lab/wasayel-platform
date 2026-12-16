@@ -1,0 +1,23 @@
+schema_version: 1
+module_path: tenants_kit
+title: 多租户与商店主机名体系
+scope:
+    - libs/kits/Tenants/
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: 789633f1-667e-4650-8afd-f6e244a320c6
+kk_ordinal: 19
+kk_cards:
+    architecture_design:
+        id: d5863157-cf98-42b6-943e-a1136512ece7
+        title: 多租户与商店主机名体系
+    coding_conventions:
+        id: cea1f5e0-8613-4e9e-a3a1-169d79bcce73
+        title: 多租户与商店主机名体系
+    overview:
+        id: d40aa29a-75b6-4937-a696-7dd89190d9c9
+        title: 多租户与商店主机名体系
+    tech_stack:
+        id: 84fdca48-9a3a-4297-ad24-22b91cc0ae01
+        title: 多租户与商店主机名体系

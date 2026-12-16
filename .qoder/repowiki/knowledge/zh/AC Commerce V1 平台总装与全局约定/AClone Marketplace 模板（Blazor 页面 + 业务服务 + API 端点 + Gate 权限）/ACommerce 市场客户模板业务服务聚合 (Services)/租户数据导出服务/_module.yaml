@@ -1,0 +1,23 @@
+schema_version: 1
+module_path: templates/business_services/export
+title: 租户数据导出服务
+scope:
+    - libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Export/
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: c6faa2e2-3f49-40f8-881b-3a93e1e358ad
+kk_ordinal: 2
+kk_cards:
+    architecture_design:
+        id: 34b219f8-8d2b-44f8-8c22-a5a6ed6db369
+        title: 租户数据导出服务
+    coding_conventions:
+        id: 4268695f-2d60-4b30-98d0-9f736f9a40fe
+        title: 租户数据导出服务
+    overview:
+        id: 6cbd96c6-a897-4383-a68b-eec220864300
+        title: 租户数据导出服务
+    tech_stack:
+        id: 1fc8c413-8c64-4958-b5b6-341656f0a646
+        title: 租户数据导出服务

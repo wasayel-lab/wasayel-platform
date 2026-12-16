@@ -1,0 +1,23 @@
+schema_version: 1
+module_path: support_kit
+title: Support Kit（工单/支持系统）
+scope:
+    - libs/kits/Support/
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: 872a7de4-78f8-44d3-905e-ecdc84bd0267
+kk_ordinal: 18
+kk_cards:
+    architecture_design:
+        id: 0d691b67-8b94-412f-af5e-c23bc007857d
+        title: Support Kit（工单/支持系统）
+    coding_conventions:
+        id: d0a86416-39df-4f0e-acbb-6c454df62a55
+        title: Support Kit（工单/支持系统）
+    overview:
+        id: 13e28d3c-56c6-4b3c-8bb9-2d78f1507caf
+        title: Support Kit（工单/支持系统）
+    tech_stack:
+        id: 6a0f4505-47ef-4cdf-bd43-5d3e14b13c8c
+        title: Support Kit（工单/支持系统）
