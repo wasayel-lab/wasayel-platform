@@ -656,17 +656,23 @@
    الطَبَقَةِ الرابِعَةِ (ألوان/مَسافات/أَحجام) لا يَتَحَرَّكُ بِبَندٍ
    واحِد. */
 
+/* ‏(‏2026-12-16) التَذييلُ يُوَسَّطُ لا يُحاذي البِدايَة: كانَ مُحتَواهُ عِندَ حافَّةِ البِدايَةِ
+   (أَقصى اليَمينِ في العَرَبِيَّة)، وهو مَقبولٌ في عَمودٍ بِعَرضِ ‏900 ولَيسَ في صَفحَةٍ بِعَرضِ
+   الشاشَةِ كُلِّها — وصَفَحاتُ الإدارَةِ صارَت كَذلِك. والتَوسيطُ واحِدٌ في كُلِّ الصَفَحات
+   فَلا يَختَلِفُ التَذييلُ بَينَ شاشَةٍ وأُخرى. */
 .wsl-foot {
     margin-top: 32px;
-    padding: 16px 0;
+    padding: 16px;
     border-top: 1px solid var(--ac-border);
     color: var(--ac-text-muted);
+    text-align: center;
 }
 .wsl-foot-links {
     display: flex;
     flex-wrap: wrap;
     gap: 12px;
     margin-bottom: 8px;
+    justify-content: center;
 }
 .wsl-foot-link {
     color: var(--ac-text-muted);

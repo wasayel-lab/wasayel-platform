@@ -11,6 +11,7 @@ const FPS = 30;
 const formats = [
   { f: '9x16', w: 1080, h: 1920 },
   { f: '1x1',  w: 1080, h: 1080 },
+  { f: '16x9', w: 1920, h: 1080 },
 ];
 
 mkdirSync(OUT, { recursive: true });
