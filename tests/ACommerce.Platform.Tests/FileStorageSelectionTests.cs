@@ -1,4 +1,3 @@
-using System.Net;
 using System.Text;
 using ACommerce.Kit.Files;
 using ACommerce.Kit.Files.Providers.S3;
@@ -202,24 +201,8 @@ public class FileStorageSelectionTests
     [Fact]
     public async Task The_durable_client_signs_with_sigv4_from_the_package_and_addresses_the_bucket_by_path()
     {
-        using var listener = new HttpListener();
-        var port = FreePort();
-        var prefix = $"http://127.0.0.1:{port}/";
-        listener.Prefixes.Add(prefix);
-        listener.Start();
-
-        string? authorization = null, method = null, rawUrl = null;
-        var captured = 0;
-        var pump = Task.Run(async () =>
-        {
-            var ctx = await listener.GetContextAsync();
-            captured++;
-            authorization = ctx.Request.Headers["Authorization"];
-            method = ctx.Request.HttpMethod;
-            rawUrl = ctx.Request.RawUrl;
-            ctx.Response.StatusCode = 200;
-            ctx.Response.Close();
-        });
+        await using var listener = new NafathS3PushRequestShapeCharacterizationTests.FakeS3();
+        var prefix = listener.Url;
 
         var storage = new S3FileStorage(
             Microsoft.Extensions.Options.Options.Create(new S3FileStorageOptions
@@ -236,13 +219,13 @@ public class FileStorageSelectionTests
         var stored = await storage.UploadAsync(Upload,
             "tenants/ejar/listings/7/0.jpg", body, "image/jpeg");
 
-        await pump.WaitAsync(TimeSpan.FromSeconds(20));
-        listener.Stop();
         storage.Dispose();
 
-        Assert.True(captured == 1, $"أَداة عَمياء: التُقِطَ {captured} طَلَباً — والمَقيس واحِد.");
+        var request = Assert.Single(listener.Requests);
+        var authorization = request.Headers["authorization"];
+        var rawUrl = request.RawUrl;
 
-        Assert.Equal("PUT", method);
+        Assert.Equal("PUT", request.Method);
         Assert.StartsWith("AWS4-HMAC-SHA256 ", authorization, StringComparison.Ordinal);
         Assert.Contains("/auto/s3/aws4_request", authorization!, StringComparison.Ordinal);
         Assert.Contains("Signature=", authorization!, StringComparison.Ordinal);
@@ -275,12 +258,4 @@ public class FileStorageSelectionTests
         Assert.Contains("SecretAccessKey", ex.Message, StringComparison.Ordinal);
     }
 
-    private static int FreePort()
-    {
-        var l = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
-        l.Start();
-        var port = ((System.Net.IPEndPoint)l.LocalEndpoint).Port;
-        l.Stop();
-        return port;
-    }
 }
