@@ -1,5 +1,4 @@
 @page "/admin/monitor"
-@inject ACommerce.Templates.Customer.Marketplace.Services.Incubator.StudioAgentSwitch AgentSwitch
 @inject ACommerce.Templates.Customer.Marketplace.Services.Queries.StudioQueries Studio
 @inject ACommerce.Kit.Culture.ICultureContext Culture
 @inject ACommerce.Templates.Customer.Marketplace.Services.Queries.TenantDirectory Tenants
@@ -14,42 +13,7 @@
 *@
 
 <RequirePlatformAdmin>
-<div class="studio-root">
-    <div class="studio-shell">
-        <aside class="studio-sidebar">
-            <div class="studio-sidebar-brand">
-                <img src="_content/ACommerce.Templates.Customer.Marketplace/brand/wasayel-lockup-white.svg"
-                     alt="@L["shell.seo.site_name"]" height="30" />
-                <span style="font-size:13px;opacity:.65;font-weight:600;">Admin</span>
-            </div>
-            <nav class="studio-nav">
-                <a class="studio-nav-item" href="/admin">
-                    <AcIcon Name="building" Size="18" /> @L.Markup("admin.nav.tenants")@((MarkupString)"\n                ")
-                </a>
-                <a class="studio-nav-item active" href="/admin/monitor">
-                    <AcIcon Name="grid" Size="18" /> @L.Markup("admin.nav.monitor")@((MarkupString)"\n                ")
-                </a>
-                <a class="studio-nav-item" href="/admin/fixtures">
-                    <AcIcon Name="check-circle" Size="18" /> Fixtures
-                </a>
-                @* ‏(‏2026-11-07، W13-1·٦ — ADR-049 §٦) رابِطُ الوَكيلِ لا يُرسَمُ والمِفتاحُ مُطفَأ (القاعِدَة ١٢). *@
-                @if (AgentSwitch.Enabled)
-                {
-                <a class="studio-nav-item" href="/admin/agent">
-                    <AcIcon Name="message" Size="18" /> @L.Markup("admin.nav.agent")@((MarkupString)"\n                ")
-                </a>
-                }
-            </nav>
-            <div class="studio-sidebar-footer">
-                <a href="/studio" class="studio-nav-item">← @L.Markup("admin.nav.my_board")</a>
-            </div>
-        </aside>
-
-        <div class="studio-main">
-            <header class="studio-topbar">
-                <h2 class="studio-topbar-title">@L.Markup("admin.monitor.topbar")</h2>
-            </header>
-            <div class="studio-content">
+<AdminShell Title="@L["admin.monitor.topbar"]" Active="monitor">
                 <div class="studio-page-head">
                     <h1>@L.Markup("admin.monitor.title")</h1>
                     <p>@L.Markup("admin.monitor.subtitle")</p>
@@ -174,10 +138,7 @@
                         </div>
                     }
                 </div>
-            </div>
-        </div>
-    </div>
-</div>
+</AdminShell>
 </RequirePlatformAdmin>
 
 @code {

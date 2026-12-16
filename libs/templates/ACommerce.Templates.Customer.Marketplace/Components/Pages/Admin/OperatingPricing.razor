@@ -10,97 +10,185 @@
 @inject ILogger<OperatingPricing> Logger
 @inject L L
 
+@*
+    تَسعيرُ الوَحَدات — تَكلِفَةٌ ونِسبَةُ رِبحٍ لا سِعرٌ خامّ (‏2026-12-16).
+
+    **ما تَغَيَّر**: كانَ المُشرِفُ يَكتُبُ رَقَمَ السِعرِ مُباشَرَةً، فَلا يُعرَفُ بَعدَ شَهرٍ أَمِن تَكلِفَةٍ جاءَ أَم مِن ظَنّ،
+    ولا يُعرَفُ هامِشُنا عَلى وَحدَةٍ بِعَينِها. صارَ يَكتُبُ **التَكلِفَةَ المُقَدَّرَة** و**نِسبَةَ الرِبحِ فَوقَها**،
+    والسِعرُ حاصِلُهُما يُحسَبُ مَرَّةً عِندَ النَشرِ ويُخزَنُ مَعَهُما.
+
+    **وتَعطيلُ تَسعيرِ وَحدَة** قَرارٌ مَنشورٌ لَه تاريخُ سَرَيان، لا حَذفٌ ولا تَركٌ بِلا سِعر: «مَجّانِيَّةٌ بِقَرار»
+    تُحسَبُ صِفراً، و«لَم يُنشَر قَرار» لا تُحسَبُ أَصلاً ويَبقى العَمودُ ناقِصاً — والفَرقُ بَينَهُما هُوَ كُلُّ الفَرق.
+
+    **والتَرتيبُ بِالشُيوعِ ومَوقِفُ كُلِّ وَحدَةٍ** مِن `OperatingUnitGuide`: دَليلٌ مَرجِعِيٌّ يَملَأُ الاستِمارَةَ
+    ويَقترِحُ، **ولا يَدخُلُ حِساباً** — المَحسوبُ هُوَ المَنشورُ في وَثيقَةِ الإعداداتِ وَحدَه. والأَولَوِيَّةُ لِما
+    يَستَهلِكُه المَتجَرُ وزُوّارُه، لا لِما يَستَهلِكُه المُشرِفُ وهُوَ يُديرُ المَنصَّة.
+*@
+
 <RequirePlatformAdmin>
-<div class="studio-root">
-    <div class="studio-shell">
-        <div class="studio-main">
-            <header class="studio-topbar">
-                <h2 class="studio-topbar-title">@L.Markup("admin.usage_pricing.title")</h2>
-            </header>
-            <div class="studio-content">
-                <div class="studio-page-head">
-                    <a class="ac-btn ac-btn-ghost ac-btn-sm" href="/admin">@L.Markup("admin.nav.tenants")</a>
-                    <a class="ac-btn ac-btn-ghost ac-btn-sm" href="/admin/meter">@L.Markup("admin.nav.meter")</a>
-                    <h1>@L.Markup("admin.usage_pricing.title")</h1>
-                    <p>@L.Markup("admin.usage_pricing.description")</p>
-                </div>
-                @if (rates is null)
+<AdminShell Title="@L["admin.usage_pricing.title"]" Active="pricing">
+    <div class="studio-page-head">
+        <h1>@L.Markup("admin.usage_pricing.title")</h1>
+        <p>@L.Markup("admin.usage_pricing.description")</p>
+    </div>
+    @if (rates is null)
+    {
+        <AcAlert Variant="danger" Message="@L["admin.usage_pricing.read_error"]" />
+    }
+    else
+    {
+        @if (Saved == 1)
+        {
+            <AcAlert Variant="success" Message="@L["admin.usage_pricing.saved"]" />
+        }
+        @if (Error is "unit_unknown" or "cost_invalid" or "margin_invalid" or "price_invalid"
+                   or "date_invalid" or "date_past" or "date_published" or "conflict")
+        {
+            <AcAlert Variant="danger" Message="@L[$"admin.usage_pricing.err_{Error}"]" />
+        }
+
+        <div class="st-card">
+            <form method="post" action="/admin/pricing/save">
+                <AcField Label="@L["admin.usage_pricing.unit"]" Required="true">
+                    <select id="usage-unit" name="unit" class="ac-input" required aria-label="@L["admin.usage_pricing.unit"]">
+                        <option value="">@L.Markup("admin.usage_pricing.select_unit")</option>
+                        @foreach (var side in new[] { MeterSides.Operation, MeterSides.Technology })
+                        {
+                            <optgroup label="@L[$"admin.usage_pricing.side_{side}"]">
+                                @foreach (var unit in MeterUnitCatalog.Default.Units.Where(u => u.Side == side))
+                                {
+                                    <option value="@unit.Code" selected="@(unit.Code == Unit)">@L[MeterUnitCatalog.LabelKey(unit.Code)] · @unit.Code · @L[$"admin.usage_pricing.measure_{unit.Measure}"]</option>
+                                }
+                            </optgroup>
+                        }
+                    </select>
+                </AcField>
+                <AcField Label="@L.Format("admin.usage_pricing.cost", Money.DefaultCurrency)" Required="true" Hint="@L["admin.usage_pricing.cost_hint"]">
+                    <input id="usage-cost" type="number" name="cost" class="ac-input" required min="0" step="any"
+                           aria-label="@L.Format("admin.usage_pricing.cost", Money.DefaultCurrency)"
+                           value="@Decimals(chosen?.EstimatedCostSar)"
+                           max="@OperatingRatePolicy.MaxUnitPrice.ToString(CultureInfo.InvariantCulture)" />
+                </AcField>
+                <AcField Label="@L["admin.usage_pricing.margin"]" Required="true" Hint="@L["admin.usage_pricing.margin_hint"]">
+                    <input id="usage-margin" type="number" name="margin" class="ac-input" required min="0" step="any"
+                           aria-label="@L["admin.usage_pricing.margin"]"
+                           value="@Decimals(chosen?.SuggestedMarginPercent)"
+                           max="@OperatingRatePolicy.MaxMarginPercent.ToString(CultureInfo.InvariantCulture)" />
+                </AcField>
+                <AcField Label="@L["admin.usage_pricing.effective_from"]" Required="true" Hint="@L["admin.usage_pricing.date_hint"]">
+                    <input id="usage-date" type="date" name="effective_from" class="ac-input" required min="@today" value="@today" aria-label="@L["admin.usage_pricing.effective_from"]" />
+                </AcField>
+                <p><small>@L.Markup("admin.usage_pricing.formula") · @L.Markup("admin.usage_pricing.price_hint")</small></p>
+                <AcButton Type="submit" Text="@L["admin.usage_pricing.publish"]" />
+            </form>
+        </div>
+
+        <h2 class="st-section-title">@L.Markup("admin.usage_pricing.units")</h2>
+        @foreach (var audience in OperatingUnitAudiences.All)
+        {
+            <h3 class="st-section-title" data-pricing-audience="@audience">@L.Markup($"admin.usage_pricing.audience_{audience}")</h3>
+            <p><small>@L.Markup($"admin.usage_pricing.audience_{audience}_hint")</small></p>
+            <div class="studio-list">
+                @foreach (var advice in OperatingUnitGuide.Of(audience))
                 {
-                    <AcAlert Variant="danger" Message="@L["admin.usage_pricing.read_error"]" />
-                }
-                else
-                {
-                    @if (Saved == 1)
-                    {
-                        <AcAlert Variant="success" Message="@L["admin.usage_pricing.saved"]" />
-                    }
-                    @if (Error is "unit_unknown" or "price_invalid" or "date_invalid" or "date_past" or "date_published" or "conflict")
-                    {
-                        <AcAlert Variant="danger" Message="@L[$"admin.usage_pricing.err_{Error}"]" />
-                    }
-                    <div class="st-card">
-                        <form method="post" action="/admin/pricing/save">
-                            <AcField Label="@L["admin.usage_pricing.unit"]" Required="true">
-                                <select id="usage-unit" name="unit" class="ac-input" required aria-label="@L["admin.usage_pricing.unit"]">
-                                    <option value="">@L.Markup("admin.usage_pricing.select_unit")</option>
-                                    @foreach (var side in new[] { MeterSides.Operation, MeterSides.Technology })
-                                    {
-                                        <optgroup label="@L[$"admin.usage_pricing.side_{side}"]">
-                                            @foreach (var unit in MeterUnitCatalog.Default.Units.Where(u => u.Side == side))
-                                            {
-                                                <option value="@unit.Code">@L[MeterUnitCatalog.LabelKey(unit.Code)] · @unit.Code · @L[$"admin.usage_pricing.measure_{unit.Measure}"]</option>
-                                            }
-                                        </optgroup>
-                                    }
-                                </select>
-                            </AcField>
-                            <AcField Label="@L.Format("admin.usage_pricing.price", Money.DefaultCurrency)" Required="true" Hint="@L["admin.usage_pricing.price_hint"]">
-                                <input id="usage-price" type="number" name="price" class="ac-input" required min="0" step="any" aria-label="@L.Format("admin.usage_pricing.price", Money.DefaultCurrency)"
-                                       max="@OperatingRatePolicy.MaxUnitPrice.ToString(CultureInfo.InvariantCulture)" />
-                            </AcField>
-                            <AcField Label="@L["admin.usage_pricing.effective_from"]" Required="true" Hint="@L["admin.usage_pricing.date_hint"]">
-                                <input id="usage-date" type="date" name="effective_from" class="ac-input" required min="@today" value="@today" aria-label="@L["admin.usage_pricing.effective_from"]" />
-                            </AcField>
-                            <AcButton Type="submit" Text="@L["admin.usage_pricing.publish"]" />
-                        </form>
-                    </div>
-                    <h2 class="st-section-title">@L.Markup("admin.usage_pricing.history")</h2>
-                    @if (rates.Count == 0)
-                    {
-                        <AcEmptyState IconName="inbox" Title="@L["admin.usage_pricing.empty"]" Message="@L["admin.usage_pricing.empty_hint"]" />
-                    }
-                    else
-                    {
-                        <div class="studio-list">
-                            @foreach (var rate in rates.OrderByDescending(r => r.EffectiveFrom).ThenBy(r => r.Unit))
+                    var unit = MeterUnitCatalog.Default.Find(advice.Unit);
+                    var rate = OperatingRatePolicy.At(rates, advice.Unit, today);
+                    var state = rate is null ? "unset" : rate.Free ? "disabled" : "priced";
+                    <div class="studio-list-row" data-pricing-unit="@advice.Unit" data-pricing-state="@state">
+                        <div class="studio-list-body">
+                            <strong>@advice.Rank. @L[MeterUnitCatalog.LabelKey(advice.Unit)]</strong>
+                            <div>
+                                <code>@advice.Unit</code>
+                                @if (unit is not null)
+                                {
+                                    <span> · @L[$"admin.usage_pricing.side_{unit.Side}"] · @L[$"admin.usage_pricing.measure_{unit.Measure}"]</span>
+                                }
+                            </div>
+                            <div>
+                                <span class="st-chip">@L.Markup(advice.Priced ? "admin.usage_pricing.stance_priced" : "admin.usage_pricing.stance_free")</span>
+                                <span class="st-chip">@L.Markup("admin.usage_pricing.estimate"): @Decimals(advice.EstimatedCostSar) @Money.DefaultCurrency · @L.Markup($"admin.usage_pricing.basis_{advice.Basis}")</span>
+                            </div>
+                            <small>
+                                @L.Markup("admin.usage_pricing.current"):
+                                @if (rate is null)
+                                {
+                                    @L.Markup("admin.usage_pricing.state_unset")
+                                }
+                                else if (rate.Free)
+                                {
+                                    @L.Markup("admin.usage_pricing.free_label")
+                                }
+                                else
+                                {
+                                    <span>@Decimals(rate.UnitCost) × (1 + @Decimals(rate.MarginPercent)%) = @Decimals(rate.UnitPrice) @Money.DefaultCurrency</span>
+                                }
+                            </small>
+                        </div>
+                        <div>
+                            <a class="ac-btn ac-btn-ghost ac-btn-sm" href="/admin/pricing?unit=@advice.Unit">@L.Markup("admin.usage_pricing.choose")</a>
+                            @if (state != "disabled")
                             {
-                                <div class="studio-list-row">
-                                    <div class="studio-list-body">
-                                        <strong>@L[MeterUnitCatalog.LabelKey(rate.Unit)]</strong>
-                                        <div><code>@rate.Unit</code> · @L["admin.usage_pricing.effective_from"] @rate.EffectiveFrom</div>
-                                        <small>@L["admin.usage_pricing.publisher"] @rate.PublishedBy · @CultureTime.FormatTime(rate.PublishedAtUtc, "yyyy-MM-dd HH:mm", MeterSql.DayZone, CultureInfo.InvariantCulture)</small>
-                                    </div>
-                                    <span class="st-chip">@rate.UnitPrice.ToString("G29", CultureInfo.InvariantCulture) @Money.DefaultCurrency</span>
-                                </div>
+                                <form method="post" action="/admin/pricing/save">
+                                    <input type="hidden" name="unit" value="@advice.Unit" />
+                                    <input type="hidden" name="free" value="1" />
+                                    <input type="hidden" name="effective_from" value="@today" />
+                                    <AcButton Type="submit" Variant="ghost" Size="sm" Text="@L["admin.usage_pricing.disable"]" />
+                                </form>
                             }
                         </div>
-                    }
+                    </div>
                 }
             </div>
-        </div>
-    </div>
-</div>
+        }
+        <p><small>@L.Markup("admin.usage_pricing.estimate_hint") @L.Markup("admin.usage_pricing.disable_hint")</small></p>
+
+        <h2 class="st-section-title">@L.Markup("admin.usage_pricing.history")</h2>
+        @if (rates.Count == 0)
+        {
+            <AcEmptyState IconName="inbox" Title="@L["admin.usage_pricing.empty"]" Message="@L["admin.usage_pricing.empty_hint"]" />
+        }
+        else
+        {
+            <div class="studio-list">
+                @foreach (var rate in rates.OrderByDescending(r => r.EffectiveFrom).ThenBy(r => r.Unit))
+                {
+                    <div class="studio-list-row">
+                        <div class="studio-list-body">
+                            <strong>@L[MeterUnitCatalog.LabelKey(rate.Unit)]</strong>
+                            <div><code>@rate.Unit</code> · @L["admin.usage_pricing.effective_from"] @rate.EffectiveFrom</div>
+                            <small>@L["admin.usage_pricing.publisher"] @rate.PublishedBy · @CultureTime.FormatTime(rate.PublishedAtUtc, "yyyy-MM-dd HH:mm", MeterSql.DayZone, CultureInfo.InvariantCulture)</small>
+                        </div>
+                        @if (rate.Free)
+                        {
+                            <span class="st-chip">@L.Markup("admin.usage_pricing.free_label")</span>
+                        }
+                        else
+                        {
+                            <span class="st-chip">@Decimals(rate.UnitCost) × (1 + @Decimals(rate.MarginPercent)%) = @Decimals(rate.UnitPrice) @Money.DefaultCurrency</span>
+                        }
+                    </div>
+                }
+            </div>
+        }
+    }
+</AdminShell>
 </RequirePlatformAdmin>
 
 @code {
     [SupplyParameterFromQuery(Name = "err")] public string? Error { get; set; }
     [SupplyParameterFromQuery(Name = "saved")] public int? Saved { get; set; }
+    [SupplyParameterFromQuery(Name = "unit")] public string? Unit { get; set; }
     IReadOnlyList<OperatingRate>? rates;
+    OperatingUnitAdvice? chosen;
     string today = CultureTime.FormatTime(DateTime.UtcNow, "yyyy-MM-dd", MeterSql.DayZone, CultureInfo.InvariantCulture);
+
+    /// <summary>رَقَمٌ ثابِتُ الثَقافَةِ بِلا أَصفارٍ ذَيلِيَّة — سِعرُ البايتِ كَسرٌ بِاثنَتَي عَشرَةَ مَنزِلَة، والنِسبَةُ عَدَدٌ صَحيحٌ غالِباً.</summary>
+    static string Decimals(decimal? value) => (value ?? 0m).ToString("G29", CultureInfo.InvariantCulture);
 
     protected override async Task OnInitializedAsync()
     {
         if (!(await PlatformGuard.EvaluateAsync()).Allowed) return;
+        chosen = Unit is null ? null : OperatingUnitGuide.For(Unit);
         try { rates = await Pricing.RatesAsync(); }
         catch (Exception error) { Logger.LogError(error, "Unable to read operating rates"); }
     }

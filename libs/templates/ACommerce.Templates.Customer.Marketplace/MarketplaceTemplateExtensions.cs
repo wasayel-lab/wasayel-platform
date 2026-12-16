@@ -2615,7 +2615,8 @@ public static class MarketplaceTemplateExtensions
             if (!decision.Allowed) return Forbidden();
             await using var s = store.LightweightSession();
             var error = await pricing.PublishAsync(s, req.Form["unit"].ToString().Trim(),
-                req.Form["price"].ToString().Trim(), req.Form["effective_from"].ToString().Trim(),
+                req.Form["cost"].ToString().Trim(), req.Form["margin"].ToString().Trim(),
+                req.Form["free"].ToString().Trim() == "1", req.Form["effective_from"].ToString().Trim(),
                 decision.User!.Id, DateTime.UtcNow, req.HttpContext.RequestAborted);
             if (error is null)
             {

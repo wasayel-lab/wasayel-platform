@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body { background:#0B3D27; }
+  body { display:block; direction:ltr; }
+
+  .stage { position:relative; overflow:hidden; direction:rtl; color:#fff;
+           font-family:'Cairo', system-ui, sans-serif;
+           background:
+             radial-gradient(120% 110% at 85% 5%, #17704A 0%, rgba(23,112,74,0) 58%),
+             radial-gradient(95% 80% at 8% 100%, #0A3321 0%, rgba(10,51,33,0) 62%),
+             linear-gradient(160deg, #0F5132 0%, #0B3D27 100%); }
+
+  .motif { position:absolute; opacity:.07; }
+  .motif rect, .motif circle { fill:#fff; }
+  .grain { position:absolute; inset:0; opacity:.05;
+           background-image:radial-gradient(#fff 1px, transparent 1px); background-size:7px 7px; }
+
+  /* ---------- avatar: mark only, optically centred ---------- */
+  .avatar-mark { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); }
+  .avatar-mark rect, .avatar-mark circle { }
+
+  /* ---------- banners: lockup inside a safe area ---------- */
+  .safe { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+          display:flex; align-items:center; justify-content:space-between; }
+  .lockup { width:auto; }
+  .side { display:flex; flex-direction:column; align-items:center; }
+  .tag { font-weight:700; color:#fff; white-space:nowrap;
+         border:2px solid rgba(255,255,255,.30); border-radius:99px; }
+  .domain { font-weight:600; letter-spacing:.14em; direction:ltr; white-space:nowrap;
+            color:rgba(255,255,255,.62); }
+
+  body[data-f] .stage { display:block; }
+
+  /* avatar 1000x1000 */
+  body[data-f="avatar"] .stage { width:1000px; height:1000px; }
+  body[data-f="avatar"] .avatar-mark { width:620px; }
+  body[data-f="avatar"] .motif { display:none; }
+
+  /* X header 1500x500 — left third sits under the profile picture on mobile */
+  body[data-f="x-header"] .stage { width:1500px; height:500px; }
+  body[data-f="x-header"] .safe { width:1240px; height:300px; }
+  body[data-f="x-header"] .lockup { height:92px; }
+  body[data-f="x-header"] .tag { font-size:28px; padding:14px 32px; }
+  body[data-f="x-header"] .side { gap:20px; }
+  body[data-f="x-header"] .domain { font-size:25px; }
+  body[data-f="x-header"] .motif { width:520px; top:-90px; left:-120px; }
+
+  /* LinkedIn page cover 1128x191 */
+  body[data-f="li-cover"] .stage { width:1128px; height:191px; }
+  body[data-f="li-cover"] .safe { width:980px; height:120px; }
+  body[data-f="li-cover"] .lockup { height:60px; }
+  body[data-f="li-cover"] .tag { font-size:19px; padding:9px 22px; }
+  body[data-f="li-cover"] .side { gap:13px; }
+  body[data-f="li-cover"] .domain { font-size:17px; }
+  body[data-f="li-cover"] .motif { width:300px; top:-60px; left:-70px; }
+
+  /* LinkedIn large 1584x396 */
+  body[data-f="li-cover-lg"] .stage { width:1584px; height:396px; }
+  body[data-f="li-cover-lg"] .safe { width:1340px; height:250px; }
+  body[data-f="li-cover-lg"] .lockup { height:88px; }
+  body[data-f="li-cover-lg"] .tag { font-size:27px; padding:14px 32px; }
+  body[data-f="li-cover-lg"] .side { gap:19px; }
+  body[data-f="li-cover-lg"] .domain { font-size:24px; }
+  body[data-f="li-cover-lg"] .motif { width:470px; top:-90px; left:-110px; }
+
+  /* Facebook page cover 1640x624 */
+  body[data-f="fb-cover"] .stage { width:1640px; height:624px; }
+  body[data-f="fb-cover"] .safe { width:1200px; height:360px; }
+  body[data-f="fb-cover"] .lockup { height:104px; }
+  body[data-f="fb-cover"] .tag { font-size:30px; padding:15px 36px; }
+  body[data-f="fb-cover"] .side { gap:22px; }
+  body[data-f="fb-cover"] .domain { font-size:27px; }
+  body[data-f="fb-cover"] .motif { width:620px; top:-110px; left:-150px; }
+
+  /* YouTube banner 2560x1440 — everything inside the 1546x423 TV-safe centre */
+  body[data-f="yt-banner"] .stage { width:2560px; height:1440px; }
+  body[data-f="yt-banner"] .safe { width:1420px; height:360px; }
+  body[data-f="yt-banner"] .lockup { height:112px; }
+  body[data-f="yt-banner"] .tag { font-size:32px; padding:16px 40px; }
+  body[data-f="yt-banner"] .side { gap:24px; }
+  body[data-f="yt-banner"] .domain { font-size:29px; }
+  body[data-f="yt-banner"] .motif { width:900px; top:120px; left:120px; }
+</style>
+</head>
+<body data-f="avatar">
+  <div class="stage">
+    <svg class="motif" viewBox="0 0 120 120">
+      <rect x="18" y="74" width="20" height="28" rx="6"/>
+      <rect x="50" y="56" width="20" height="46" rx="6"/>
+      <rect x="82" y="34" width="20" height="68" rx="6"/>
+      <circle cx="92" cy="22" r="9"/>
+    </svg>
+    <div class="grain"></div>
+
+    <svg class="avatar-mark" viewBox="14 9 92 97" xmlns="http://www.w3.org/2000/svg">
+      <rect x="18" y="74" width="20" height="28" rx="6" fill="#fff" opacity=".55"/>
+      <rect x="50" y="56" width="20" height="46" rx="6" fill="#fff" opacity=".78"/>
+      <rect x="82" y="34" width="20" height="68" rx="6" fill="#E8833A"/>
+      <circle cx="92" cy="22" r="9" fill="#E8833A"/>
+    </svg>
+
+    <div class="safe">
+      <svg class="lockup" viewBox="0 0 1180 360" xmlns="http://www.w3.org/2000/svg">
+        <g transform="translate(50,75.0) scale(1.75)">
+          <rect x="18" y="74" width="20" height="28" rx="6" fill="#fff" opacity=".55"/>
+          <rect x="50" y="56" width="20" height="46" rx="6" fill="#fff" opacity=".78"/>
+          <rect x="82" y="34" width="20" height="68" rx="6" fill="#E8833A"/>
+          <circle cx="92" cy="22" r="9" fill="#E8833A"/>
+        </g>
+        <g transform="translate(409.1500000000001,62.5) scale(0.235) translate(0,643) scale(1,-1)" fill="#fff">
+          <path d="M709 140H823V0H711Q675 0 640 11Q614 -87 531 -142Q457 -191 358 -191Q211 -191 131 -96Q70 -22 70 78Q70 154 104 213L247 245Q209 181 209 99Q209 29 248.5 -11.0Q288 -51 358 -51Q426 -51 465.5 -12.5Q505 26 505 92V568L651 645V198Q651 166 664.0 153.0Q677 140 709 140Z" transform="translate(0,0)"/>
+          <path d="M-27 0V140H71Q103 140 116.0 153.0Q129 166 129 198V373L274 450V192Q274 99 216 46Q166 0 85 0ZM25 -235Q-9 -235 -29.5 -214.0Q-50 -193 -50 -159Q-50 -126 -29.5 -106.0Q-9 -86 25 -86Q58 -86 78.0 -106.0Q98 -126 98 -159Q98 -194 78.0 -214.5Q58 -235 25 -235ZM191 -235Q158 -235 137.5 -214.0Q117 -193 117 -159Q117 -126 137.5 -106.0Q158 -86 191 -86Q224 -86 244.5 -106.0Q265 -126 265 -159Q265 -194 245.0 -214.5Q225 -235 191 -235Z" transform="translate(796,0)"/>
+          <path d="M279 0Q187 0 135 59Q90 111 90 192V568L235 645V198Q235 166 248.0 153.0Q261 140 293 140H391V0Z" transform="translate(1160,0)"/>
+          <path d="M-27 0V140H85Q117 140 129.5 152.5Q142 165 142 198V326L287 403V198Q287 166 299.5 153.0Q312 140 345 140H422Q454 140 467.0 153.0Q480 166 480 198V350L625 426V198Q625 165 637.5 152.5Q650 140 682 140H761Q793 140 805.5 152.5Q818 165 818 198V373L964 450V192Q964 101 908 48Q859 2 782 0H669Q600 0 552 37Q508 3 444 0H331Q262 0 214 37Q167 0 98 0Z" transform="translate(1524,0)"/>
+          <path d="M305 30Q283 27 257 27Q163 27 107 97Q60 154 60 235Q60 346 121 411Q176 468 265 468Q356 468 408 410Q452 359 452 279V67Q452 -64 380 -133Q324 -186 238 -189Q234 -189 230 -189Q162 -189 99 -152V-25Q158 -59 213 -59Q222 -59 229 -58Q295 -51 305 30ZM307 163V283Q307 332 265 332Q203 332 203 240Q203 150 266 150Q294 150 307 163Z" transform="translate(2578,0)"/>
+        </g>
+      </svg>
+      <div class="side">
+        <div class="tag">الإِطلاقُ قَريب</div>
+        <div class="domain">wasayel.com</div>
+      </div>
+    </div>
+  </div>
+<script>
+  // the avatar shows the mark alone; banners show the lockup + tag
+  function apply() {
+    const avatar = document.body.dataset.f === 'avatar';
+    document.querySelector('.avatar-mark').style.display = avatar ? '' : 'none';
+    document.querySelector('.safe').style.display = avatar ? 'none' : 'flex';
+  }
+  window.setFormat = f => { document.body.dataset.f = f; apply(); };
+  apply();
+</script>
+</body>
+</html>

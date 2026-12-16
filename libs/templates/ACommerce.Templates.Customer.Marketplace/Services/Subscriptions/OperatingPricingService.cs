@@ -23,18 +23,28 @@ public sealed class OperatingPricingService
     public static DateOnly Today(DateTime utcNow) => DateOnly.FromDateTime(
         TimeZoneInfo.ConvertTimeFromUtc(utcNow, TimeZoneInfo.FindSystemTimeZoneById(MeterSql.DayZone)));
 
+    static decimal? Number(string text) => decimal.TryParse(text, NumberStyles.Float,
+        CultureInfo.InvariantCulture, out var parsed) ? parsed : null;
+
+    /// <summary>
+    /// <para>يَنشُرُ قَرارَ تَسعيرٍ واحِداً: تَكلِفَةُ الوَحدَةِ ونِسبَةُ الرِبحِ فَوقَها — والسِعرُ حاصِلُهُما يُحسَبُ هُنا مَرَّةً
+    /// ويُخزَنُ مَعَهُما. و<paramref name="free"/> قَرارُ تَعطيلِ تَسعيرِ الوَحدَة: مَجّانِيَّةٌ مِن يَومِه صَراحَةً، وإعادَةُ
+    /// تَفعيلِها نَشرُ تَكلِفَةٍ ونِسبَةٍ بِيَومٍ لاحِق.</para>
+    /// </summary>
     public async Task<string?> PublishAsync(
-        IDocumentSession s, string unit, string price, string effectiveFrom, Guid actor, DateTime utcNow,
-        CancellationToken ct = default)
+        IDocumentSession s, string unit, string cost, string marginPercent, bool free, string effectiveFrom,
+        Guid actor, DateTime utcNow, CancellationToken ct = default)
     {
-        decimal? value = decimal.TryParse(price, NumberStyles.Float,
-            CultureInfo.InvariantCulture, out var parsed) ? parsed : null;
+        var value = free ? 0m : Number(cost);
+        var margin = free ? 0m : Number(marginPercent);
         var settings = await s.LoadAsync<PlatformSettings>(PlatformSettings.SingletonId, ct)
             ?? new PlatformSettings();
         var error = OperatingRatePolicy.Validate(MeterUnitCatalog.Default.Find(unit) is not null,
-            unit, value, effectiveFrom, Today(utcNow), settings.OperatingRates);
+            unit, value, margin, free, effectiveFrom, Today(utcNow), settings.OperatingRates);
         if (error is not null) return error;
-        var rate = new OperatingRate(Guid.NewGuid(), unit, value!.Value, effectiveFrom, utcNow, actor);
+        var rate = new OperatingRate(Guid.NewGuid(), unit,
+            free ? 0m : OperatingRatePolicy.PriceOf(value!.Value, margin!.Value),
+            effectiveFrom, utcNow, actor, value!.Value, margin!.Value, free);
         settings.OperatingRates.Add(rate);
         settings.UpdatedAt = utcNow;
         settings.UpdatedBy = actor.ToString();

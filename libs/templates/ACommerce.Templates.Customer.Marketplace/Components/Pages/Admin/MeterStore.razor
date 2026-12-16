@@ -22,34 +22,7 @@
 *@
 
 <RequirePlatformAdmin>
-<div class="studio-root">
-    <div class="studio-shell">
-        <aside class="studio-sidebar">
-            <div class="studio-sidebar-brand">
-                <img src="_content/ACommerce.Templates.Customer.Marketplace/brand/wasayel-lockup-white.svg"
-                     alt="@L["shell.seo.site_name"]" height="30" />
-            </div>
-            <nav class="studio-nav">
-                <a class="studio-nav-item" href="/admin">
-                    <AcIcon Name="building" Size="18" /> @L.Markup("admin.nav.tenants")
-                </a>
-                <a class="studio-nav-item" href="/admin/monitor">
-                    <AcIcon Name="grid" Size="18" /> @L.Markup("admin.nav.monitor")
-                </a>
-                <a class="studio-nav-item active" href="/admin/meter">
-                    <AcIcon Name="bar-chart" Size="18" /> @L.Markup("admin.nav.meter")
-                </a>
-            </nav>
-            <div class="studio-sidebar-footer">
-                <a href="/studio" class="studio-nav-item">← @L.Markup("admin.nav.my_board")</a>
-            </div>
-        </aside>
-
-        <div class="studio-main">
-            <header class="studio-topbar">
-                <h2 class="studio-topbar-title">@L.Markup("admin.meter.topbar")</h2>
-            </header>
-            <div class="studio-content">
+<AdminShell Title="@L["admin.meter.topbar"]" Active="meter">
                 <div class="studio-page-head">
                     <a class="ac-btn ac-btn-ghost ac-btn-sm" href="/admin/meter"><AcIcon Name="arrow-right" Size="16" /> @L.Markup("admin.meter.back")</a>
                     <h1 data-meter-store="@Slug">@L.Markup("admin.meter.store_title", Slug)</h1>
@@ -266,10 +239,7 @@
                         }
                     </div>
                 }
-            </div>
-        </div>
-    </div>
-</div>
+</AdminShell>
 </RequirePlatformAdmin>
 
 @code {

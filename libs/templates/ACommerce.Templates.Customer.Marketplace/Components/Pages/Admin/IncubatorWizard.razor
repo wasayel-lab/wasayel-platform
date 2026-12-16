@@ -10,7 +10,8 @@
 *@
 
 <RequirePlatformAdmin>
-<div class="acs-page acm-admin" style="max-width:640px;margin:0 auto;">
+<AdminShell Title="@L["admin.nav.incubator"]" Active="incubator">
+<div style="max-width:640px;margin:0 auto;">
     @if (session is null)
     {
         <AcEmptyState IconName="info" Title="@L["admin.study.not_found"]" />
@@ -132,6 +133,7 @@
         }
     }
 </div>
+</AdminShell>
 </RequirePlatformAdmin>
 
 @code {

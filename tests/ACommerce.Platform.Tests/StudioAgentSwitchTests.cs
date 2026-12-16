@@ -144,7 +144,10 @@ public class StudioAgentSwitchTests(ITestOutputHelper output)
         var outside = links.Where(l => !l.Inside).Select(l => l.File).ToList();
         output.WriteLine($"صَفَحاتٌ مَفحوصَة {pages.Count} · روابِطُ الوَكيل {links.Count} · خارِجَ المِفتاح {outside.Count} — "
             + string.Join(" · ", links.GroupBy(l => Path.GetFileName(l.File)).Select(g => $"{g.Key}: {g.Count()}")));
-        Assert.True(links.Count >= 7, $"أَداةٌ عَمياء: {links.Count} رابِطاً — والمَقيسُ 7 (StudioHome ‏2، والإدارَةُ 5).");
+        // ‏(‏2026-12-16) كانَ القاعُ ‏7 (StudioHome ‏2، والإدارَةُ ‏5): أَربَعُ صَفَحاتِ إدارَةٍ تَنسَخُ شَريطَها الجانِبِيَّ بِيَدِها، فَفيها
+        // أَربَعَةُ رَوابِطَ لِلوَكيلِ لا واحِد. وصارَ الشَريطُ واحِداً (`AdminShell.razor`)، فَصارَ رابِطُ الإدارَةِ الجانِبِيُّ واحِداً
+        // ومَعَه رابِطُ لَوحَةِ المُشرِف — والمَقيسُ ‏5. والمَحروسُ لَم يَتَغَيَّر: لا رابِطَ خارِجَ كُتلَةِ المِفتاحِ البَتَّة.
+        Assert.True(links.Count >= 5, $"أَداةٌ عَمياء: {links.Count} رابِطاً — والمَقيسُ 5 (StudioHome ‏2، والإدارَةُ 3).");
         Assert.True(outside.Count == 0, "رابِطٌ إلى الوَكيلِ خارِجَ المِفتاح: " + string.Join("، ", outside));
     }
 

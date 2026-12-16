@@ -1,0 +1,83 @@
+@inject Services.Incubator.StudioAgentSwitch AgentSwitch
+@inject L L
+
+@*
+    قِشرَةُ لَوحَةِ المَنصَّة — شَريطٌ جانِبِيٌّ واحِدٌ وشَريطٌ عُلوِيٌّ ومُحتَوى (‏2026-12-16).
+
+    **لِماذا وُلِدَت**: كانَت كُلُّ صَفحَةِ إدارَةٍ تَنسَخُ هَيكَلَها بِيَدِها، فَصارَ في اللَوحَةِ عائِلَتانِ لا تَلتَقيان
+    (‏`studio-root` و`acs-page acm-admin`) وثَلاثُ قَوائِمَ جانِبِيَّةٍ مُختَلِفَة: قائِمَةٌ تَعرِفُ العَدَّ ولا تَعرِفُ التَدقيق،
+    وأُخرى تَعرِفُ العَيِّناتِ ولا تَعرِفُ العَدّ، وصَفَحاتٌ بِلا قائِمَةٍ أَصلاً — فَالمُشرِفُ يَصِلُ إلى نِصفِ شاشاتِه
+    بِكِتابَةِ عُنوانِها. **والقائِمَةُ هُنا واحِدَةٌ لِكُلِّ الصَفَحات**: ما يُضافُ إلَيها يُبلَغُ مِن كُلِّ مَكان.
+
+    **ولا حارِسَ فيها ولا قِراءَة**: الصَفحَةُ تَبقى هِيَ الَّتي تَلُفُّ نَفسَها بِـ`<RequirePlatformAdmin>` وتَسأَلُ
+    بَوّابَتَها قَبلَ أَن تَقرَأ — القِشرَةُ رَسمٌ لا صَلاحِيَّة. و`Active` مِفتاحُ المَدخَلِ المُضاء.
+*@
+
+<div class="studio-root">
+    <div class="studio-shell">
+        <aside class="studio-sidebar">
+            <div class="studio-sidebar-brand">
+                <img src="_content/ACommerce.Templates.Customer.Marketplace/brand/wasayel-lockup-white.svg"
+                     alt="@L["shell.seo.site_name"]" height="30" />
+                <span style="font-size:13px;opacity:.65;font-weight:600;">@L.Markup("admin.nav.console")</span>
+            </div>
+            <nav class="studio-nav">
+                <a class="studio-nav-item @(Active == "stores" ? "active" : "")" href="/admin">
+                    <AcIcon Name="building" Size="18" /> @L.Markup("admin.nav.tenants")
+                </a>
+                <a class="studio-nav-item @(Active == "incubator" ? "active" : "")" href="/admin/incubator">
+                    <AcIcon Name="plus" Size="18" /> @L.Markup("admin.nav.incubator")
+                </a>
+
+                <div class="studio-nav-section">@L.Markup("admin.nav.section_usage")</div>
+                <a class="studio-nav-item @(Active == "meter" ? "active" : "")" href="/admin/meter">
+                    <AcIcon Name="bar-chart" Size="18" /> @L.Markup("admin.nav.meter")
+                </a>
+                <a class="studio-nav-item @(Active == "pricing" ? "active" : "")" href="/admin/pricing">
+                    <AcIcon Name="percent" Size="18" /> @L.Markup("admin.nav.pricing")
+                </a>
+                <a class="studio-nav-item @(Active == "transfer" ? "active" : "")" href="/admin/transfer">
+                    <AcIcon Name="credit-card" Size="18" /> @L.Markup("admin.nav.transfer")
+                </a>
+
+                <div class="studio-nav-section">@L.Markup("admin.nav.section_trust")</div>
+                <a class="studio-nav-item @(Active == "monitor" ? "active" : "")" href="/admin/monitor">
+                    <AcIcon Name="grid" Size="18" /> @L.Markup("admin.nav.monitor")
+                </a>
+                <a class="studio-nav-item @(Active == "audit" ? "active" : "")" href="/admin/audit">
+                    <AcIcon Name="list" Size="18" /> @L.Markup("admin.nav.audit")
+                </a>
+                <a class="studio-nav-item @(Active == "fixtures" ? "active" : "")" href="/admin/fixtures">
+                    <AcIcon Name="check-circle" Size="18" /> @L.Markup("admin.nav.fixtures")
+                </a>
+                @* ‏(‏2026-11-07، W13-1·٦ — ADR-049 §٦) رابِطُ الوَكيلِ لا يُرسَمُ والمِفتاحُ مُطفَأ (القاعِدَة ١٢). *@
+                @if (AgentSwitch.Enabled)
+                {
+                    <a class="studio-nav-item @(Active == "agent" ? "active" : "")" href="/admin/agent">
+                        <AcIcon Name="message" Size="18" /> @L.Markup("admin.nav.agent")
+                    </a>
+                }
+            </nav>
+            <div class="studio-sidebar-footer">
+                <a href="/studio" class="studio-nav-item">← @L.Markup("admin.nav.my_board")</a>
+            </div>
+        </aside>
+
+        <div class="studio-main">
+            <header class="studio-topbar">
+                <h2 class="studio-topbar-title">@Title</h2>
+                @TopBarActions
+            </header>
+            <div class="studio-content">
+                @ChildContent
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public string Title { get; set; } = "";
+    [Parameter] public string Active { get; set; } = "";
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public RenderFragment? TopBarActions { get; set; }
+}

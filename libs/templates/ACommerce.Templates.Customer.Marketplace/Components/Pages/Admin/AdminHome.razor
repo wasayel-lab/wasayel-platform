@@ -11,7 +11,7 @@
 *@
 
 <RequirePlatformAdmin>
-<div class="acs-page acm-admin">
+<AdminShell Title="@L["admin.nav.console"]" Active="stores">
     @* ═══ حُقولُ الكِيانِ لَم تُملَأ — الوَثائِقُ غَيرُ جاهِزَةٍ لِلتَقديم ═══
 
        **ولِماذا هُنا لا في وَجهِ الزائِر**: النائِبُ غَيرُ المَملوءِ
@@ -177,7 +177,6 @@
             }
         </div>
     }
-</div>
 
     @* monitoring CTA لِمُشرِف المَنصَّة *@
     <div style="margin-top:18px;">
@@ -186,6 +185,7 @@
         <a class="ac-btn ac-btn-ghost" href="/admin/meter"><AcIcon Name="list" Size="16" /> @L.Markup("admin.home.meter_cta")</a>
         <a class="ac-btn ac-btn-ghost" href="/admin/pricing">@L.Markup("admin.usage_pricing.title")</a>
     </div>
+</AdminShell>
 </RequirePlatformAdmin>
 
 @code {
