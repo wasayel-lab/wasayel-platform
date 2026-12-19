@@ -10,8 +10,8 @@ namespace ACommerce.Platform.Tests;
 // ─── بُرهانٌ حَيٌّ: رَفضُ `create_tenant` عِندَ حَدِّ المَتاجِرِ بايتاً بايتاً — مِن المُنَفِّذِ الحَقيقيّ عَلى Postgres ──────────
 //
 // **ما يُثبِتُه**: نَصُّ الرَفضِ الَّذي يَبلُغُ المُستَخدِمَ (`AgentToolExecutor.ExecuteAsync` ← `CreateTenantAsync` ← `CheckBuildAsync`)
-// يُساوي `AgentStoreLimitRefusalTests.ExpectedFor` بايتاً — قَبلَ تَرحيلِه إلى `ar.json` وبَعدَه، بِلا تَعديلِ حَرفٍ في هذا المِلَفّ
-// (القاعِدَة ٣). ولا مُستَأجِرَ يُكتَب: مُستَخدِمُ استوديو عَشوائيٌّ يَخُصُّ هذا التَشغيلَ عِندَ حَدِّه، ويُحذَفُ بَعدَه.
+// يُساوي `ExpectedLiveFor` بايتاً — نَصُّ الحَدِّ مِن `ar.json` ثُمَّ جُملَةُ التَواصُلِ الحَيَّة حينَ يكونُ `support@wasayel.com` مَملوءاً.
+// ولا مُستَأجِرَ يُكتَب: مُستَخدِمُ استوديو عَشوائيٌّ يَخُصُّ هذا التَشغيلَ عِندَ حَدِّه، ويُحذَفُ بَعدَه.
 //
 // يَتَخَطّى نَفسَه ما لَم تُضبَط WASAYEL_LIVE_PROOF=1 وConnectionStrings__Postgres — عَقدُ إخوَتِه حَرفاً، وفي مَجموعَتِهِم التَسلسُلِيَّة.
 
@@ -58,7 +58,7 @@ public class LiveAgentStoreLimitRefusalProofTests(ITestOutputHelper output)
             output.WriteLine($"[create_tenant] ok={ok} limit={limits.StoresMax} bytes={Encoding.UTF8.GetByteCount(message)} :: {message}");
 
             Assert.False(ok);
-            Assert.Equal(Encoding.UTF8.GetBytes(AgentStoreLimitRefusalTests.ExpectedFor(limits.StoresMax, limits.StoresMax)),
+            Assert.Equal(Encoding.UTF8.GetBytes(AgentStoreLimitRefusalTests.ExpectedLiveFor(limits.StoresMax, limits.StoresMax)),
                          Encoding.UTF8.GetBytes(message));
 
             await using var q = store.QuerySession();

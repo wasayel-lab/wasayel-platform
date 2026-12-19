@@ -77,11 +77,12 @@ public class LiveStoreQuotaRaceProofTests(ITestOutputHelper output)
             var exec = new AgentToolExecutor(host.Store, new TenantRoleService(host.Store));
             var answers = await Task.WhenAll(slugs.Select(slug => exec.ExecuteAsync("create_tenant", AgentPayload(slug, "دَفعَة"), a.User.Id)));
             var (counter, owned) = (await StoresBuiltAsync(host, a), await OwnedStoresAsync(host, a));
+            var expected = AgentStoreLimitRefusalTests.ExpectedLiveFor(Cap, Cap);
             output.WriteLine($"[live] السَقف {Cap} · العَدّادُ قَبلُ {Cap - 1} · {Burst} مَعاً ⇒ نَجَحَ {answers.Count(r => r.Item1)} · نَصُّ الحَدّ "
-                           + $"{answers.Count(r => r == (false, AgentStoreLimitRefusalTests.ExpectedFor(Cap, Cap)))} · غَيرُهُما {answers.Count(r => !r.Item1 && r.Item2 != AgentStoreLimitRefusalTests.ExpectedFor(Cap, Cap))}"
+                           + $"{answers.Count(r => r == (false, expected))} · غَيرُهُما {answers.Count(r => !r.Item1 && r.Item2 != expected)}"
                            + $" · العَدّاد {counter} · المَتاجِر {owned}");
             Assert.Equal(1, answers.Count(r => r.Item1));
-            Assert.Equal(Burst - 1, answers.Count(r => r == (false, AgentStoreLimitRefusalTests.ExpectedFor(Cap, Cap))));
+            Assert.Equal(Burst - 1, answers.Count(r => r == (false, expected)));
             Assert.Equal((Cap, 1), (counter, owned));
         }
         finally { await CleanAsync(host, [a], slugs); }

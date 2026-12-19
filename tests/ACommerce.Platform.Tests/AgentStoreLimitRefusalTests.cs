@@ -17,7 +17,7 @@ namespace ACommerce.Platform.Tests;
 //
 // **ثَلاثَةُ صُفوف**: (١) النَصُّ المُنتَجُ بِحَرفِه لِوَسيطَينِ (3، 3) مَقروءاً مِن الكودِ اليَوم — يَنقَلِبُ بِاسمِه في كوميتِ التَرحيل؛
 // (٢) الرَفضُ يَتبَعُ بَوّابَةَ `CheckBuildAsync` في جِسمِ `CreateTenantAsync` — يَبقى بِلا تَعديل؛ و(٣) البُرهانُ الحَيُّ
-// `LiveAgentStoreLimitRefusalProofTests` يُنادي المُنَفِّذَ الحَقيقيَّ عَلى Postgres ويُقارِنُ البايتات — يَبقى بِلا تَعديل.
+// `LiveAgentStoreLimitRefusalProofTests` يُنادي المُنَفِّذَ الحَقيقيَّ عَلى Postgres ويُقارِنُ البايتات مع جُملَةِ التَواصُلِ الحَيَّة.
 
 public class AgentStoreLimitRefusalTests(ITestOutputHelper output)
 {
@@ -28,6 +28,14 @@ public class AgentStoreLimitRefusalTests(ITestOutputHelper output)
     /// <see cref="The_store_limit_refusal_states_the_limit_and_sends_to_no_door_that_does_not_open"/>) — ولَم يُكتَب حَرفٌ جَديد.</para></summary>
     internal static string ExpectedFor(int used, int limit) =>
         $"بَلَغتَ حَدَّ التَطبيقاتِ في باقَتِك ({used} مِن {limit}).";
+
+    /// <summary>ما يَبلُغُ المُستَخدِمَ في البُرهانِ الحَيّ: نَصُّ الحَدِّ ثُمَّ جُملَةُ التَواصُلِ حينَ يَكونُ بَريدُ التَواصُلِ مَملوءاً.</summary>
+    internal static string ExpectedLiveFor(int used, int limit) =>
+        string.Join(" ", new[]
+        {
+            ExpectedFor(used, limit),
+            StudioLimitNextStep.Contact(k => LocaleCatalog.Text(LocaleCatalog.Arabic, k)),
+        }.Where(x => !string.IsNullOrEmpty(x)));
 
     /// <summary>الجُملَةُ الَّتي سَقَطَت بِحَرفِها (‏<c>f555fdf</c> وما قَبلَه) — بِمَسافَتِها الأولى؛ مِن «أ» S14·٤: «لا تُكتَبُ دَعوَةٌ لا تَكتَمِل».</summary>
     internal const string DeadDoorSentence = " اِحذِف تَطبيقاً أَو اِرفَع باقَتَك مِن /studio/billing.";

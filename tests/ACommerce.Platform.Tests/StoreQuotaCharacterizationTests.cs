@@ -104,7 +104,7 @@ public class LiveStoreQuotaCharacterizationTests(ITestOutputHelper output)
             var counter = await StoresBuiltAsync(host, a);
             output.WriteLine($"[live] السَقف {Cap} · الأُولى ⇒ {built} · الثانِيَة ⇒ {refused} · العَدّاد {counter}");
             Assert.Equal((true, AgentCreated(first)), built);
-            Assert.Equal((false, AgentStoreLimitRefusalTests.ExpectedFor(Cap, Cap)), refused);
+            Assert.Equal((false, AgentStoreLimitRefusalTests.ExpectedLiveFor(Cap, Cap)), refused);
             Assert.Equal(Cap, counter);
             Assert.Null(await TenantAsync(host, second));
         }
