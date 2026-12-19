@@ -48,8 +48,8 @@ public class UpgradePromptLiveReasonsCharacterizationTests(ITestOutputHelper out
     internal static string Fingerprint(IEnumerable<(string Tier, string Html)> banners)
         => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join("\n§\n", banners.Select(b => $"{b.Tier}\n{b.Html}")))))[..16].ToLowerInvariant();
 
-    /// <summary>لافِتاتُ حَدِّ المَتاجِرِ لِكُلِّ دَرَجَة — مَقيسَةٌ عِندَ `71ca286`.</summary>
-    internal const string StoresBannersFingerprint = "2e76bd8db83ab328";
+    /// <summary>لافِتاتُ حَدِّ المَتاجِرِ لِكُلِّ دَرَجَة — مَقيسَةٌ عِندَ `71ca286`، ومُحَدَّثَةٌ بَعدَ إشعارِ بَريدِ التَواصُلِ الحَيّ.</summary>
+    internal const string StoresBannersFingerprint = "628a9c46a406bc1d";
 
     /// <summary>لافِتاتُ السَبَبِ المَجهولِ لِكُلِّ دَرَجَة — مَقيسَةٌ عِندَ `71ca286`.</summary>
     internal const string UnknownReasonBannersFingerprint = "4df4db1d3df9b9b3";
