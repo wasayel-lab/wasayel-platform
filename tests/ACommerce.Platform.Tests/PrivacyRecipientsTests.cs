@@ -272,6 +272,7 @@ public class PrivacyRecipientsTests(ITestOutputHelper output)
     internal static readonly (string Date, string Fingerprint)[] PrivacyEditions =
     [
         ("2026-11-07", "117dbdc0be1c4494"),
+        ("2026-12-19", "d0eded7eab5e1938"),
     ];
 
     internal static string PrivacyFingerprint()

@@ -1,4 +1,5 @@
 @page "/contact"
+@using ACommerce.Templates.Customer.Marketplace.Services
 @inject L L
 
 @*
@@ -14,7 +15,10 @@
     <h1 class="wsl-doc-title">@L.Markup("platform.contact.title")</h1>
     <p class="wsl-doc-lead">@L.Markup("platform.contact.intro")</p>
 
-    <p class="wsl-placeholder wsl-doc-note">@L.Markup("platform.doc.placeholder_note")</p>
+    @if (PlatformDocFields.UnfilledCount(L.Lang) > 0)
+    {
+        <p class="wsl-placeholder wsl-doc-note">@L.Markup("platform.doc.placeholder_note")</p>
+    }
 
     @* قِسمُ البَريدِ حينَ يُملَأُ البَريدُ لا قَبلَه (‏2026-10-25، تَدقيقُ الإطلاق lens-dead-doors-4): نائِبٌ `[[ … ]]` بِلا `mailto` لَيسَ
        طَريقَ تَواصُل. والكِيانُ النِظاميُّ أَدناه يَبقى بِنائِبِه — وَثيقَةٌ تُقَدَّمُ لِلمُراجَعَةِ ومَعَها `placeholder_note`. و`@((MarkupString)…)`
@@ -32,9 +36,9 @@
     @((MarkupString)"\n\n    ")<section class="wsl-doc-section">
         <h2>@L.Markup("platform.contact.entity_label")</h2>
         <ul class="wsl-doc-facts">
-            <li><span class="wsl-placeholder">@L.Markup("platform.doc.entity_name")</span></li>
-            <li>@L.Markup("platform.contact.registration_label"): <span class="wsl-placeholder">@L.Markup("platform.doc.entity_registration")</span></li>
-            <li>@L.Markup("platform.contact.address_label"): <span class="wsl-placeholder">@L.Markup("platform.doc.entity_address")</span></li>
+            <li><span class="@(L.IsPlaceholder("platform.doc.entity_name") ? "wsl-placeholder" : null)">@L.Markup("platform.doc.entity_name")</span></li>
+            <li><span class="@(L.IsPlaceholder("platform.doc.entity_registration") ? "wsl-placeholder" : null)">@L.Markup("platform.doc.entity_registration")</span></li>
+            <li><span class="@(L.IsPlaceholder("platform.doc.entity_address") ? "wsl-placeholder" : null)">@L.Markup("platform.doc.entity_address")</span></li>
         </ul>
     </section>
 

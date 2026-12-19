@@ -56,7 +56,9 @@ public class UpgradePromptRetiredReasonsTests(ITestOutputHelper output)
         {
             var html = await UpgradePromptNextStepTests.Render(StudioUpgradeReason.Stores, tier, "2026-11-18");
             Assert.Equal(LocaleCatalog.Find(LocaleCatalog.Arabic, "upgrade.title.build"), UpgradePromptTextsCharacterizationTests.TitleOf(html));
-            Assert.Equal("عَدَدُ التَطبيقاتِ في باقَتِكَ مَحدود.", UpgradePromptTextsCharacterizationTests.MessageOf(html));
+            var contact = StudioLimitNextStep.Contact(k => LocaleCatalog.Text(LocaleCatalog.Arabic, k));
+            Assert.NotNull(contact);
+            Assert.Equal("عَدَدُ التَطبيقاتِ في باقَتِكَ مَحدود. " + contact, UpgradePromptTextsCharacterizationTests.MessageOf(html));
         }
     }
 

@@ -37,7 +37,10 @@ else
             }
         </nav>
 
-        <p class="wsl-placeholder wsl-doc-note">@doc.Markup("platform.doc.placeholder_note")</p>
+        @if (PlatformDocFields.UnfilledCount(doc.Lang) > 0)
+        {
+            <p class="wsl-placeholder wsl-doc-note">@doc.Markup("platform.doc.placeholder_note")</p>
+        }
 
         <p class="wsl-doc-lead">@doc.Markup("platform.refunds.intro")</p>
 
@@ -49,7 +52,7 @@ else
         <section class="wsl-doc-section">
             <h2>@doc.Markup("platform.refunds.s1_title")</h2>
             <p>@doc.Markup("platform.refunds.s1_body")</p>
-            <p><span class="wsl-placeholder">@doc.Markup("platform.doc.contact_email")</span></p>
+            <p><span class="@(doc.IsPlaceholder("platform.doc.contact_email") ? "wsl-placeholder" : null)">@doc.Markup("platform.doc.contact_email")</span></p>
         </section>
 
         <section class="wsl-doc-section">
@@ -80,7 +83,7 @@ else
         <section class="wsl-doc-section">
             <h2>@doc.Markup("platform.refunds.s7_title")</h2>
             <p>@doc.Markup("platform.refunds.s7_body")</p>
-            <p><span class="wsl-placeholder">@doc.Markup("platform.doc.contact_email")</span></p>
+            <p><span class="@(doc.IsPlaceholder("platform.doc.contact_email") ? "wsl-placeholder" : null)">@doc.Markup("platform.doc.contact_email")</span></p>
         </section>
     </article>
 }

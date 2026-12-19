@@ -81,10 +81,9 @@ public class PlatformDocFieldsTests
         Assert.Empty(stray);
     }
 
-    /// <summary><b>واليَومَ الخَمسَةُ كُلُّها نائِبَة</b> — فَتَحذيرُ
-    /// <c>/admin</c> ظاهِرٌ، والوَثائِقُ غَيرُ جاهِزَةٍ لِلتَقديم.
-    /// وحينَ يَملَؤُها المالِكُ يَنزِلُ العَدَدُ ويَختَفي
-    /// التَحذيرُ بِلا لَمسِ سَطرِ كود.</summary>
+    /// <summary><b>والخَمسَةُ مَملوءَةٌ اليَوم</b> — فَتَحذيرُ <c>/admin</c>
+    /// غَيرُ ظاهِرٍ، والوَثائِقُ جاهِزَةٌ لِلتَقديم. ولَو نائِبٌ واحِدٌ
+    /// عادَ ارتَفَعَ العَدَّادُ وَظهرَ التَحذيرُ بِلا لَمسِ سَطرِ كود.</summary>
     [Theory]
     [InlineData("ar")]
     [InlineData("en")]
@@ -94,28 +93,31 @@ public class PlatformDocFieldsTests
             .Count(k => LocaleCatalog.IsPlaceholder(LocaleCatalog.Text(lang, k)));
 
         Assert.Equal(counted, PlatformDocFields.UnfilledCount(lang));
-        Assert.Equal(PlatformDocFields.EntityKeys.Count, PlatformDocFields.UnfilledCount(lang));
+        Assert.Equal(0, counted);
     }
 
     // ─── النائِبُ الإنجليزيُّ يُقرَأُ مِن en.json ─────────────────────
 
     /// <summary>
-    /// <para><b>والصَفحَةُ الإنجليزِيَّةُ تُقَرِّرُ
-    /// بِـ<c>en.json</c> لا بِـ<c>ar.json</c>.</b> فَنَصُّ النائِبِ
-    /// الَّذي تَراهُ عَينُ مُراجِعِ بَوّابَةِ الدَفعِ إنجليزيّ،
-    /// و<c>PlatformDocLanguage</c> هي مَن يَقرَؤُه — لا
-    /// <c>L</c> المَربوطَةُ بِالكوكي.</para>
+    /// <para><b>والصَفحَةُ الإنجليزِيَّةُ تُقَرِّرُ بِـ<c>en.json</c> لا
+    /// بِـ<c>ar.json</c>.</b> فَنَصُّ بَياناتِ الكِيانِ الَّذي تَراهُ عَينُ
+    /// مُراجِعِ بَوّابَةِ الدَفعِ إنجليزيّ، و<c>PlatformDocLanguage</c> هي
+    /// مَن يَقرَؤُه — لا <c>L</c> المَربوطَةُ بِالكوكي.</para>
     /// </summary>
     [Fact]
-    public void TheEnglishDocument_ReadsTheEnglishPlaceholder()
+    public void TheEnglishDocument_ReadsTheEnglishEntityValues()
     {
         var en = PlatformDocLanguage.FromRoute("en");
         var ar = PlatformDocLanguage.FromRoute(null);
 
         foreach (var key in PlatformDocFields.EntityKeys)
         {
-            Assert.True(LocaleCatalog.IsPlaceholder(en[key]));
-            Assert.NotEqual(ar[key], en[key]);
+            Assert.False(LocaleCatalog.IsPlaceholder(en[key]));
+            // البريد واحد في اللغتين بطبيعته؛ وما عداه نصٌّ مترجم يختلف بين العربية والإنجليزية.
+            if (key != "platform.doc.contact_email")
+                Assert.NotEqual(ar[key], en[key]);
+            else
+                Assert.Equal(ar[key], en[key]);
         }
     }
 

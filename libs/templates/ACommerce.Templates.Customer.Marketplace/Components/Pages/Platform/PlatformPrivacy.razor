@@ -63,7 +63,10 @@ else
             }
         </nav>
 
-        <p class="wsl-placeholder wsl-doc-note">@doc.Markup("platform.doc.placeholder_note")</p>
+        @if (PlatformDocFields.UnfilledCount(doc.Lang) > 0)
+        {
+            <p class="wsl-placeholder wsl-doc-note">@doc.Markup("platform.doc.placeholder_note")</p>
+        }
 
         <p class="wsl-doc-lead">@doc.Markup("platform.privacy.intro")</p>
 
@@ -71,9 +74,9 @@ else
             <h2>@doc.Markup("platform.privacy.s1_title")</h2>
             <p>@doc.Markup("platform.privacy.s1_body")</p>
             <ul class="wsl-doc-facts">
-                <li><span class="wsl-placeholder">@doc.Markup("platform.doc.entity_name")</span></li>
-                <li><span class="wsl-placeholder">@doc.Markup("platform.doc.entity_address")</span></li>
-                <li><span class="wsl-placeholder">@doc.Markup("platform.doc.contact_email")</span></li>
+                <li><span class="@(doc.IsPlaceholder("platform.doc.entity_name") ? "wsl-placeholder" : null)">@doc.Markup("platform.doc.entity_name")</span></li>
+                <li><span class="@(doc.IsPlaceholder("platform.doc.entity_address") ? "wsl-placeholder" : null)">@doc.Markup("platform.doc.entity_address")</span></li>
+                <li><span class="@(doc.IsPlaceholder("platform.doc.contact_email") ? "wsl-placeholder" : null)">@doc.Markup("platform.doc.contact_email")</span></li>
             </ul>
         </section>
 
@@ -156,7 +159,7 @@ else
         <section class="wsl-doc-section">
             <h2>@doc.Markup("platform.privacy.s10_title")</h2>
             <p>@doc.Markup("platform.privacy.s10_body")</p>
-            <p><span class="wsl-placeholder">@doc.Markup("platform.doc.contact_email")</span></p>
+            <p><span class="@(doc.IsPlaceholder("platform.doc.contact_email") ? "wsl-placeholder" : null)">@doc.Markup("platform.doc.contact_email")</span></p>
         </section>
     </article>
 }

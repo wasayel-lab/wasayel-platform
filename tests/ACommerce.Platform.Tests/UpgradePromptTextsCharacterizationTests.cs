@@ -127,7 +127,9 @@ public class UpgradePromptTextsCharacterizationTests(ITestOutputHelper output)
         Assert.False(StudioTierPurchase.SelfServiceCheckoutExists);
         var drawn = (await RenderAll()).Where(b => b.Reason == reason).ToList();
         Assert.True(drawn.Count >= 4, $"أَداةٌ عَمياء: {drawn.Count} لافِتَةً لِـ«{reason}».");
-        Assert.All(drawn, b => Assert.Equal(message, MessageOf(b.Html)));
+        var contact = StudioLimitNextStep.Contact(k => LocaleCatalog.Text(LocaleCatalog.Arabic, k));
+        Assert.NotNull(contact);
+        Assert.All(drawn, b => Assert.Equal(message + " " + contact, MessageOf(b.Html)));
         Assert.All(drawn, b => Assert.DoesNotContain("تَرقِيَة", MessageOf(b.Html).Replace("ترقِيَة", "تَرقِيَة"), StringComparison.Ordinal));
     }
 

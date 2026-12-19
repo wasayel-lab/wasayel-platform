@@ -53,9 +53,13 @@ public class UpgradePromptNextStepTests(ITestOutputHelper output)
             var m = UpgradePromptTextsCharacterizationTests.MessageOf(b.Html);
             return m.Contains("تَتَجَدَّدُ", StringComparison.Ordinal) || m.Contains("تَواصَل", StringComparison.Ordinal);
         });
-        output.WriteLine($"وَسائِطُ اللافِتَة: {string.Join(", ", parameters)} · لافِتاتٌ بِخُطوَةٍ تالِيَة بِلا مَوعِدٍ ولا بَريد: {withStep}/{all.Count}");
+        output.WriteLine($"وَسائِطُ اللافِتَة: {string.Join(", ", parameters)} · لافِتاتٌ بِخُطوَةٍ تالِيَة: {withStep}/{all.Count}");
         Assert.Equal(new[] { nameof(UpgradePrompt.CurrentTier), nameof(UpgradePrompt.Reason), nameof(UpgradePrompt.RenewsOn) }, parameters);
-        Assert.Equal(0, withStep);
+        // البريدُ الحقيقيُّ مملوءٌ الآن، فَجُملَةُ التَواصُلِ تَرِدُ في كُلِّ لافِتَةٍ مَرسومَة.
+        var contact = StudioLimitNextStep.Contact(k => LocaleCatalog.Text(LocaleCatalog.Arabic, k));
+        Assert.NotNull(contact);
+        Assert.Equal(all.Count, withStep);
+        Assert.All(all, b => Assert.Contains(contact, UpgradePromptTextsCharacterizationTests.MessageOf(b.Html), StringComparison.Ordinal));
         Assert.Equal("تَتَجَدَّدُ حِصَّتُكَ في {0}.", LocaleCatalog.Find(LocaleCatalog.Arabic, StudioLimitNextStep.RenewsOnKey));
         Assert.Equal("لِرَفعِ الحَدِّ تَواصَل مَعَنا عَلى {0}.", LocaleCatalog.Find(LocaleCatalog.Arabic, StudioLimitNextStep.ContactKey));
         foreach (var page in new[] { "StudioHome.razor", "StudioStudy.razor" })
@@ -98,8 +102,10 @@ public class UpgradePromptNextStepTests(ITestOutputHelper output)
     {
         string Filled(string k) => k == StudioLimitNextStep.ContactEmailKey ? "hello@example.com" : LocaleCatalog.Text(LocaleCatalog.Arabic, k);
         Assert.Equal("لِرَفعِ الحَدِّ تَواصَل مَعَنا عَلى hello@example.com.", StudioLimitNextStep.Contact(Filled));
-        Assert.True(LocaleCatalog.IsPlaceholder(LocaleCatalog.Text(LocaleCatalog.Arabic, StudioLimitNextStep.ContactEmailKey)), "بَريدُ التَواصُلِ مَملوءٌ — صَفُّ النائِبِ لا يَقيسُ شَيئاً.");
-        Assert.Null(StudioLimitNextStep.Contact(k => LocaleCatalog.Text(LocaleCatalog.Arabic, k)));
+        var live = LocaleCatalog.Text(LocaleCatalog.Arabic, StudioLimitNextStep.ContactEmailKey);
+        Assert.False(LocaleCatalog.IsPlaceholder(live));
+        Assert.Equal($"لِرَفعِ الحَدِّ تَواصَل مَعَنا عَلى {live}.", StudioLimitNextStep.Contact(k => LocaleCatalog.Text(LocaleCatalog.Arabic, k)));
+        Assert.Null(StudioLimitNextStep.Contact(k => k == StudioLimitNextStep.ContactEmailKey ? "[[ بَريدُ التَواصُل ]]" : LocaleCatalog.Text(LocaleCatalog.Arabic, k)));
     }
 
     /// <summary><b>قُلِبَ بِاسمِه (‏2026-11-07، مُراجَعَةُ C1 · W13-1·F1)</b> — كانَ <c>The_renewal_date_follows_the_monthly_quotas_only</c>: صَفّا analyze وrefine
@@ -118,7 +124,12 @@ public class UpgradePromptNextStepTests(ITestOutputHelper output)
         {
             var html = await Render(reason, tier, "2026-11-18");
             if (message.Length == 0) Assert.Equal("", html.Trim());
-            else Assert.Equal(message, UpgradePromptTextsCharacterizationTests.MessageOf(html));
+            else
+            {
+                var text = UpgradePromptTextsCharacterizationTests.MessageOf(html);
+                Assert.Equal(message + " " + StudioLimitNextStep.Contact(k => LocaleCatalog.Text(LocaleCatalog.Arabic, k)), text);
+                Assert.DoesNotContain("تَتَجَدَّدُ", text, StringComparison.Ordinal);
+            }
         }
     }
 

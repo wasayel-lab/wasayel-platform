@@ -75,6 +75,8 @@ public sealed class PlatformDocLanguage
     /// <summary>النَصُّ خاماً — لِلخَصائِصِ ولِلكود.</summary>
     public string this[string key] => LocaleCatalog.Text(Lang, key);
 
+    public bool IsPlaceholder(string key) => LocaleCatalog.IsPlaceholder(this[key]);
+
     /// <summary>النَصُّ كَعُقدَةِ مارك-أَب، كَما يَفعَلُ
     /// <see cref="L.Markup(string)"/> ولِنَفسِ السَبَبِ حَرفاً:
     /// القيمَةُ مَحروسَةٌ عِندَ البَوّابَةِ مِن
