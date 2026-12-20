@@ -4,6 +4,7 @@
 @inject ACommerce.Kit.Culture.ICultureContext Culture
 @inject ACommerce.Templates.Customer.Marketplace.Services.AgentService Agent
 @inject Services.Queries.TenantDirectory Tenants
+@inject ACommerce.Kit.Payments.Providers.PayPal.PayPalGateway PayPal
 @using ACommerce.Templates.Customer.Marketplace.Services.Incubator
 @inject L L
 @using ACommerce.Kit.Tenants
@@ -50,6 +51,13 @@
     </TopBarActions>
     <ChildContent>
         <UpgradePrompt Reason="@Upgrade" CurrentTier="@(currentTier ?? "spark")" RenewsOn="@renewsOn" />
+
+        @if (PayPalErrorText() is { } payPalError)
+        {
+            <div class="st-card" style="border:1px solid var(--st-danger);color:var(--st-danger-text);margin-bottom:18px;">
+                @payPalError
+            </div>
+        }
 
         <div class="studio-page-head">
             <h1>@Greeting</h1>
@@ -183,6 +191,9 @@
                             <p style="margin:6px 0 0;font-size:13px;color:var(--st-muted);">
                                 @order.Amount @order.Currency · @order.Days @L.Markup("studio.plan.order_days_unit")
                             </p>
+                            <p style="margin:6px 0 0;font-size:13px;color:var(--st-muted);">
+                                @L.Markup("studio.plan.paypal_card_hint")
+                            </p>
                         }
                         else if (PayPalUrl(t.Slug) is { } payUrl)
                         {
@@ -190,6 +201,21 @@
                                href="@payUrl" target="_blank" rel="noopener">
                                 @L.Markup("studio.plan.paypal_pay")
                             </a>
+                            <p style="margin:6px 0 0;font-size:13px;color:var(--st-muted);">
+                                @L.Markup("studio.plan.paypal_card_hint")
+                            </p>
+                        }
+                        else if (OwnerPayPalReady(t.Slug))
+                        {
+                            <form method="post" action="@($"/studio/apps/{t.Slug}/plan/paypal-link")" style="margin-top:10px;">
+                                <button type="submit" class="st-btn st-btn-primary">@L.Markup("studio.plan.paypal_request")</button>
+                            </form>
+                            <p style="margin:6px 0 0;font-size:13px;color:var(--st-muted);">
+                                @L.Markup("studio.plan.paypal_request_hint")
+                            </p>
+                            <p style="margin:6px 0 0;font-size:13px;color:var(--st-muted);">
+                                @L.Markup("studio.plan.paypal_card_hint")
+                            </p>
                         }
                     </div>
                 }
@@ -251,6 +277,7 @@
 
 @code {
     [SupplyParameterFromQuery] public string? Upgrade { get; set; }
+    [SupplyParameterFromQuery] public string? Err { get; set; }
     List<Tenant>? myApps;
     List<(string Slug, Services.Deals.Deal Deal)> recentDeals = new();
     string? currentTier;
@@ -263,6 +290,8 @@
     /// وبِلا وَثيقَةِ باقَةٍ لا يُصَيَّر شَيء — التَكافُؤُ الصِفريّ.</summary>
     IReadOnlyDictionary<string, ACommerce.Kit.Subscriptions.TenantPlan> myPlans =
         new Dictionary<string, ACommerce.Kit.Subscriptions.TenantPlan>();
+    IReadOnlyDictionary<string, ACommerce.Kit.Subscriptions.PlatformPlanPayPal> myPayPalPlans =
+        new Dictionary<string, ACommerce.Kit.Subscriptions.PlatformPlanPayPal>();
     string transferInstructions = "";
 
     /// <summary>الدَفعاتُ المُعَلَّقَةُ لِكُلّ مَتجَر — <b>استِعلامٌ
@@ -321,6 +350,39 @@
     {
         myPlans.TryGetValue(slug, out var p);
         return string.IsNullOrWhiteSpace(p?.PayPalApproveUrl) ? null : p!.PayPalApproveUrl;
+    }
+
+    string? PayPalPlanId(string slug)
+    {
+        if (!myPlans.TryGetValue(slug, out var p) || string.IsNullOrWhiteSpace(p.PlanId)) return null;
+        myPayPalPlans.TryGetValue(p.PlanId, out var bound);
+        return ACommerce.Kit.Subscriptions.PlatformPlanPayPalBinding.Resolve(
+            ACommerce.Kit.Subscriptions.PlatformPlanCatalog.Find(p.PlanId), bound);
+    }
+
+    bool OwnerPayPalReady(string slug)
+        => PendingPaddle(slug) is null
+           && PendingOrder(slug) is null
+           && PayPalUrl(slug) is null
+           && myPlans.TryGetValue(slug, out var plan)
+           && ACommerce.Templates.Customer.Marketplace.Billing.PayPalSurface.LinkRefusal(
+                  plan, PayPal.IsConfigured, PayPalPlanId(slug)) is null;
+
+    string? PayPalErrorText()
+    {
+        if (string.IsNullOrWhiteSpace(Err)) return null;
+        return Err switch
+        {
+            ACommerce.Templates.Customer.Marketplace.Billing.PayPalSurface.LinkUnavailable
+                => L["studio.plan.paypal_unavailable"],
+            ACommerce.Templates.Customer.Marketplace.Billing.PayPalSurface.LinkRefused
+                => L["studio.plan.paypal_link_failed"],
+            ACommerce.Kit.Subscriptions.TenantPlanPolicy.PayPalSubscriptionLive
+                => L["studio.plan.paypal_live"],
+            ACommerce.Kit.Payments.Providers.PayPal.PayPalFailure.ReferenceTransactionsDisabled
+                => L["studio.plan.paypal_reference_transactions"],
+            _ => L["studio.plan.paypal_link_failed"]
+        };
     }
 
     /// <summary>دَفعٌ مُعَلَّقٌ لِهذا المَتجَر — و<c>null</c> يَعني «لا
@@ -383,6 +445,11 @@
         isPlatformAdmin = Services.PlatformAdminGuard.Decide(u) == Services.PlatformAdminOutcome.Allowed;
 
         myPlans = await Billing.AllPlansAsync();
+        var payPalPlans = new Dictionary<string, ACommerce.Kit.Subscriptions.PlatformPlanPayPal>(StringComparer.Ordinal);
+        foreach (var planSlug in myPlans.Values.Select(p => p.PlanId)
+                     .Where(s => !string.IsNullOrWhiteSpace(s)).Distinct(StringComparer.Ordinal))
+            if (await Billing.PayPalPlanAsync(planSlug) is { } bound) payPalPlans[planSlug] = bound;
+        myPayPalPlans = payPalPlans;
         myOrders = await Billing.PendingOrdersAsync();
         myPaddle = await Billing.PendingPaddleAsync();
         transferInstructions = (await Billing.SettingsAsync()).TransferInstructions;

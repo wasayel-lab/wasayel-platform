@@ -338,6 +338,22 @@ public static class PayPalEndpoints
             return Results.Redirect($"/admin/tenants/{slug}/plan?saved=1");
         }).RequireFormBody().DisableAntiforgery();
 
+        // طَلَبُ صاحِبِ المَتجَر رابِطَ اشتِراكٍ خاصّاً بِمَتجَرِه — نَفسُ
+        // خُطَّةِ بابِ المُشرِفِ، بِحارِسِ المَتجَر. والجِسمُ في
+        // `PayPalOwnerLinkFlow` كَما في بابِ المُشرِف.
+        app.MapPost("/studio/apps/{slug}/plan/paypal-link", async (
+            string slug, HttpContext http, IDocumentSession session,
+            Services.Incubator.StudioAuth auth, PayPalGateway paypal,
+            Services.Audit.AuditWriter audit) =>
+        {
+            if (!await Services.TenantAdminGuard.CanAdministerAsync(
+                    session.DocumentStore, auth, http.Request, slug))
+                return Results.StatusCode(StatusCodes.Status403Forbidden);
+
+            return await PayPalOwnerLinkFlow.RequestAsync(
+                slug, session, auth, paypal, audit, http.RequestAborted);
+        }).DisableAntiforgery();
+
         return app;
     }
 }

@@ -64,11 +64,14 @@ namespace ACommerce.Platform.Tests;
 
 /// <summary><b>يُسَجِّلُ كُلَّ طَلَبٍ خارِج</b>، فَ«رُدَّت بِلا نِداءِ
 /// PayPal» تَصيرُ عَدَداً لا دَعوى.</summary>
+internal sealed record PayPalCall(string Method, string Path, string? RequestId, string Body);
+
 internal sealed class PayPalCalls : HttpMessageHandler
 {
     private readonly Queue<(HttpStatusCode Status, string Body)> _replies = new();
 
     public List<string> Paths { get; } = new();
+    public List<PayPalCall> Calls { get; } = new();
 
     public PayPalCalls Then(HttpStatusCode status, string body)
     {
@@ -84,12 +87,21 @@ internal sealed class PayPalCalls : HttpMessageHandler
         => Then(HttpStatusCode.OK,
             $"{{\"verification_status\":\"{(ok ? "SUCCESS" : "FAILURE")}\"}}");
 
-    protected override Task<HttpResponseMessage> SendAsync(
+    protected override async Task<HttpResponseMessage> SendAsync(
         HttpRequestMessage request, CancellationToken cancellationToken)
     {
-        Paths.Add(request.RequestUri!.AbsolutePath);
-        var (status, body) = _replies.Count > 0 ? _replies.Dequeue() : (HttpStatusCode.OK, "{}");
-        return Task.FromResult(new HttpResponseMessage(status) { Content = new StringContent(body) });
+        var path = request.RequestUri!.AbsolutePath;
+        Paths.Add(path);
+        var requestId = request.Headers.TryGetValues("PayPal-Request-Id", out var ids)
+            ? ids.FirstOrDefault()
+            : null;
+        var body = request.Content is null
+            ? ""
+            : await request.Content.ReadAsStringAsync(cancellationToken);
+        Calls.Add(new PayPalCall(request.Method.Method, path, requestId, body));
+
+        var (status, reply) = _replies.Count > 0 ? _replies.Dequeue() : (HttpStatusCode.OK, "{}");
+        return new HttpResponseMessage(status) { Content = new StringContent(reply) };
     }
 }
 
@@ -123,13 +135,15 @@ internal sealed class PayPalHost : IAsyncDisposable
         return port;
     }
 
-    public static async Task<PayPalHost> StartAsync(DocWorld world, PayPalCalls paypal)
+    public static async Task<PayPalHost> StartAsync(DocWorld world, PayPalCalls paypal, bool configured = true)
     {
         var gateway = new PayPalGateway(
-            Opts(),
-            new PayPalPaymentProvider(
-                Options.Create(Opts()), new HttpClient(paypal),
-                new PayPalTokenCache(), NullLogger<PayPalPaymentProvider>.Instance));
+            configured ? Opts() : new PayPalOptions(),
+            configured
+                ? new PayPalPaymentProvider(
+                    Options.Create(Opts()), new HttpClient(paypal),
+                    new PayPalTokenCache(), NullLogger<PayPalPaymentProvider>.Instance)
+                : null);
 
         var builder = WebApplication.CreateSlimBuilder();
         builder.Logging.ClearProviders();

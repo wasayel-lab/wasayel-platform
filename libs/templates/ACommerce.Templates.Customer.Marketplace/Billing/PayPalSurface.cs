@@ -185,4 +185,9 @@ public static class PayPalSurface
     /// سُلوكُ ما كانَ.</para>
     public static IResult LinkFailed(string slug, string code)
         => Results.Redirect($"/admin/tenants/{slug}/plan?err={Uri.EscapeDataString(code)}");
+
+    /// <summary>فَشَلُ طَلَبِ الرابِطِ مِن صاحِبِ المَتجَر — عَودَةٌ إلى
+    /// الاستوديو بِرَمزٍ مُهَرَّبٍ يَقرَؤُه <c>StudioHome</c>.</summary>
+    public static IResult OwnerLinkFailed(string code)
+        => Results.Redirect($"/studio?err={Uri.EscapeDataString(code)}");
 }
