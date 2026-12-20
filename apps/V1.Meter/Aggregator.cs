@@ -115,6 +115,7 @@ public sealed class Aggregator
     private static readonly TimeSpan IntervalLockPoll = TimeSpan.FromSeconds(5);
 
     private readonly string _connectionString;
+    private readonly string _lockConnectionString;
     private readonly string _target;
     private readonly AggregatorOptions _options;
     private readonly TextWriter _out;
@@ -127,6 +128,13 @@ public sealed class Aggregator
         // ‏بِلا تَجميعِ اتِّصالات: إغلاقُ اتِّصالِ القُفلِ يُنهي جَلسَتَه فَيَسقُطُ القُفل، واتِّصالانِ طَويلانِ لا يَربَحانِ مِن التَجميع.
         var b = new NpgsqlConnectionStringBuilder(connectionString) { ApplicationName = MeterSql.AggregatorApplicationName, Pooling = false };
         _connectionString = b.ConnectionString;
+        // قفل الجلسة لا ينجو من PgBouncer بوضع المعاملات (مُوجِّه Neon -pooler يبدّل الاتصال الخلفي بين استعلامين).
+        var lockBuilder = new NpgsqlConnectionStringBuilder(_connectionString);
+        if (lockBuilder.Host is { } host
+            && host.EndsWith(".neon.tech", StringComparison.OrdinalIgnoreCase)
+            && host.Contains("-pooler.", StringComparison.OrdinalIgnoreCase))
+            lockBuilder.Host = host.Replace("-pooler.", ".", StringComparison.OrdinalIgnoreCase);
+        _lockConnectionString = lockBuilder.ConnectionString;
         _target = $"{b.Host}/{b.Database}";
         _options = options;
         _out = output;
@@ -146,7 +154,7 @@ public sealed class Aggregator
         }
 
         // ‏اتِّصالُ القُفلِ يَبقى مَفتوحاً إلى آخِرِ التَشغيل — جَلسَتُه هِيَ القُفل.
-        await using var lockConnection = await OpenAsync(ct);
+        await using var lockConnection = await OpenLockAsync(ct);
         if (!await LockAsync(lockConnection, ct)) return ExitCodes.LockHeld;
         (_lock, _lockPid) = (lockConnection, lockConnection.ProcessID);
 
@@ -452,6 +460,13 @@ public sealed class Aggregator
     private async Task<NpgsqlConnection> OpenAsync(CancellationToken ct)
     {
         var conn = new NpgsqlConnection(_connectionString);
+        await conn.OpenAsync(ct);
+        return conn;
+    }
+
+    private async Task<NpgsqlConnection> OpenLockAsync(CancellationToken ct)
+    {
+        var conn = new NpgsqlConnection(_lockConnectionString);
         await conn.OpenAsync(ct);
         return conn;
     }
