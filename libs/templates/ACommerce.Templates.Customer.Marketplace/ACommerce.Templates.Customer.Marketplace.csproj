@@ -83,6 +83,7 @@
          حُجَّةِ جارَتِه أَعلاهُ حَرفاً: أَنواعٌ ودَوالُّ نَقِيَّةٌ لا
          SDK، وصِفرُ حُزمَةٍ خارِجِيَّةٍ تُضاف. -->
     <ProjectReference Include="..\..\kits\Payments\ACommerce.Kit.Payments.Providers.Paddle\ACommerce.Kit.Payments.Providers.Paddle.csproj" />
+    <ProjectReference Include="..\..\kits\Domains\ACommerce.Kit.Domains.Cloudflare\ACommerce.Kit.Domains.Cloudflare.csproj" />
     <ProjectReference Include="..\..\kits\Theme\ACommerce.Kit.Theme.Core\ACommerce.Kit.Theme.Core.csproj" />
     <!-- المال يُنَسَّق مِن مَوضِع واحِد (‏`ACommerce.Kit.Culture.Money`)
          بَدَل رَمز عُملَة مَحبوس في قيَم القامُوس. والعُدَّة قائِمَة

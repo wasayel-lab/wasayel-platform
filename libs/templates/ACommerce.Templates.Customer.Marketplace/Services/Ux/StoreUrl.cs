@@ -191,6 +191,21 @@ public static class StoreUrl
     /// <summary><see cref="App(HostView, string, string, string)"/> بِالطَلَبِ الحالِيِّ (<c>AuthSession.HttpAccessor</c>) — لِصَفَحاتِ Razor (بِطاقاتُ الأَدوار).</summary>
     public static string App(string slug, string? role, string path = "") => App(ViewOf(AuthSession.HttpAccessor?.HttpContext), slug, role, path);
 
+    /// <summary>عُنوانُ مُضيفِ دَورٍ مُطلَق (<c>{scheme}://{slug}-{rolehost}.{apex}/…</c>) — فارِغٌ بِلا نِطاقٍ أَو لِدَورٍ بِلا مُضيف.</summary>
+    public static string RoleHostUrl(HostView view, string slug, string? role, string path = "")
+    {
+        if (string.IsNullOrEmpty(view.Apex) || !StoreHostName.IsValid(slug)) return "";
+        role = string.IsNullOrEmpty(role) ? null : role;
+        if (role is null || !ACommerce.Kit.Roles.RoleHostNames.ByCatalogSlug.TryGetValue(role, out var label)) return "";
+        var scheme = string.IsNullOrEmpty(view.Scheme) ? "https" : view.Scheme;
+        var tail = HostTail(slug, role, bare: true, path.TrimStart('/'));
+        if (!tail.StartsWith('/')) return "";
+        return $"{scheme}://{slug}-{label}.{view.Apex}{view.Port}{tail}";
+    }
+
+    public static string RoleHostUrl(string slug, string? role, string path = "")
+        => RoleHostUrl(ViewOf(AuthSession.HttpAccessor?.HttpContext), slug, role, path);
+
     /// <summary>
     /// <para><b>أَصلُ المَنَصَّةِ القانونِيُّ لِلعَناوينِ المُستَديمَة</b> (‏2026-11-07، ADR-050 §٩ المَرحَلَةُ الثانِيَة · W13-4·C2b·3 — G14): ما يُسَجَّلُ عِندَ
     /// مُزَوِّدٍ ويَبقى هُناك (إشعارُ Moyasar، ووارِدُ OTO) يُبنى مِن <c>{scheme}://R{port}</c> مَتى هُيِّئَ النِطاق — لا مِن مُضيفِ الطَلَب. كانَ

@@ -9,6 +9,7 @@ using ACommerce.Kit.Auth.Providers.Twilio;
 using ACommerce.Kit.Auth.Server;
 using ACommerce.Kit.Culture;
 using ACommerce.Kit.Delivery;
+using ACommerce.Kit.Domains.Cloudflare;
 using ACommerce.Kit.Files;
 using ACommerce.Kit.Files.Providers.S3;
 using ACommerce.Kit.Payments;
@@ -182,6 +183,7 @@ builder.Services.AddPayPalSubscriptions(builder.Configuration);
 // تُفشِلُ الإقلاعَ هُنا** ولا تُتَجاهَل: خَطَأُ إملاءٍ في مُتَغَيِّرٍ
 // يُخفي البِطاقَةَ صامِتاً، فَيَبحَثُ المالِكُ عَن زِرٍّ لا يَظهَر.
 builder.Services.AddPaddleBilling(builder.Configuration);
+builder.Services.AddCloudflareDomains(builder.Configuration);
 
 // ─── تَخزينُ المِلَفّات — بِالتَهيئَة، وفَشَلٌ مُغلَقٌ في الإنتاج ────
 // كانَ `AddLocalFileStorage(…)` سَطراً عارِياً هُنا، يَكتُب في

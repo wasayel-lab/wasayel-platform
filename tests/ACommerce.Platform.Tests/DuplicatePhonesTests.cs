@@ -182,6 +182,7 @@ public class DuplicatePhonesTests(ITestOutputHelper output)
             ["PayPalWebhookRecord"] = "رِسالَةُ مُزَوِّدٍ بِلا حِساب",
             ["PayPalOrderRecord"] = "CreatedBy «studio · …» أَو platform-admin",
             ["PaddleTransactionRecord"] = "CreatedBy «studio · …» أَو platform-admin",
+            ["CustomDomainBinding"] = "رِباطُ اِسمِ مُضيفٍ بِمَتجَرٍ — لا حِسابَ عُضوٍ فيه",
         };
         var shape = new Regex(@"For<(?<t>[\w\.]+)>\(\)\s*\.SingleTenanted\(\)", RegexOptions.CultureInvariant);
         IEnumerable<string> Found(string code) => shape.Matches(code).Select(m => m.Groups["t"].Value.Split('.')[^1]);

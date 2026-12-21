@@ -69,6 +69,10 @@ public sealed class Tenant
     /// تُمَكِّن إظهار «هذا المَتجَر مَبني على فِكرَة س» في console.</summary>
     public Guid? SourceAnalysisId { get; set; }
 
+    /// <summary>الاِسمُ المُضيفُ المُخَصَّصُ لِلمَتجَر (مُطَبَّعٌ بِحُروفٍ صَغيرَة)
+    /// كَما يُخَزَّنُ في <see cref="CustomDomainBinding"/>.</summary>
+    public string? CustomDomain { get; set; }
+
     /// <summary>مَتجَر مُعَلَّق إداريّاً مِن مَنصَّة (مَخالَفَة، تَأخُّر
     /// دَفع، …). يَختَفي مِن الواجِهَة العامَّة، لكِنّ بَياناتُه تَبقى.</summary>
     public bool IsSuspended { get; set; }

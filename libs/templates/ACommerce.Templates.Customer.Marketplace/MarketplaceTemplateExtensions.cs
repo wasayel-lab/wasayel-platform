@@ -18,6 +18,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace ACommerce.Templates.Customer.Marketplace;
@@ -2512,6 +2513,28 @@ public static class MarketplaceTemplateExtensions
                 $"/admin/tenants/{slug}/roles", $"/admin/tenants/{slug}/roles", "/admin");
         }).RequireFormBody().DisableAntiforgery();
 
+        app.MapPost("/admin/tenants/{slug}/domain/save",
+            async (string slug, HttpRequest req, IDocumentStore store,
+                   Services.Incubator.StudioAuth auth,
+                   Services.Audit.AuditWriter audit,
+                   ACommerce.Kit.Domains.Cloudflare.CloudflareDomainsGateway gateway,
+                   IConfiguration config) =>
+        {
+            if (!await Services.TenantAdminGuard.CanAdministerAsync(store, auth, req, slug))
+                return Forbidden();
+            await LogTenantConfigChangeAsync(audit, req, slug, auth, CustomDomainSaveService.AuditAction);
+            var baseDomain = config["MultiTenancy:BaseDomain"] ?? config["ACOMMERCE_BASE_DOMAIN"]
+                ?? Environment.GetEnvironmentVariable("ACOMMERCE_BASE_DOMAIN");
+
+            await using var s = store.LightweightSession();
+            var result = await CustomDomainSaveService.SaveAsync(
+                s, slug, TenantConfigSurface.ReadDomain(req), gateway, baseDomain);
+            if (result.Ok || result.Code == TenantConfigCodes.DomainCloudflareError) await s.SaveChangesAsync();
+
+            return TenantConfigSurface.Outcome(result,
+                $"/admin/tenants/{slug}/domain", $"/admin/tenants/{slug}/domain", "/admin");
+        }).RequireFormBody().DisableAntiforgery();
+
         // ─── Admin: decide a tenant-authored role definition ────────────
         // القَرار البَشَريّ الَّذي يُحيي تَعريفاً أَلَّفَه الوَكيل. مُعَلَّق
         // ← مُعتَمَد أَو مَرفوض، ولا ثالِث.
@@ -4100,6 +4123,27 @@ public static class MarketplaceTemplateExtensions
 
             return TenantConfigSurface.Outcome(result,
                 $"/studio/apps/{slug}/roles", $"/studio/apps/{slug}/roles", "/studio");
+        }).RequireFormBody().DisableAntiforgery();
+
+        app.MapPost("/studio/apps/{slug}/domain/save", async (
+            string slug, HttpRequest req, IDocumentStore store,
+            Services.Incubator.StudioAuth auth,
+            Services.Audit.AuditWriter audit,
+            ACommerce.Kit.Domains.Cloudflare.CloudflareDomainsGateway gateway,
+            IConfiguration config) =>
+        {
+            if (!await StudioOwnsAsync(store, auth, slug)) return Results.Redirect("/studio");
+            await LogTenantConfigChangeAsync(audit, req, slug, auth, CustomDomainSaveService.AuditAction);
+            var baseDomain = config["MultiTenancy:BaseDomain"] ?? config["ACOMMERCE_BASE_DOMAIN"]
+                ?? Environment.GetEnvironmentVariable("ACOMMERCE_BASE_DOMAIN");
+
+            await using var s = store.LightweightSession();
+            var result = await CustomDomainSaveService.SaveAsync(
+                s, slug, TenantConfigSurface.ReadDomain(req), gateway, baseDomain);
+            if (result.Ok || result.Code == TenantConfigCodes.DomainCloudflareError) await s.SaveChangesAsync();
+
+            return TenantConfigSurface.Outcome(result,
+                $"/studio/apps/{slug}/domain", $"/studio/apps/{slug}/domain", "/studio");
         }).RequireFormBody().DisableAntiforgery();
 
         app.MapPost("/studio/apps/{slug}/regions/save", async (

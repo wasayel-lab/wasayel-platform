@@ -52,6 +52,9 @@ public static class ProviderNames
     /// <summary>‏(‏2026-11-12، W13-6·١٥) <b>خَلفِيَّةُ Chat Completions المُتَوافِقَة</b> (<c>OpenAIBackend</c>) — اسمٌ واحِدٌ لِكُلِّ عُنوانٍ يَخدُمُه (OpenAI وGroq
     /// وCerebras وOpenRouter وOllama…): التَسمِيَةُ الحُرَّةُ مِن الإعدادِ (<c>ProviderLabel</c>) لا تَدخُلُ عَموداً يُجمَعُ عَلَيه، وتَبقى في <c>ModelCallRecord.Provider</c>.</summary>
     public const string OpenAiCompatible = "openai_compatible";
+
+    /// <summary>نِطاقاتُ المُتاجِرِ المُخَصَّصَة عَبرَ Cloudflare for SaaS — اسمُ العُدَّةِ لا سلاجُ تَعريفِها.</summary>
+    public const string Cloudflare = "cloudflare";
 }
 
 /// <summary>رُموزُ الوَحَداتِ الصادِرَةِ الَّتي يَبنيها مُنادٍ في وَقتِ التَشغيل — بِحَرفِ صُفوفِها في المُعجَم.</summary>
@@ -126,4 +129,16 @@ public static class OutboundUnits
 
     /// <summary>نِداءُ نَموذَجِ لُغَة — <c>IAgentBackend.CallAsync</c> بِخَلفِيّاتِه الثَلاث؛ يُقبَلُ حينَ يُقرَأُ استِهلاكُه مِن الجَواب.</summary>
     public const string ModelCall = "model.call";
+
+    /// <summary>اِسمٌ مُضيفٌ مُخَصَّصٌ يُنشَأُ عِندَ Cloudflare — <c>CloudflareDomainsProvider.CreateCustomHostnameAsync</c>.</summary>
+    public const string DomainCloudflareHostnameCreate = "domain.cloudflare.custom_hostname.create";
+
+    /// <summary>اِسمٌ مُضيفٌ مُخَصَّصٌ يُجلَبُ عِندَ Cloudflare — <c>CloudflareDomainsProvider.GetCustomHostnameAsync</c>.</summary>
+    public const string DomainCloudflareHostnameGet = "domain.cloudflare.custom_hostname.get";
+
+    /// <summary>اِسمٌ مُضيفٌ مُخَصَّصٌ يُحذَفُ عِندَ Cloudflare — <c>CloudflareDomainsProvider.DeleteCustomHostnameAsync</c>.</summary>
+    public const string DomainCloudflareHostnameDelete = "domain.cloudflare.custom_hostname.delete";
+
+    /// <summary>أَصلُ الِارتِدادِ يُضبَطُ عِندَ Cloudflare — <c>CloudflareDomainsProvider.SetFallbackOriginAsync</c>.</summary>
+    public const string DomainCloudflareFallbackOriginSet = "domain.cloudflare.fallback_origin.set";
 }

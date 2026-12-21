@@ -280,6 +280,25 @@ public sealed class TenantResolverMiddleware
     }
 
     /// <summary>
+    /// <b>مُضيفُ نِطاقٍ مُخَصَّصٍ نَشِط</b> — يُخدَمُ بِقَواعِدِ مُضيفِ المَتجَرِ نَفسِها
+    /// (مَناطِقُ المَنَصَّةِ تَذْهَبُ إلى جَذرِ المَنَصَّةِ، وAPI المَتجَرِ يُخدَمُ، والباقي
+    /// يُحقَنُ فيه <c>/{slug}</c>)، بِلا مُضيفِ دَورٍ. وإذا لم يُهَيَّأ نِطاقٌ أَساسٌ
+    /// فَمَناطِقُ المَنَصَّةِ 404 ولا تَحويلَ إلى المُضيفِ نَفسِه.
+    /// </summary>
+    public static StoreHostAnswer AnswerCustomDomainHost(
+        string? slug, string? host, string? baseDomain, string? method, string? path, string? query, string? scheme,
+        RolePageTemplates? rolePages = null)
+    {
+        if (string.IsNullOrWhiteSpace(slug)) return StoreHostAnswer.NotFound;
+        var apex = NormaliseHost(baseDomain);
+        var name = NormaliseHost(host);
+        if (name is null) return StoreHostAnswer.NotFound;
+        var answer = AnswerOnStoreHost(slug, null, name, apex ?? name, method, path, query, scheme, rolePages);
+        if (answer.Verdict == StoreHostVerdict.Redirect && apex is null) return StoreHostAnswer.NotFound;
+        return answer;
+    }
+
+    /// <summary>
     /// <para><b>العُنوانُ النَظيفُ لِصَفحَةٍ وَصَلَت بِشَكلِ المَسارِ عَلى مُضيفِها — أَو <c>null</c></b> (‏2026-11-11، الإغلاقُ الأَخيرُ لِـW13-4 · W13-4·C2f·6). شُروطُه
     /// مُجتَمِعَة: <c>GET</c>، وقَوالِبُ القالِبِ مُسَجَّلَة؛ ومَقطَعُ المَسارِ الأَوَّلُ اسمُ مَتجَرِ المُضيف (شَكلُ المَسار)؛ وما يَخدِمُه الطَلَبُ (بَعدَ الحَقنِ إن كانَ)
     /// <b>قالِبُ صَفحَةِ مَتجَر</b> (<see cref="RolePageTemplates.MatchesStorePage"/> — فَلا API ولا كِتابَة ولا <c>/_blazor</c> ولا <c>/realtime</c> ولا جُذورٌ ساكِنَة
@@ -718,11 +737,13 @@ public sealed class SubdomainTenantPathMiddleware
     private readonly RequestDelegate _next;
     private readonly SubdomainTenancyOptions _options;
     private readonly RolePageTemplates? _rolePages;
+    private readonly IDocumentStore? _store;
 
     // ‏(‏2026-11-07، ADR-050 §٤ · W13-4·C2b·4 — يُلحَقُ ولا يُعادُ حَرفٌ فَوقَه) قَوالِبُ صَفَحاتِ الدَورِ مِن الحاوِيَةِ إن سَجَّلَها القالِب — وبِدونِها لا يُحقَنُ دَور.
     public SubdomainTenantPathMiddleware(RequestDelegate next, SubdomainTenancyOptions options, IServiceProvider services)
     {
         _next = next; _options = options; _rolePages = services.GetService<RolePageTemplates>();
+        _store = services.GetService<IDocumentStore>();
     }
 
     public async Task InvokeAsync(HttpContext ctx)
@@ -735,6 +756,30 @@ public sealed class SubdomainTenantPathMiddleware
         if (_options.Apex is { } apex) ctx.Items[StoreHostItems.Apex] = apex;
         var answer = TenantResolverMiddleware.AnswerStoreHost(
             req.Host.Value, _options.BaseDomain, req.Method, req.Path.Value, req.QueryString.Value, req.Scheme, _rolePages);
+
+        // النِطاقُ المُخَصَّصُ خارِجَ النِطاقِ الأَساسِ: رِباطٌ نَشِطٌ في المَخزَنِ وَحدَه يُخدَم.
+        if (answer.Verdict == StoreHostVerdict.Pass && answer.Slug is null && _store is not null)
+        {
+            var rawHost = TenantResolverMiddleware.NormaliseHost(req.Host.Value);
+            if (rawHost is not null && CustomDomainPolicy.TryNormalize(rawHost, out var customHost)
+                && !CustomDomainPolicy.IsManaged(customHost, _options.BaseDomain))
+            {
+                await using var qs = _store.QuerySession();
+                var binding = await qs.LoadAsync<CustomDomainBinding>(customHost);
+                if (binding is not null)
+                {
+                    if (!binding.IsActive)
+                    {
+                        ctx.Response.StatusCode = StatusCodes.Status404NotFound;
+                        return;
+                    }
+                    var customScheme = ACommerce.Kit.Tenants.AbsoluteScheme.Of(req.Scheme);
+                    answer = TenantResolverMiddleware.AnswerCustomDomainHost(
+                        binding.TenantSlug, rawHost, _options.BaseDomain, req.Method, req.Path.Value,
+                        req.QueryString.Value, customScheme, _rolePages);
+                }
+            }
+        }
 
         switch (answer.Verdict)
         {

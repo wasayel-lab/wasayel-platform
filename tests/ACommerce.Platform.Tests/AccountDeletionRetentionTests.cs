@@ -280,6 +280,8 @@ public class AccountDeletionRetentionTests(ITestOutputHelper output)
         ["Role.PwaName"]                 = new(NameKind.NotAPerson, Disclosure.None, "اسمُ تَطبيقِ الدَور."),
         ["AgentToolCall.Name"]           = new(NameKind.NotAPerson, Disclosure.None, "اسمُ أَداةِ الوَكيل."),
         ["ApiKeyDocument.Name"]          = new(NameKind.NotAPerson, Disclosure.None, "تَسمِيَةُ المِفتاحِ يَكتُبُها المالِك."),
+        ["CustomDomainBinding.OwnershipName"] = new(NameKind.NotAPerson, Disclosure.None, "اسمُ سِجِلِّ التَحَقُّقِ مِن مُلِكِّ النِطاقِ عِندَ مُزَوِّدِ DNS — لا شَخص."),
+        ["CustomDomainDnsRecord.Name"]   = new(NameKind.NotAPerson, Disclosure.None, "اسمُ سِجِلِّ DNS الَّذي يُكتَبُ لِتَحَقُّقِ الشَهادَةِ — لا شَخص."),
     };
 
     /// <summary>كُلُّ نَوعٍ مُحَمَّلٍ مِن تَجميعاتِ <c>ACommerce</c> بِجِوارِ الاختِبار — نَمَطُ <c>AppliedEventEmitterTests</c>.</summary>
@@ -437,6 +439,7 @@ public class AccountDeletionRetentionTests(ITestOutputHelper output)
     {
         ["Conversation.Subject"] = new(NameKind.Renamed, Disclosure.Renamed, "«تَواصُل مَع {الاسم}» — بابُ المُحادَثَةِ المُباشِرَة؛ يَمحوه `AccountErasure.EraseSubject`."),
         ["AgentTurn.Text"]       = new(NameKind.NotAPerson, Disclosure.None, "اسمُ مُزَوِّدِ النَموذَجِ (`_backend.ProviderName`) في سَطرِ «لا مِفتاح» — لا شَخص."),
+        ["CustomDomainBinding.Id"] = new(NameKind.NotAPerson, Disclosure.None, "مُعَرِّفُ رِباطِ النِطاقِ هُوَ اِسمُ المُضيفِ نَفسُه — لا شَخص."),
     };
 
     private static readonly Regex NewInitializer = new(@"\bnew\s+(?<t>[A-Za-z_][\w.]*)\s*(?:\(\s*\))?\s*(?=\{)", RegexOptions.Compiled);

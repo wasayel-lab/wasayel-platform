@@ -234,6 +234,11 @@ public static class TenantExportLedger
             "نَظيرَتُها عِندَ Paddle — نَفسُ العِلَّةِ حَرفاً: جَدوَلٌ " +
             "بِلا `tenant_id` فيه مُعامَلاتُ كُلِّ المُستَأجِرين."),
 
+        new(typeof(CustomDomainBinding), "-", ExportDisposition.ExcludeGlobal,
+            "رِباطُ نِطاقٍ مُخَصَّصٍ بِمُعَرِّفِ اِسمِ المُضيفِ — جَدوَلٌ " +
+            "بِلا `tenant_id` يَجمَعُ نِطاقاتِ كُلِّ المُستَأجِرين، " +
+            "ويُدارُ مِن شاشَةِ إعدادِ النِطاقِ ذاتِها."),
+
         // ═══ اعتِماد ═══════════════════════════════════════════════
         new(typeof(Services.Api.ApiKeyDocument), "-", ExportDisposition.ExcludeSecret,
             "مَفاتيحُ الـAPI بِتَجزئاتِها (`SecretHash`). **جَدوَلٌ بِلا " +

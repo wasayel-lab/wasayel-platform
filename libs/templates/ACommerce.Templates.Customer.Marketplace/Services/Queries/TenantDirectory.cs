@@ -48,6 +48,12 @@ public sealed class TenantDirectory
         return await s.LoadAsync<Tenant>(slug, ct);
     }
 
+    public async Task<CustomDomainBinding?> FindCustomDomainAsync(string hostname, CancellationToken ct = default)
+    {
+        await using var s = _store.QuerySession();
+        return await s.LoadAsync<CustomDomainBinding>(hostname, ct);
+    }
+
     /// <summary>كُلُّ المُستَأجِرين بِتَرتيب الإنشاء — تَرتيبُ لَوحَة
     /// الإدارَة وسِجِلّ التَدقيق وصَفحَة الهُبوط حَرفاً.</summary>
     public async Task<IReadOnlyList<Tenant>> ListAsync(CancellationToken ct = default)

@@ -39,6 +39,8 @@ public class PrivacyShareInventoryTests(ITestOutputHelper output)
         // في الإنتاجِ إلزامِيّ (`docs/DEPLOY.md` §٢·ز: «بِدونِها لا تُرفَع صورَةٌ»). فَلَم يَكُن في `PinnedUnlisted` ولا هُنا، لِأَنَّ الأَداةَ لَم تَرَه.
         ["SmtpEmailChannel"]      = "platform.privacy.share_otp",
         ["S3FileStorage"]         = "platform.privacy.share_files",
+        // ‏(‏2026-12-22) رِباطُ النِطاقاتِ المُخَصَّصَةِ: يَستَلِمُ Cloudflare اِسمَ النِطاقِ الَّذي أَدخَلَه صاحِبُ المَتجَرِ لِإِنشاءِ المُضيفِ المُخَصَّصِ وَشَهادَةِ SSL.
+        ["CloudflareDomainsProvider"] = "platform.privacy.share_domains",
     };
 
     /// <summary>عَميلٌ صادِرٌ لا يُسَمّيه نَصُّ السِياسَةِ اليَوم — بِسَبَبِه، وصِياغَتُه قَرارُ المالِك («ب» W8-4 · ٥).
@@ -157,7 +159,7 @@ public class PrivacyShareInventoryTests(ITestOutputHelper output)
         {
             "platform.privacy.share_otp", "platform.privacy.share_nafath", "platform.privacy.share_payment", "platform.privacy.share_gateway",
             "platform.privacy.share_carrier", "platform.privacy.share_llm", "platform.privacy.share_push", "platform.privacy.share_hosting",
-            "platform.privacy.share_files", "platform.privacy.share_fonts", "platform.privacy.share_maps", "platform.privacy.share_legal",
+            "platform.privacy.share_domains", "platform.privacy.share_files", "platform.privacy.share_fonts", "platform.privacy.share_maps", "platform.privacy.share_legal",
         }, keys);
         Assert.DoesNotContain("OtoClient", PinnedUnlisted.Keys);
         Assert.Empty(PinnedUnlisted);

@@ -1,0 +1,183 @@
+@page "/studio/apps/{slug}/domain"
+@inject Services.Incubator.StudioAuth Auth
+@inject Services.Queries.TenantDirectory Tenants
+@inject L L
+@inject Microsoft.Extensions.Configuration.IConfiguration Config
+@using ACommerce.Kit.Tenants
+@using ACommerce.Templates.Customer.Marketplace.Services.TenantConfig
+@using ACommerce.Kit.Domains.Cloudflare
+
+<StudioShell Title="@($"{L["domain.page.heading"]} {tenant?.Name ?? Slug}")" Active="home">
+    <TopBarActions>
+        <a class="st-btn st-btn-ghost" href="@($"/studio/apps/{Slug}")">← @L["domain.page.back"]</a>
+    </TopBarActions>
+    <ChildContent>
+        @if (tenant is null)
+        {
+            <div class="st-card">@L["studio.app.not_found"]</div>
+        }
+        else
+        {
+            <div class="studio-page-head">
+                <h1>@L["domain.page.heading"]</h1>
+                <p>@L["domain.page.intro"]</p>
+            </div>
+
+            @if (Saved == "1") { <div class="st-chip st-chip-success" style="margin-bottom:14px;"><AcIcon Name="check" Size="14" /> @L["domain.page.saved"]</div> }
+            @if (Err is not null) { <div class="st-chip st-chip-danger" style="margin-bottom:14px;">@FormatError(Err)</div> }
+            @if (!Configured) { <div class="st-chip st-chip-warning" style="margin-bottom:14px;white-space:normal;">@L["domain.page.unconfigured"]</div> }
+
+            <div class="st-card" style="margin-bottom:14px;">
+                <h3 style="margin:0 0 10px;">@L["domain.page.current"]</h3>
+                @if (string.IsNullOrEmpty(tenant.CustomDomain))
+                {
+                    <p style="margin:0 0 12px;color:var(--st-muted);">@L["domain.page.err_not_set"]</p>
+                }
+                else
+                {
+                    <p style="margin:0 0 12px;direction:ltr;font-weight:700;">@tenant.CustomDomain</p>
+                }
+
+                <form method="post" action="@($"/studio/apps/{Slug}/domain/save")">
+                    <input type="hidden" name="action" value="save" />
+                    <label style="display:block;font-size:13px;margin-bottom:4px;">@L["domain.page.field"]</label>
+                    <input type="text" class="ac-input" name="domain" value="@(tenant.CustomDomain ?? "")"
+                           placeholder="store.example.com" dir="ltr" style="margin-bottom:4px;" />
+                    <small style="display:block;color:var(--st-muted);margin-bottom:12px;">@L["domain.page.field_hint"]</small>
+                    <button type="submit" class="st-btn st-btn-primary">@L["domain.page.save"]</button>
+                </form>
+
+                @if (!string.IsNullOrEmpty(tenant.CustomDomain))
+                {
+                    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
+                        <form method="post" action="@($"/studio/apps/{Slug}/domain/save")">
+                            <input type="hidden" name="action" value="refresh" />
+                            <input type="hidden" name="domain" value="@tenant.CustomDomain" />
+                            <button type="submit" class="st-btn st-btn-light">@L["domain.page.refresh"]</button>
+                        </form>
+                        <form method="post" action="@($"/studio/apps/{Slug}/domain/save")">
+                            <input type="hidden" name="action" value="remove" />
+                            <input type="hidden" name="domain" value="@tenant.CustomDomain" />
+                            <button type="submit" class="st-btn st-btn-ghost">@L["domain.page.remove"]</button>
+                        </form>
+                    </div>
+                }
+            </div>
+
+            @if (binding is not null)
+            {
+                <div class="st-card" style="margin-bottom:14px;">
+                    <h3 style="margin:0 0 10px;">@L["domain.page.status"]</h3>
+                    <p style="margin:0 0 6px;">@StatusLabel(binding.Status)</p>
+                    @if (!string.IsNullOrEmpty(binding.SslStatus))
+                    {
+                        <p style="margin:0 0 6px;color:var(--st-muted);">@L["domain.page.ssl"]: <span dir="ltr">@binding.SslStatus</span></p>
+                    }
+                    @if (!string.IsNullOrEmpty(binding.LastError))
+                    {
+                        <p style="margin:8px 0 0;color:var(--st-danger);">@binding.LastError</p>
+                    }
+                </div>
+
+                <div class="st-card" style="margin-bottom:14px;">
+                    <h3 style="margin:0 0 10px;">@L["domain.page.dns_title"]</h3>
+                    <p style="margin:0 0 10px;color:var(--st-muted);">@L["domain.page.dns_hint"]</p>
+                    @if (!string.IsNullOrEmpty(cnameTarget))
+                    {
+                        <p style="margin:0 0 8px;">@L["domain.page.cname_target"]: <code dir="ltr">CNAME → @cnameTarget</code></p>
+                    }
+                    @if (binding.DnsRecords.Count > 0)
+                    {
+                        <div style="display:grid;gap:6px;direction:ltr;">
+                            @foreach (var rec in binding.DnsRecords)
+                            {
+                                <code>@rec.Type @rec.Name → @rec.Value</code>
+                            }
+                        </div>
+                    }
+                    @if (!string.IsNullOrEmpty(binding.OwnershipName) || !string.IsNullOrEmpty(binding.OwnershipValue))
+                    {
+                        <p style="margin:10px 0 4px;">@L["domain.page.ownership"]</p>
+                        <code dir="ltr">TXT @binding.OwnershipName → @binding.OwnershipValue</code>
+                    }
+                </div>
+            }
+
+            <div class="st-card">
+                <h3 style="margin:0 0 10px;">@L["domain.page.role_hosts"]</h3>
+                @if (tenant.Roles.Count == 0)
+                {
+                    <p style="margin:0;color:var(--st-muted);">@L["domain.page.role_hosts_none"]</p>
+                }
+                else
+                {
+                    <p style="margin:0 0 10px;color:var(--st-muted);">@L["domain.page.role_hosts_hint"]</p>
+                    <div style="display:grid;gap:8px;">
+                        @foreach (var r in tenant.Roles.OrderBy(r => r.SortOrder))
+                        {
+                            var roleUrl = ACommerce.Templates.Customer.Marketplace.Services.Ux.StoreUrl.RoleHostUrl(Slug, r.Slug);
+                            <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;">
+                                <strong>@r.Label</strong>
+                                @if (!string.IsNullOrEmpty(roleUrl))
+                                {
+                                    <a href="@roleUrl" target="_blank" rel="noopener" dir="ltr">@roleUrl</a>
+                                }
+                                else
+                                {
+                                    <code dir="ltr">/@Slug/r/@r.Slug</code>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        }
+    </ChildContent>
+</StudioShell>
+
+@code {
+    [Parameter] public string Slug { get; set; } = "";
+    [SupplyParameterFromQuery(Name = "saved")] public string? Saved { get; set; }
+    [SupplyParameterFromQuery(Name = "err")] public string? Err { get; set; }
+
+    Tenant? tenant;
+    CustomDomainBinding? binding;
+    bool Configured;
+    string cnameTarget = "";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        Auth.Load();
+        if (!Auth.IsAuthenticated) return;
+        tenant = await Tenants.FindAsync(Slug);
+        if (tenant is not null && tenant.OwnerUserId != Auth.UserId!.Value) { tenant = null; return; }
+        if (tenant?.CustomDomain is { Length: > 0 } host)
+            binding = await Tenants.FindCustomDomainAsync(host);
+        var options = new CloudflareOptions { FallbackOrigin = Config[CloudflareEnvironment.FallbackOriginKey] ?? "" };
+        Configured = CloudflareEnvironment.IsConfigured(new CloudflareOptions
+        {
+            ApiToken = Config[CloudflareEnvironment.ApiTokenKey] ?? "",
+            ZoneId = Config[CloudflareEnvironment.ZoneIdKey] ?? "",
+        });
+        cnameTarget = CloudflareEnvironment.CnameTarget(options);
+    }
+
+    string StatusLabel(string status) => status switch
+    {
+        CustomDomainStatuses.Active => L["domain.page.status_active"],
+        CustomDomainStatuses.Deactivated => L["domain.page.status_deactivated"],
+        _ => L["domain.page.status_pending"],
+    };
+
+    string FormatError(string err) => err switch
+    {
+        TenantConfigCodes.Empty => L["domain.page.err_empty"],
+        TenantConfigCodes.DomainInvalid => L["domain.page.err_invalid"],
+        TenantConfigCodes.DomainManaged => L["domain.page.err_managed"],
+        TenantConfigCodes.DomainTaken => L["domain.page.err_taken"],
+        TenantConfigCodes.DomainNotSet => L["domain.page.err_not_set"],
+        TenantConfigCodes.DomainUnavailable => L["domain.page.err_unavailable"],
+        TenantConfigCodes.DomainCloudflareError => L["domain.page.err_cloudflare"],
+        _ => L["domain.page.err_invalid"],
+    };
+}

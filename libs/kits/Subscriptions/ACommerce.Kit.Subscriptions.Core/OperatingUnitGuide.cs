@@ -40,7 +40,7 @@ public static class OperatingCostBases
 }
 
 /// <summary>
-/// <para><b>الوَحَداتُ الواحِدَةُ والأَربَعونَ مُرَتَّبَةً بِالشُيوع</b>: ما يَتَكَرَّرُ في المَتجَرِ النَشِطِ أَوَّلاً، ووَحَداتُ إدارَةِ
+/// <para><b>الوَحَداتُ الخَمسُ والأَربَعونَ مُرَتَّبَةً بِالشُيوع</b>: ما يَتَكَرَّرُ في المَتجَرِ النَشِطِ أَوَّلاً، ووَحَداتُ إدارَةِ
 /// المَنصَّةِ آخِراً. ولِكُلِّ وَحدَةٍ مَوقِفٌ بِأَفضَلِ المُمارَسات:</para>
 /// <list type="bullet">
 /// <item><b>يُسَعَّر</b>: ما لَه تَكلِفَةٌ حَدِّيَّةٌ حَقيقِيَّةٌ تَنمو بِالاستِخدام (رِسالَة، بَريد، بايت، نِداءُ نَموذَج)، أَو ما هُوَ
@@ -107,13 +107,17 @@ public static class OperatingUnitGuide
         new("presence.authored_theme",          OperatingUnitAudiences.StoreCustomer, 34, false, Write,    0m,             OperatingCostBases.PresenceRow),
         new("presence.role",                    OperatingUnitAudiences.StoreCustomer, 35, false, Write,    0m,             OperatingCostBases.PresenceRow),
         new("presence.auth_channel",            OperatingUnitAudiences.StoreCustomer, 36, false, Write,    0m,             OperatingCostBases.PresenceRow),
+        new("domain.cloudflare.custom_hostname.create", OperatingUnitAudiences.StoreCustomer, 37, false, Call, 0m,           OperatingCostBases.Call),
+        new("domain.cloudflare.custom_hostname.get",    OperatingUnitAudiences.StoreCustomer, 38, false, Call, 0m,           OperatingCostBases.Call),
+        new("domain.cloudflare.custom_hostname.delete", OperatingUnitAudiences.StoreCustomer, 39, false, Call, 0m,           OperatingCostBases.Call),
+        new("domain.cloudflare.fallback_origin.set",    OperatingUnitAudiences.StoreCustomer, 40, false, Call, 0m,           OperatingCostBases.Call),
 
         // ─── ما يَستَهلِكُه جانِبُ المَنصَّةِ نَفسُه — لا يُسَعَّرُ عَلى مَتجَر ───
-        new("store.create",                     OperatingUnitAudiences.PlatformAdmin, 37, false, Write,    0m,             OperatingCostBases.Write),
-        new("studio.account.create",            OperatingUnitAudiences.PlatformAdmin, 38, false, Write,    0m,             OperatingCostBases.Write),
-        new("model.call",                       OperatingUnitAudiences.PlatformAdmin, 39, false, Model,    0m,             OperatingCostBases.Provider),
-        new("billing.paypal.plan.create",       OperatingUnitAudiences.PlatformAdmin, 40, false, Call,     0m,             OperatingCostBases.Call),
-        new("billing.paypal.webhook.verify",    OperatingUnitAudiences.PlatformAdmin, 41, false, Call,     0m,             OperatingCostBases.Call),
+        new("store.create",                     OperatingUnitAudiences.PlatformAdmin, 41, false, Write,    0m,             OperatingCostBases.Write),
+        new("studio.account.create",            OperatingUnitAudiences.PlatformAdmin, 42, false, Write,    0m,             OperatingCostBases.Write),
+        new("model.call",                       OperatingUnitAudiences.PlatformAdmin, 43, false, Model,    0m,             OperatingCostBases.Provider),
+        new("billing.paypal.plan.create",       OperatingUnitAudiences.PlatformAdmin, 44, false, Call,     0m,             OperatingCostBases.Call),
+        new("billing.paypal.webhook.verify",    OperatingUnitAudiences.PlatformAdmin, 45, false, Call,     0m,             OperatingCostBases.Call),
     ];
 
     public static OperatingUnitAdvice? For(string unit) => All.FirstOrDefault(a => a.Unit == unit);

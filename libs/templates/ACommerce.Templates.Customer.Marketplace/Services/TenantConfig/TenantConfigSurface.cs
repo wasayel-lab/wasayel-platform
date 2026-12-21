@@ -124,6 +124,12 @@ public static class TenantConfigSurface
         new(Guid.TryParse(req.Form["scope"].ToString().Trim(), out var scope) ? scope : null,
             req.Form["defs"].ToString());
 
+    public static CustomDomainSaveRequest ReadDomain(HttpRequest req)
+    {
+        var action = req.Form["action"].ToString().Trim().ToLowerInvariant();
+        return new CustomDomainSaveRequest(string.IsNullOrEmpty(action) ? "save" : action, req.Form["domain"].ToString());
+    }
+
     // ─── نَتيجَة ← ردّ ─────────────────────────────────────────────
 
     /// <summary>

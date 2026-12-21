@@ -36,7 +36,7 @@ public class StudioStoreBirthCharacterizationTests(ITestOutputHelper output)
     internal const string RefChannel = "phone";
 
     /// <summary>بَصمَةُ SHA-256 لِلنَصِّ القانونيِّ (<see cref="Canonical"/>) — مَقيسَةٌ مِن المَصنَعِ عِندَ `ea5d94d`، ويَطبَعُها الصَفُّ أَدناه بِنَصِّها.</summary>
-    internal const string GoldenSha256 = "d082c1cf9d6d7d804cfa75c974d9c13b88d4bf4e4d029b7908dfbf8a9685b3cd";
+    internal const string GoldenSha256 = "b0d0c28e2c7f51e33d516a8ab59f3e806ee11b393759e900f4fb7a88f054c9fe"; // 2026-12-22: Tenant.CustomDomain
 
     private static readonly JsonSerializerOptions Json = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 

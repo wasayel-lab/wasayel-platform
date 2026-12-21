@@ -488,7 +488,12 @@ public class EndpointBodyBleedTests
         // ‏2768 ← **2769** يَوم ‏2026-12-16: نُقطَةُ نَشرِ السِعرِ صارَت تَقرَأُ أَربَعَ خاناتٍ لا اثنَتَين — التَكلِفَةُ والنِسبَةُ ورايَةُ التَعطيلِ مَكانَ خانَةِ
         // السِعرِ الخام (سَطرُ قِراءَةٍ واحِدٌ زائِد). **ولا مَنطِقَ دَخَلَ الجِسم**: الضَربُ والتَقريبُ والتَصديقُ في `OperatingRatePolicy`،
         // والقَرارُ يُبنى في `OperatingPricingService.PublishAsync` — الجِسمُ يَقرَأُ ويُمَرِّرُ ويُحَوِّلُ كَما كان. طَبَعَ «‏2768 → 2769» و«‏3119 → 3120».
-        new("libs/templates/ACommerce.Templates.Customer.Marketplace/MarketplaceTemplateExtensions.cs", 2769),
+        // ‏2026-12-22: ‏2769 ← 2806 — أُضيفَ نِقطَتا حِفظِ النِطاقِ المُخَصَّصِ
+        // (`/admin/tenants/{slug}/domain/save` و`/studio/apps/{slug}/domain/save`)؛
+        // الجِسمُ بَوابَةٌ وحارِسٌ وتَدقيقٌ ونِداءٌ واحِدٌ إِلى `CustomDomainSaveService`،
+        // فَالمَنطِقُ كُلُّه خارِجَ أَجسامِ النِقاط. طَبَعَ «‏2769 → 2806» و«‏3131 → 3168»
+        // و«‏145 → 147».
+        new("libs/templates/ACommerce.Templates.Customer.Marketplace/MarketplaceTemplateExtensions.cs", 2806),
 
         // ─── مِلَفٌّ ثانٍ يَحمِل نِقاطاً — الأَوَّلُ مُنذُ نَشأَةِ
         //     هذا العَدّاد، ويُقال لِماذا ────────────────────────────
@@ -1300,7 +1305,11 @@ public class EndpointBodyBleedTests
     /// ومَرجِعِ السِلاجِ وَحدَه. الجِسمُ في <c>PayPalOwnerLinkFlow</c>،
     /// فَما بَقِيَ في النُقطَةِ حارِسُ <c>TenantAdminGuard</c> ونِداءٌ
     /// واحِدٌ.</remarks>
-    private const int PinnedTotal = 3131;
+    /// <remarks><b>‏3131 ← 3168 يَوم ‏2026-12-22</b>: نُقطَتا حِفظِ النِطاقِ المُخَصَّصِ
+    /// <c>POST /admin/tenants/{slug}/domain/save</c> و<c>POST /studio/apps/{slug}/domain/save</c> —
+    /// حارِسٌ وبَوّابَةٌ وتَدقيقٌ ونِداءٌ واحِدٌ إِلى <c>CustomDomainSaveService</c>؛
+    /// التَفصيلُ عِندَ سَقفِ المِلَفّ. وعَدَدُ النِقاطِ ‏145 ← 147.</remarks>
+    private const int PinnedTotal = 3168;
 
     /// <summary>وعَدَد النِقاط نَفسِها — سَقفٌ ثانٍ. فَنَقلُ المَنطِق
     /// إلى مُعالِج يُنقِص الأَسطُر <b>والنِقاط</b> مَعاً، ونُقطَةٌ
@@ -1488,7 +1497,9 @@ public class EndpointBodyBleedTests
     /// عَلى مُضيفٍ آخَرَ لِلمَتجَر؛ الكَعكاتُ مَقصورَةٌ عَلى مُضيفِها فَلا يَمحو جَرَّةَ مُضيفٍ إلّا طَلَبٌ إلَيه.</para>
     /// <para>‏144 ← <b>145</b> يَومَ ‏2026-12-21: <c>POST /studio/apps/{slug}/plan/paypal-link</c> — طَلَبُ صاحِبِ المَتجَرِ
     /// رابِطَ اشتِراكٍ خاصّاً بِمَتجَرِه؛ حارِسُ المَتجَرِ قَبلَ أَيِّ نِداءٍ أَو كِتابَة، والمَنطِقُ في <c>PayPalOwnerLinkFlow</c>.</para>
-    private const int PinnedEndpointCount = 145;
+    /// <para>‏145 ← <b>147</b> يَومَ ‏2026-12-22: <c>POST /admin/tenants/{slug}/domain/save</c> و<c>POST /studio/apps/{slug}/domain/save</c> —
+    /// حِفظُ رِباطِ نِطاقٍ مُخَصَّصٍ أَو تَحَديثُهُ أَو إِزالَتُه؛ الحارِسُ وَالبَوّابَةُ في النُقطَةِ وَالمَنطِقُ في <c>CustomDomainSaveService</c>.</para>
+    private const int PinnedEndpointCount = 147;
 
     // ─── الفَحص ───────────────────────────────────────────────────────
 

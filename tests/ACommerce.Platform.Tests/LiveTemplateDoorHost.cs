@@ -61,6 +61,7 @@ internal sealed class LiveTemplateDoorHost : IAsyncDisposable
         ACommerce.Kit.Delivery.OtoShippingExtensions.AddOtoShipping(builder.Services, builder.Configuration);
         ACommerce.Kit.Payments.Providers.PayPal.PayPalExtensions.AddPayPalSubscriptions(builder.Services, builder.Configuration);
         ACommerce.Kit.Payments.Providers.Paddle.PaddleExtensions.AddPaddleBilling(builder.Services, builder.Configuration);
+        ACommerce.Kit.Domains.Cloudflare.CloudflareExtensions.AddCloudflareDomains(builder.Services, builder.Configuration);
         ACommerce.Kit.Files.UnavailableFileStorageExtensions.AddUnavailableFileStorage(builder.Services);
         builder.Services.AddSingleton<ACommerce.Kit.Payments.IPaymentProvider>(new DealMoneyClaimFirstTests.RecordingPaymentProvider());
         if (marten is not null) builder.Services.ConfigureMarten(marten);

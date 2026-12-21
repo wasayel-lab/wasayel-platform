@@ -116,6 +116,8 @@ internal static class PinnedRoutes
         "/admin/tenants/{slug}/categories/save",
         "/admin/tenants/{slug}/branding/save",
         "/admin/tenants/{slug}/pwa/save",
+        // نُقطَةُ النِطاقِ المُخَصَّصِ تَأخُذُ المَخزَنَ لِأَنّ `TenantAdminGuard` يَقرَأُ `Tenant` العامَّة.
+        "/admin/tenants/{slug}/domain/save",
         "/admin/tenants/{slug}/regions/save",
         "/admin/tenants/{slug}/attributes/save",
         "/admin/agent/ask",
@@ -175,6 +177,8 @@ internal static class PinnedRoutes
         "/studio/apps/{slug}/roles/save",
         "/studio/apps/{slug}/regions/save",
         "/studio/apps/{slug}/pwa/save",
+        // نُقطَةُ النِطاقِ المُخَصَّصِ تَأخُذُ المَخزَنَ لِأَنّ `StudioOwnsAsync` يَقرَأُ `Tenant` العامَّة.
+        "/studio/apps/{slug}/domain/save",
         "/studio/apps/{slug}/attributes/save",
 
         // ─── سَطرٌ واحِدٌ يُضافُ بِقَرارٍ مَرئيّ: اقتِراحُ حُزمَةِ مَظهَر ──

@@ -173,6 +173,7 @@ public static class MeterClassification
         NotCounted(typeof(PayPalWebhookRecord), Doc, Billing),
         NotCounted(typeof(PayPalOrderRecord), Doc, Billing),
         NotCounted(typeof(PaddleTransactionRecord), Doc, Billing),
+        NotCounted(typeof(CustomDomainBinding), Doc, "رِباطُ نِطاقٍ مُخَصَّصٍ لِمَتجَر: إعدادُ تَهيِئَةٍ لا عَمَلِيَّةُ مَتجَر؛ ونِداءاتُ Cloudflare نَفسُها تُعَدُّ عَلى حَدِّ الصادِر (domain.cloudflare.*، البَند ١٤)."),
         NotCounted(typeof(AuditEntry), Doc, Internal),
         NotCounted(typeof(ModelCallRecord), Doc, Internal + " ونِداءُ النَموذَجِ نَفسُه يُعَدُّ عَلى حَدِّ الصادِر (model.call، البَند ١٥)."),
         NotCounted(typeof(Marketplace.Api.ApiIdempotencyRecord), Doc, Internal),

@@ -88,6 +88,9 @@ public static class HostingExtensions
                 opts.Schema.For<ACommerce.Kit.Tenants.Tenant>()
                     .SingleTenanted()
                     .Identity(x => x.Id);
+                opts.Schema.For<ACommerce.Kit.Tenants.CustomDomainBinding>()
+                    .SingleTenanted()
+                    .Identity(x => x.Id);
 
                 // Snapshot لِـ Listing aggregate (inline = نَفس الـ tx)
                 opts.Projections.Snapshot<ACommerce.Kit.Listings.Listing>(SnapshotLifecycle.Inline);

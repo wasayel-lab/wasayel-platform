@@ -115,6 +115,13 @@ public static class TenantConfigCodes
     /// يَقولُه السَطحانِ مِن القامُوس (<c>roles.save.err_role_host_taken</c>).</summary>
     public const string RoleHostTaken = "role_host_taken";
 
+    public const string DomainInvalid = "domain_invalid";
+    public const string DomainManaged = "domain_managed";
+    public const string DomainTaken = "domain_taken";
+    public const string DomainNotSet = "domain_not_set";
+    public const string DomainUnavailable = "domain_unavailable";
+    public const string DomainCloudflareError = "domain_cloudflare_error";
+
     /// <summary>المُعجَم كامِلاً — مَقروءٌ في <see cref="TenantConfigResult.Reject"/>
     /// وفي فاحِصِ الانغِلاق.</summary>
     public static readonly IReadOnlySet<string> All = new HashSet<string>(StringComparer.Ordinal)
@@ -124,5 +131,6 @@ public static class TenantConfigCodes
         CategoryKindUnknown,   // ‏2026-10-29، قَرارُ المالِك د25
         NameTooLong, TagLineTooLong, CityTooLong,   // ‏2026-11-07، W13-1·SEC2-C1-2
         RoleHostTaken,   // ‏2026-11-07، W13-4·C2b·4
+        DomainInvalid, DomainManaged, DomainTaken, DomainNotSet, DomainUnavailable, DomainCloudflareError,
     };
 }

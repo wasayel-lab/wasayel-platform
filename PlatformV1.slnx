@@ -64,6 +64,9 @@
     <Project Path="libs/kits/Notifications/ACommerce.Kit.Notifications.Core/ACommerce.Kit.Notifications.Core.csproj" />
     <Project Path="libs/kits/Notifications/ACommerce.Kit.Notifications.Server/ACommerce.Kit.Notifications.Server.csproj" />
   </Folder>
+  <Folder Name="/libs/kits/Domains/">
+    <Project Path="libs/kits/Domains/ACommerce.Kit.Domains.Cloudflare/ACommerce.Kit.Domains.Cloudflare.csproj" />
+  </Folder>
   <Folder Name="/libs/kits/Payments/">
     <Project Path="libs/kits/Payments/ACommerce.Kit.Payments.Core/ACommerce.Kit.Payments.Core.csproj" />
     <Project Path="libs/kits/Payments/ACommerce.Kit.Payments.Providers.Paddle/ACommerce.Kit.Payments.Providers.Paddle.csproj" />
