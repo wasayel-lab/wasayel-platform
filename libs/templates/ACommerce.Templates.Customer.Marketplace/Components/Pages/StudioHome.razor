@@ -333,7 +333,9 @@
         => PlanState(slug) is ACommerce.Kit.Subscriptions.TenantPlanState.Grace
                            or ACommerce.Kit.Subscriptions.TenantPlanState.Suspended
         || PendingOrder(slug) is not null
-        || PendingPaddle(slug) is not null;
+        || PendingPaddle(slug) is not null
+        || PayPalUrl(slug) is not null
+        || OwnerPayPalReady(slug);
 
     string PlanStateLabel(string slug) => PlanState(slug) switch
     {

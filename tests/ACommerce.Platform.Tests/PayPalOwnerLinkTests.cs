@@ -71,7 +71,8 @@ public class PayPalOwnerLinkTests
         var subscription = Assert.Single(calls.Calls, c => c.Path == "/v1/billing/subscriptions");
         Assert.Equal("POST", subscription.Method);
         Assert.Equal("wsl-s-dc9edcf5b4e0500276c4f432", subscription.RequestId);
-        Assert.Equal("""{"plan_id":"P-10","custom_id":"ejar"}""", subscription.Body);
+        var origin = host.Client.BaseAddress!.ToString().TrimEnd('/');
+        Assert.Equal($$$"""{"plan_id":"P-10","custom_id":"ejar","application_context":{"return_url":"{{{origin}}}/billing/paypal/return?ref=ejar","cancel_url":"{{{origin}}}/billing/paypal/cancel?ref=ejar"}}""", subscription.Body);
     }
 
     [Fact]
@@ -107,7 +108,8 @@ public class PayPalOwnerLinkTests
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
 
         var subscription = Assert.Single(calls.Calls, c => c.Path == "/v1/billing/subscriptions");
-        Assert.Equal($$"""{"plan_id":"P-10","custom_id":"{{slug}}"}""", subscription.Body);
+        var origin = host.Client.BaseAddress!.ToString().TrimEnd('/');
+        Assert.Equal($$$"""{"plan_id":"P-10","custom_id":"{{{slug}}}","application_context":{"return_url":"{{{origin}}}/billing/paypal/return?ref={{{slug}}}","cancel_url":"{{{origin}}}/billing/paypal/cancel?ref={{{slug}}}"}}""", subscription.Body);
         return ("P-10", slug, subscription.RequestId!);
     }
 

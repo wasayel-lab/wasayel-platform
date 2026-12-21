@@ -20,7 +20,7 @@ public static class PayPalOwnerLinkFlow
 {
     public static async Task<IResult> RequestAsync(
         string slug, IDocumentSession session, StudioAuth auth,
-        PayPalGateway paypal, AuditWriter audit, CancellationToken ct = default)
+        PayPalGateway paypal, AuditWriter audit, string origin, CancellationToken ct = default)
     {
         var plan = await session.LoadAsync<TenantPlan>(slug, ct);
         var bound = string.IsNullOrWhiteSpace(plan?.PlanId)
@@ -35,7 +35,9 @@ public static class PayPalOwnerLinkFlow
         var key = PayPalSurface.LinkKey(slug, payPalPlanId!);
         var result = await paypal.CreateSubscriptionAsync(
             ProviderCall.ForChannel(OutboundUnits.BillingPayPalLinkCreate, slug, key),
-            payPalPlanId!, slug, key, ct);
+            payPalPlanId!, slug, key,
+            PayPalOrderPolicy.ReturnUrl(origin, slug),
+            PayPalOrderPolicy.CancelUrl(origin, slug), ct);
 
         if (!string.IsNullOrWhiteSpace(result.FailureReason))
             return PayPalSurface.OwnerLinkFailed(PayPalFailure.ScreenCode(result.FailureReason));

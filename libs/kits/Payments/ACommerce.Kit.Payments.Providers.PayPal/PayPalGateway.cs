@@ -126,12 +126,13 @@ public sealed class PayPalGateway
     /// <c>custom_id</c>.</summary>
     public Task<SubscriptionResult> CreateSubscriptionAsync(
         ProviderCall call, string payPalPlanId, string tenantSlug, string idempotencyKey,
-        CancellationToken ct = default)
+        string? returnUrl = null, string? cancelUrl = null, CancellationToken ct = default)
         => _provider is null
             ? Task.FromResult(new SubscriptionResult(
                 "", false, default, "PayPal غَير مُهَيَّأ في هذِه النُسخَة."))
             : _provider.CreateSubscriptionAsync(
-                call, new SubscriptionRequest(tenantSlug, payPalPlanId, 0m, ""), idempotencyKey, ct);
+                call, new SubscriptionRequest(tenantSlug, payPalPlanId, 0m, "", returnUrl, cancelUrl),
+                idempotencyKey, ct);
 }
 
 public static class PayPalExtensions

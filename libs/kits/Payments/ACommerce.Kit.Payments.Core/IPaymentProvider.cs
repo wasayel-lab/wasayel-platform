@@ -44,7 +44,9 @@ public sealed record SubscriptionRequest(
     string CustomerId,
     string PlanId,
     decimal MonthlyAmountSar,
-    string CustomerPhone);
+    string CustomerPhone,
+    string? ReturnUrl = null,
+    string? CancelUrl = null);
 
 public enum PaymentStatus
 {

@@ -475,8 +475,8 @@ public class PaymentsRequestShapeCharacterizationTests(ITestOutputHelper output)
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         Assert.Equal("https://www.paypal.com/webapps/billing/subscriptions?ba_token=BA-3", world.Read<TenantPlan>(BillingSlug)!.PayPalApproveUrl);
         Assert.Equal(new[] { TokenLine, """
-            POST https://api-m.paypal.com/v1/billing/subscriptions · v1.1 · رُؤوس [Authorization,PayPal-Request-Id] · auth Bearer A21AA · rid wsl-s-dc9edcf5b4e0500276c4f432 · prefer — · مُحتَوى [Content-Type: application/json; charset=utf-8] · جِسم {"plan_id":"P-10","custom_id":"ejar"}
-            """ }, calls.Requests.Select(r => r.Line).ToArray());
+            POST https://api-m.paypal.com/v1/billing/subscriptions · v1.1 · رُؤوس [Authorization,PayPal-Request-Id] · auth Bearer A21AA · rid wsl-s-dc9edcf5b4e0500276c4f432 · prefer — · مُحتَوى [Content-Type: application/json; charset=utf-8] · جِسم {"plan_id":"P-10","custom_id":"ejar","application_context":{"return_url":"{origin}/billing/paypal/return?ref=ejar","cancel_url":"{origin}/billing/paypal/cancel?ref=ejar"}}
+            """ }, calls.Requests.Select(r => Regex.Replace(r.Line, @"http://127\.0\.0\.1:\d+", "{origin}")).ToArray());
     }
 
     /// <summary><b>طَلَبُ دَفعٍ مَرِن</b>: الرَمزُ ثُمَّ <c>POST /v2/checkout/orders</c> بِمَرجِعِنا ومِفتاحِه.</summary>

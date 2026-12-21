@@ -139,7 +139,7 @@ public static class PayPalEndpoints
 
             var by = admin.User is { } u ? $"studio · {u.Id}" : "platform-admin";
             var result = await paypal.CreateSubscriptionAsync(ProviderCall.ForChannel(OutboundUnits.BillingPayPalLinkCreate, slug, PayPalSurface.LinkKey(slug, payPalPlanId!)),
-                payPalPlanId!, slug, PayPalSurface.LinkKey(slug, payPalPlanId!), http.RequestAborted);
+                payPalPlanId!, slug, PayPalSurface.LinkKey(slug, payPalPlanId!), PayPalOrderPolicy.ReturnUrl(PayPalOrderSurface.OriginFrom(http.Request), slug), PayPalOrderPolicy.CancelUrl(PayPalOrderSurface.OriginFrom(http.Request), slug), http.RequestAborted);
 
             // ─── فَشَلُ PayPal يُسَمّى، ولا يُخفى خَلفَ «تَعَذَّرَ» ───
             //
@@ -351,7 +351,7 @@ public static class PayPalEndpoints
                 return Results.StatusCode(StatusCodes.Status403Forbidden);
 
             return await PayPalOwnerLinkFlow.RequestAsync(
-                slug, session, auth, paypal, audit, http.RequestAborted);
+                slug, session, auth, paypal, audit, PayPalOrderSurface.OriginFrom(http.Request), http.RequestAborted);
         }).DisableAntiforgery();
 
         return app;

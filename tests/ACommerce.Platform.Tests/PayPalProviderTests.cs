@@ -263,7 +263,9 @@ public class PayPalProviderTests
                 """);
 
         var result = await Provider(handler).CreateSubscriptionAsync(Call,
-            new SubscriptionRequest("ejar", "P-PLAN-9", 0m, ""), "key-1");
+            new SubscriptionRequest("ejar", "P-PLAN-9", 0m, "",
+                "https://wasayel.com/billing/paypal/return?ref=ejar",
+                "https://wasayel.com/billing/paypal/cancel?ref=ejar"), "key-1");
 
         Assert.Equal("I-SUB1", result.SubscriptionId);
         Assert.False(result.IsActive);
@@ -278,6 +280,9 @@ public class PayPalProviderTests
         using var body = JsonDocument.Parse(handler.Bodies[1]!);
         Assert.Equal("P-PLAN-9", body.RootElement.GetProperty("plan_id").GetString());
         Assert.Equal("ejar", body.RootElement.GetProperty("custom_id").GetString());
+        var context = body.RootElement.GetProperty("application_context");
+        Assert.Equal("https://wasayel.com/billing/paypal/return?ref=ejar", context.GetProperty("return_url").GetString());
+        Assert.Equal("https://wasayel.com/billing/paypal/cancel?ref=ejar", context.GetProperty("cancel_url").GetString());
     }
 
     [Fact]

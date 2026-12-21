@@ -355,11 +355,19 @@ public sealed class PayPalPaymentProvider : IPaymentProvider
         // ‏PayPal-Request-Id هُوَ مِفتاحُ مَرَّة-واحِدَة عِندَ PayPal —
         // نَفسُ دَورِ `X-Idempotency-Key` في Moyasar، بِاسمٍ آخَر.
         msg.Headers.Add(RequestIdHeader, idempotencyKey);
-        msg.Content = JsonContent.Create(new Dictionary<string, object>
+        var requestBody = new Dictionary<string, object>
         {
             ["plan_id"]   = req.PlanId,
             ["custom_id"] = req.CustomerId,
-        });
+        };
+        if (!string.IsNullOrWhiteSpace(req.ReturnUrl) || !string.IsNullOrWhiteSpace(req.CancelUrl))
+        {
+            var context = new Dictionary<string, object>();
+            if (!string.IsNullOrWhiteSpace(req.ReturnUrl)) context["return_url"] = req.ReturnUrl!;
+            if (!string.IsNullOrWhiteSpace(req.CancelUrl)) context["cancel_url"] = req.CancelUrl!;
+            requestBody["application_context"] = context;
+        }
+        msg.Content = JsonContent.Create(requestBody);
 
         using var resp = await SendAsync(send, msg, ct);
         var body = await resp.Content.ReadAsStringAsync(ct);

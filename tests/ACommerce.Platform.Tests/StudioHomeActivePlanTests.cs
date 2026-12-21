@@ -41,11 +41,11 @@ public class StudioHomeActivePlanTests
         return "";
     }
 
-    /// <summary><b>اللافِتَةُ كَما كانَت، والسارِيَةُ سَطرٌ في صَفِّ مَتجَرِها</b> (‏2026-10-13 — انقَلَبَ بِقَرارٍ مَرئِيٍّ مِن
-    /// <c>Today_an_active_plan_renders_nowhere_on_the_studio_home</c>، شَطرُه الأَخيرُ وَحدَه): اللافِتَةُ لِـ<c>Renewable</c> و
-    /// <c>Renewable</c> لا يَعُدُّ <c>Active</c> — لَم يُمَسّ — وصَفُّ المَتجَرِ يَرسُمُ <c>ActivePlanLine</c> حَيثُ تُعيدُ سَطراً.</summary>
+    /// <summary><b>اللافِتَةُ لِلمَتاجِرِ القابِلَةِ لِلتَّجديدِ أَوِ الدَفعِ، والسارِيَةُ سَطرٌ في صَفِّ مَتجَرِها</b> (‏2026-10-13،
+    /// ثُمَّ ‏2026-12-21: صارَت <c>Renewable</c> تَشمَلُ السارِيَةَ إِذا كانَ لَها رابِطٌ مَخزونٌ أَو كانَ الدَفعُ جاهِزاً): وصَفُّ المَتجَرِ يَرسُمُ
+    /// <c>ActivePlanLine</c> حَيثُ تُعيدُ سَطراً.</summary>
     [Fact]
-    public void The_banner_is_unchanged_and_an_active_plan_renders_one_line_in_its_store_row()
+    public void The_banner_covers_active_payable_stores_and_an_active_plan_renders_one_line_in_its_store_row()
     {
         var home = Home();
         Assert.Single(Regex.Matches(home, Regex.Escape("myApps.Where(a => Renewable(a.Slug))")));
@@ -55,6 +55,8 @@ public class StudioHomeActivePlanTests
         Assert.Contains("TenantPlanState.Grace", renewable.Groups["body"].Value, StringComparison.Ordinal);
         Assert.Contains("TenantPlanState.Suspended", renewable.Groups["body"].Value, StringComparison.Ordinal);
         Assert.DoesNotContain("TenantPlanState.Active", renewable.Groups["body"].Value, StringComparison.Ordinal);
+        Assert.Contains("PayPalUrl(slug)", renewable.Groups["body"].Value, StringComparison.Ordinal);
+        Assert.Contains("OwnerPayPalReady(slug)", renewable.Groups["body"].Value, StringComparison.Ordinal);
 
         var now = new DateTime(2026, 10, 13, 12, 0, 0, DateTimeKind.Utc);
         var active = new TenantPlan { Id = "probe", PlanId = "manual", StartsAt = now.AddDays(-1), ExpiresAt = now.AddDays(29) };
