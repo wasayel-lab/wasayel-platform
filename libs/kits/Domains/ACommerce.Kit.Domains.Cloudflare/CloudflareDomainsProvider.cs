@@ -23,7 +23,7 @@ public sealed class CloudflareDomainsProvider
     public async Task<CloudflareHostnameResult> CreateCustomHostnameAsync(
         ProviderCall call, string hostname, CancellationToken ct = default)
     {
-        using var msg = Request(HttpMethod.Post, _baseUrl, new Dictionary<string, object>
+        var body = new Dictionary<string, object>
         {
             ["hostname"] = hostname,
             ["ssl"] = new Dictionary<string, object>
@@ -35,7 +35,10 @@ public sealed class CloudflareDomainsProvider
                     ["min_tls_version"] = CloudflareEnvironment.MinTlsVersion,
                 },
             },
-        });
+        };
+        if (!string.IsNullOrWhiteSpace(_opts.FallbackOrigin))
+            body["custom_origin_server"] = _opts.FallbackOrigin.Trim();
+        using var msg = Request(HttpMethod.Post, _baseUrl, body);
         return await SendHostnameAsync(call, msg, ct);
     }
 

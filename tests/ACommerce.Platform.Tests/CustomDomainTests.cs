@@ -277,6 +277,7 @@ public class CustomDomainTests
         Assert.Contains("\"origin\":\"fallback.wasayel.com\"", handler.Calls[0].Body);
         Assert.Equal("POST", handler.Calls[1].Method);
         Assert.EndsWith("/zones/zone-1/custom_hostnames", handler.Calls[1].Url);
+        Assert.Contains("\"custom_origin_server\":\"fallback.wasayel.com\"", handler.Calls[1].Body);
     }
 
     [Fact]
