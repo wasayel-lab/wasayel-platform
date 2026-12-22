@@ -114,6 +114,7 @@ public static class TenantConfigCodes
     /// <summary><b>دَورٌ يَدخُلُ المَتجَرَ ومُضيفُه (<c>{slug}-{rolehost}</c>) اسمُ مَتجَرٍ قائِم</b> (‏2026-11-07، ADR-050 §٤ · W13-4·C2b·4 — <see cref="RoleHostCollision"/>).
     /// يَقولُه السَطحانِ مِن القامُوس (<c>roles.save.err_role_host_taken</c>).</summary>
     public const string RoleHostTaken = "role_host_taken";
+    public const string RoleLimitTrial = "role_limit_trial";
 
     public const string DomainInvalid = "domain_invalid";
     public const string DomainManaged = "domain_managed";
@@ -131,6 +132,7 @@ public static class TenantConfigCodes
         CategoryKindUnknown,   // ‏2026-10-29، قَرارُ المالِك د25
         NameTooLong, TagLineTooLong, CityTooLong,   // ‏2026-11-07، W13-1·SEC2-C1-2
         RoleHostTaken,   // ‏2026-11-07، W13-4·C2b·4
+        RoleLimitTrial,
         DomainInvalid, DomainManaged, DomainTaken, DomainNotSet, DomainUnavailable, DomainCloudflareError,
     };
 }

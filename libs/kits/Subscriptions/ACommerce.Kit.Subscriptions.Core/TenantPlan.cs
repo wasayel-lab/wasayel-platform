@@ -101,6 +101,10 @@ public sealed class TenantPlan
     public string SetBy { get; set; } = "";
     public DateTime SetAt { get; set; } = DateTime.UtcNow;
 
+    /// <summary>مَفاتيحُ تَنبيهاتِ الانتِهاءِ الَّتي أُرسِلَت — مِفتاحٌ لِكُلِّ
+    /// <see cref="ExpiresAt"/> فَلا تَتَكَرَّرُ الرِسالَةُ عَن نَفسِ الفَترَة.</summary>
+    public List<string> ReminderKeys { get; set; } = new();
+
     // ═══ PayPal — ثَلاثَةُ حُقولٍ، ولا واحِدٌ مِنها يَدخُل القَرار ═════
     //
     // **والتَكافُؤُ الصِفريُّ يَبقى كَما هُوَ**: كُلُّها `null`
@@ -434,6 +438,45 @@ public static class TenantPlanPolicy
             System.Globalization.DateTimeStyles.AssumeUniversal
             | System.Globalization.DateTimeStyles.AdjustToUniversal, out var at)
             ? at : null;
+    }
+}
+
+// ═══ تَنبيهُ انتِهاءِ الباقَة — قَرارٌ نَقِيّ بِلا وَقتٍ ولا قاعِدَة ════
+
+/// <summary>
+/// <para><b>مَتى يَستَحِقُّ المُستَأجِرُ تَنبيهَ بَريدٍ واحِداً عِندَ انتِهاءِ باقَتِه</b> —
+/// بَعدَ <see cref="TenantPlan.ExpiresAt"/> وَقَبلَ <see cref="TenantPlanPolicy.HiddenAt"/> (خِلالَ مُهلَةِ السَماح)،
+/// والباقَةُ <c>active</c> غَيرُ مَوقوفَةٍ يَدَوِيّاً. والمِفتاحُ مَبنيٌّ عَلى
+/// <see cref="TenantPlan.ExpiresAt"/> نَفسِه فَتَمديدُ الفَترَةِ يَفتَحُ تَنبيهاً جَديداً
+/// عِندَ انتِهائِها الجَديد، ولا تَتَكَرَّرُ الرِسالَةُ لِنَفسِ الانتِهاء.</para>
+/// </summary>
+public static class PlanReminderPolicy
+{
+    public const string KeyPrefix = "expiry-";
+
+    public static string KeyFor(TenantPlan plan)
+        => KeyPrefix + plan.ExpiresAt.Ticks.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    public static bool IsDue(TenantPlan? plan, DateTime nowUtc)
+    {
+        if (plan is null) return false;
+        if (!string.Equals(plan.Status, PlatformPlanStatuses.Active, StringComparison.Ordinal)) return false;
+        if (plan.ExpiresAt == default || plan.ExpiresAt <= plan.StartsAt) return false;
+        if (nowUtc < plan.ExpiresAt) return false;
+        var hiddenAt = TenantPlanPolicy.HiddenAt(plan);
+        if (hiddenAt is null || nowUtc > hiddenAt.Value) return false;
+        var keys = plan.ReminderKeys ?? new();
+        return !keys.Contains(KeyFor(plan), StringComparer.Ordinal);
+    }
+
+    public static void MarkSent(TenantPlan plan)
+    {
+        plan.ReminderKeys ??= new();
+        var key = KeyFor(plan);
+        if (!plan.ReminderKeys.Contains(key, StringComparer.Ordinal))
+            plan.ReminderKeys.Add(key);
+        if (plan.ReminderKeys.Count > 12)
+            plan.ReminderKeys.RemoveRange(0, plan.ReminderKeys.Count - 12);
     }
 }
 

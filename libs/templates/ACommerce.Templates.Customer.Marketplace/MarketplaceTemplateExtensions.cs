@@ -171,6 +171,9 @@ public static class MarketplaceTemplateExtensions
         services.AddScoped<Services.Deals.DealsService>();
         // إشعاراتُ الصَفقَةِ عَلى الأُنبوبِ القائِم (P1-5) — تَحقِنُ المَخزَنَ والجَرَسَ والدَفعَ.
         services.AddScoped<Services.Deals.DealNotices>();
+        // تَنبيهُ انتِهاءِ باقَةِ المَتجَرِ بِالبَريد — خَدمَةٌ scoped تُشَغِّلُها
+        // `PlanReminderWorker` الدَورِيَّةُ في التَطبيق.
+        services.AddScoped<Services.PlanNotices.PlanReminderService>();
         // تَقييمُ الطَرَفِ الآخَرِ خَلفَ بَوّابَتِه (‏ADR-033 §٦‑ح) — عَلى خِدمَتَي الصَفَقاتِ والتَقييماتِ القائِمَتَين.
         services.AddScoped<Services.Deals.DealReviews>();
         // شَحنُ الصَفَقاتِ عَبرَ OTO (‏ADR-033 الخُطوَة 3) — عَلى خِدمَةِ الصَفَقاتِ القائِمَةِ وعَميلِ OTO
@@ -2506,7 +2509,7 @@ public static class MarketplaceTemplateExtensions
             await LogTenantConfigChangeAsync(audit, req, slug, auth, RolesSaveService.AuditAction);
 
             await using var s = store.LightweightSession();
-            var result = await RolesSaveService.SaveAsync(s, slug, TenantConfigSurface.ReadRoles(req));
+            var result = await RolesSaveService.SaveAsync(s, slug, TenantConfigSurface.ReadRoles(req), maxRoles: await Services.Incubator.StudioTrialPolicy.RoleLimitForTenantAsync(store, slug));
             if (result.Ok) await s.SaveChangesAsync();
 
             return TenantConfigSurface.Outcome(result,
@@ -4118,7 +4121,7 @@ public static class MarketplaceTemplateExtensions
             await LogTenantConfigChangeAsync(audit, req, slug, auth, RolesSaveService.AuditAction);
 
             await using var s = store.LightweightSession();
-            var result = await RolesSaveService.SaveAsync(s, slug, TenantConfigSurface.ReadRoles(req));
+            var result = await RolesSaveService.SaveAsync(s, slug, TenantConfigSurface.ReadRoles(req), maxRoles: await Services.Incubator.StudioTrialPolicy.RoleLimitForTenantAsync(store, slug));
             if (result.Ok) await s.SaveChangesAsync();
 
             return TenantConfigSurface.Outcome(result,
@@ -4250,8 +4253,8 @@ public static class MarketplaceTemplateExtensions
             // الكِتابَة). والآن المَصنَعُ يُعيدُ الوَثيقَةَ ولا يَكتُبُها، و`RecordStoreBuiltAsync` يُعيدُ السُؤالَ ويُدرِجُ ويَعُدُّ مَعاً؛ والسُؤالُ أَعلاه
             // يَبقى رَدّاً قَبلَ قِراءَةِ حَقل.
             var tenant = await factory.CreateAsync(form.Slug, form.Name, form.Color, form.TagLine, city: "",
-                pattern: "", sector: "", authChannel: channel, ownerId: ownerId, sourceAnalysisId: null, write: false);
-            var birth = await tier.RecordStoreBuiltAsync(ownerId, s => s.Insert(tenant));
+                pattern: "", sector: "", authChannel: channel, ownerId: ownerId, sourceAnalysisId: null, write: false); await tier.PrepareTrialTenantAsync(ownerId, tenant);
+            var birth = await tier.RecordStoreBuiltAsync(ownerId, s => s.Insert(tenant)); if (birth.Outcome == Services.Incubator.StudioTierService.StoreBirthOutcome.Born) await tier.EnsureTrialPlanAsync(ownerId, form.Slug);
             if (birth.Outcome != Services.Incubator.StudioTierService.StoreBirthOutcome.Born && await factory.RepeatOfAsync(ownerId, form) is { } ownStore)
                 return Results.Redirect(ownStore);
             return birth.Outcome switch

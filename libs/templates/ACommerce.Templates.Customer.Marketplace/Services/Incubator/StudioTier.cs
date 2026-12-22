@@ -1,3 +1,5 @@
+using ACommerce.Kit.Subscriptions;
+using ACommerce.Kit.Tenants;
 using ACommerce.Platform.I18n;
 using Marten;
 
@@ -386,7 +388,14 @@ public sealed class StudioTierService
                    ?? throw new InvalidOperationException("user not found");
         // نُسخَة مُنفَصِلَة عَن أَيّ تَتَبُّع — التَعديل هُنا عَرضٌ لا حِفظ.
         ApplyPeriodRollover(user, DateTime.UtcNow);
-        return (user, TierCatalog.For(user.Tier));
+        var limits = TierCatalog.For(user.Tier);
+        if (StudioTrialPolicy.HasTrial(user))
+        {
+            var limit = await StudioTrialPolicy.EffectiveStoreLimitAsync(
+                qs, user, limits.StoresMax, DateTime.UtcNow, ct);
+            if (limit != limits.StoresMax) limits = limits with { StoresMax = limit };
+        }
+        return (user, limits);
     }
 
     /// <summary>
@@ -465,7 +474,7 @@ public sealed class StudioTierService
             await using var s = _store.LightweightSession(StudioAuth.Tenant);
             var user = await s.LoadAsync<StudioUser>(ownerId, ct) ?? throw new InvalidOperationException("user not found");
             ApplyPeriodRollover(user, DateTime.UtcNow);
-            var limit = TierCatalog.For(user.Tier).StoresMax;
+            var limit = await StudioTrialPolicy.EffectiveStoreLimitAsync(s, user, TierCatalog.For(user.Tier).StoresMax, DateTime.UtcNow, ct);
             if (user.StoresBuilt >= limit)
                 return new(StoreBirthOutcome.QuotaReached, new(false, user.StoresBuilt, limit, StudioUpgradeReason.Stores));
 
@@ -489,6 +498,57 @@ public sealed class StudioTierService
 
     private static bool Holds<T>(Exception ex) where T : Exception
         => ex is T || (ex is AggregateException all && all.Flatten().InnerExceptions.Any(e => e is T));
+
+    public async Task PrepareTrialTenantAsync(Guid ownerId, Tenant tenant, CancellationToken ct = default)
+    {
+        if (tenant.Roles.Count <= StudioTrialPolicy.MaxRoles) return;
+        await using var s = _store.LightweightSession(StudioAuth.Tenant);
+        var user = await s.LoadAsync<StudioUser>(ownerId, ct);
+        if (!StudioTrialPolicy.HasTrial(user)) return;
+        if (!string.IsNullOrWhiteSpace(user!.TrialTenantSlug))
+        {
+            var plan = await s.LoadAsync<TenantPlan>(user.TrialTenantSlug, ct);
+            if (StudioTrialPolicy.PlanReplacesTrial(user, plan)) return;
+        }
+        tenant.Roles = tenant.Roles.Take(StudioTrialPolicy.MaxRoles).ToList();
+    }
+
+    public async Task EnsureTrialPlanAsync(Guid ownerId, string slug, CancellationToken ct = default)
+    {
+        await using var s = _store.LightweightSession(StudioAuth.Tenant);
+        var user = await s.LoadAsync<StudioUser>(ownerId, ct);
+        if (!StudioTrialPolicy.HasTrial(user)) return;
+        var tenant = await s.LoadAsync<Tenant>(slug, ct);
+        if (tenant is null || tenant.OwnerUserId != ownerId) return;
+
+        if (!string.IsNullOrWhiteSpace(user!.TrialTenantSlug)
+            && !string.Equals(user.TrialTenantSlug, slug, StringComparison.Ordinal))
+            return;
+
+        var existing = await s.LoadAsync<TenantPlan>(slug, ct);
+        if (existing is not null)
+        {
+            if (existing.Status == PlatformPlanStatuses.Stopped
+                || StudioTrialPolicy.PlanReplacesTrial(user, existing)) return;
+            if (string.IsNullOrEmpty(user.TrialTenantSlug))
+            {
+                user.TrialTenantSlug = slug;
+                s.Store(user);
+                try { await s.SaveChangesAsync(ct); }
+                catch (Exception ex) when (Holds<JasperFx.ConcurrencyException>(ex)) { }
+            }
+            return;
+        }
+
+        var plan = StudioTrialPolicy.TrialPlanFor(slug, user, DateTime.UtcNow);
+        if (!TenantPlanPolicy.IsValid(plan)) return;
+        s.Store(plan);
+        user.TrialTenantSlug = slug;
+        s.Store(user);
+        try { await s.SaveChangesAsync(ct); }
+        catch (Exception ex) when (Holds<JasperFx.ConcurrencyException>(ex)
+            || Holds<JasperFx.DocumentAlreadyExistsException>(ex)) { }
+    }
 
     /// <summary>كِتابَةُ العَدّادِ الوَحيدَة.</summary>
     private static readonly Action<StudioUser> CountStore = u => u.StoresBuilt++;

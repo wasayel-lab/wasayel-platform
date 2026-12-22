@@ -965,6 +965,7 @@ public sealed class AgentToolExecutor
             var birth = await tierService.RecordStoreBuiltAsync(counted, Insert, ct);
             if (birth.Outcome == Services.Incubator.StudioTierService.StoreBirthOutcome.SlugTaken) return (false, taken);
             if (birth.Outcome == Services.Incubator.StudioTierService.StoreBirthOutcome.QuotaReached) return LimitRefusal(birth.Gate);
+            if (birth.Outcome == Services.Incubator.StudioTierService.StoreBirthOutcome.Born) await tierService.EnsureTrialPlanAsync(counted, slug, ct);
         }
         else
         {
@@ -1033,6 +1034,7 @@ public sealed class AgentToolExecutor
 
     /// <summary>مِفتاحُ نَصِّ تَصادُمِ مُضيفِ الدَور — نَفسُه في سَطحَي الحِفظ (‏2026-11-11، C2b-P3-03).</summary>
     public const string RoleHostTakenKey = "roles.save.err_role_host_taken";
+    public const string RoleLimitTrialKey = "roles.save.err_role_limit_trial";
 
     /// <summary>
     /// <para><b>مَوضِع التِقاط</b>: البَحث صارَ في لَقطَة أَدوار
@@ -1069,6 +1071,9 @@ public sealed class AgentToolExecutor
         await using var s = _store.LightweightSession();
         var t = await s.LoadAsync<Tenant>(slug, ct);
         if (t is null) return (false, "المَتجَر غَير مَوجود.");
+        if (await Services.Incubator.StudioTrialPolicy.RoleLimitForTenantAsync(_store, slug, ct) is int maxRoles
+            && roles.Count > maxRoles)
+            return (false, $"{Services.TenantConfig.TenantConfigCodes.RoleLimitTrial}: {LocaleCatalog.Text(LocaleCatalog.Arabic, RoleLimitTrialKey)}");
         // ‏(‏2026-11-07، W13-4·C2b·4) دَورٌ يَدخُلُ ومُضيفُه اسمُ مَتجَرٍ قائِم — يُرَدُّ بِرَمزِه كَحِفظِ الأَدوارِ في السَطحَين.
         var held = t.Roles.Select(x => x.CatalogSlug).ToHashSet(StringComparer.Ordinal);
         if (await Services.TenantConfig.RoleHostCollision.FirstTakenAsync(s, slug, roles.Select(x => x.CatalogSlug).Where(c => !held.Contains(c)), ct) is { } takenHost)

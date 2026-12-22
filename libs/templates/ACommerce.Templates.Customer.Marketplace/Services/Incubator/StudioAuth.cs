@@ -142,9 +142,11 @@ public sealed class StudioAuth
             ? (await s.Query<StudioUser>().Where(u => u.Email == subject).ToListAsync())
                 .FirstOrDefault()
             : PhoneNumber.Pick(await s.Query<StudioUser>().Where(u => phoneForms.Contains(u.Phone)).ToListAsync(), u => u.Phone, subject);
+        var isNewUser = user is null;
         user ??= method == StudioAuthMethod.Email
             ? new StudioUser { Id = Guid.NewGuid(), Email = subject }
             : new StudioUser { Id = Guid.NewGuid(), Phone = PhoneNumber.Canonical(subject) };
+        if (isNewUser) StudioTrialPolicy.StartTrial(user, DateTime.UtcNow);
         user.LastLoginAt = DateTime.UtcNow;
         s.Store(user);
         await s.SaveChangesAsync();

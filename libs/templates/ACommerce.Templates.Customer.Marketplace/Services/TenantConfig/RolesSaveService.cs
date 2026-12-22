@@ -106,12 +106,15 @@ public static class RolesSaveService
 
     public static async Task<TenantConfigResult> SaveAsync(
         IDocumentSession session, string slug, RolesSaveRequest r,
-        CancellationToken ct = default)
+        CancellationToken ct = default, int? maxRoles = null)
     {
         if (WhyInvalid(r) is { } code) return TenantConfigResult.Reject(code);
 
         var t = await session.LoadAsync<Tenant>(slug, ct);
         if (t is null) return TenantConfigResult.TenantMissing;
+
+        if (maxRoles is int max && RoleCatalog.All.Count(x => r.SelectedCatalogSlugs.Contains(x.Slug)) > max)
+            return TenantConfigResult.Reject(TenantConfigCodes.RoleLimitTrial);
 
         // ‏(‏2026-11-07، ADR-050 §٤ · W13-4·C2b·4 — يُلحَقُ ولا يُعادُ حَرفٌ فَوقَه) دَورٌ يَدخُلُ ومُضيفُه اسمُ مَتجَرٍ قائِمٍ يُرَدُّ ولا يُكتَبُ شَيء — والأَدوارُ القائِمَةُ لا تُسأَل.
         var held = t.Roles.Select(x => x.CatalogSlug).ToHashSet(StringComparer.Ordinal);

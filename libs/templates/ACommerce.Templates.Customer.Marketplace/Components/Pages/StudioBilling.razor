@@ -48,6 +48,8 @@
                 @if (user is not null)
                 {
                     var l = TierCatalog.For(currentTier);
+                    if (effectiveStoreLimit is int trialLimit && trialLimit != l.StoresMax)
+                        l = l with { StoresMax = trialLimit };
                     <span style="color:var(--st-muted);font-size:13px;display:block;margin-top:6px;">
                         @* ‏W13-1·٧ (ADR-049 §٧): المَتاجِرُ وَحدَها — التَحاليلُ والتَحسيناتُ خَرَجَت مِن الرِحلَة. *@
                         @((MarkupString)"\n                        ")@L.Markup("studio.billing.consumed")
@@ -122,6 +124,7 @@
 @code {
     StudioUser? user;
     string? currentTier;
+    int? effectiveStoreLimit;
 
     [SupplyParameterFromQuery] public string? Err { get; set; }
 
@@ -144,7 +147,16 @@
     {
         Auth.Load();
         if (!Auth.IsAuthenticated) return;
-        user = await TierSvc.GetUserAsync(Auth.UserId!.Value);
+        try
+        {
+            var read = await TierSvc.ReadWithLimitsAsync(Auth.UserId!.Value);
+            user = read.User;
+            effectiveStoreLimit = read.Limits.StoresMax;
+        }
+        catch (InvalidOperationException)
+        {
+            user = await TierSvc.GetUserAsync(Auth.UserId!.Value);
+        }
         currentTier = user?.Tier ?? "spark";
     }
 }
