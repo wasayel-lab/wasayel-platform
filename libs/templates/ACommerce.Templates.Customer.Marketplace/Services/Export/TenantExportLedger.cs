@@ -17,6 +17,7 @@ using ACommerce.Platform.Providers;
 using ACommerce.Platform.Shared;
 using ACommerce.Templates.Customer.Marketplace.Services.Audit;
 using ACommerce.Templates.Customer.Marketplace.Services.Deals;
+using ACommerce.Templates.Customer.Marketplace.Services.Feedback;
 using ACommerce.Templates.Customer.Marketplace.Services.Incubator;
 
 namespace ACommerce.Templates.Customer.Marketplace.Services.Export;
@@ -269,6 +270,16 @@ public static class TenantExportLedger
             "(`scope:…`) **بِصِفرِ مُنادٍ اليَوم** — فَالمَوجودُ فِعلاً " +
             "جَلسَةٌ واحِدَةٌ مُشتَرَكَةٌ لِمُشرِفِ المَنَصَّة، وهي " +
             "بَياناتُنا لا بَياناتُ العَميل."),
+
+        new(typeof(PlatformSupportRequest), "-", ExportDisposition.ExcludeGlobal,
+            "طَلَباتُ الدَعمِ وَالشَكاوى المُوَجَّهَةُ إِلى فَريقِ وَسايِل نَفسِهِ — " +
+            "لَيسَت بَياناتِ مَتجَرٍ ولا تَخرُجُ مَعَ حَقيبَةِ العَميل، " +
+            "وَهي في نِطاقِ المَنَصَّةِ بِلا `tenant_id`."),
+
+        new(typeof(PlatformFeatureRequest), "-", ExportDisposition.ExcludeGlobal,
+            "طَلَباتُ المَيزاتِ وَتَصويتُ العُمَلاءِ عَلى تَطويرِ المَنَصَّةِ نَفسِها — " +
+            "سِجِلُّ تَخطيطٍ داخِليٌّ لا بَياناتِ مَتجَر، وَجَدوَلُه في نِطاقِ " +
+            "المَنَصَّةِ بِلا `tenant_id`."),
     };
 
     /// <summary>ما يَخرُجُ فِعلاً — بِتَرتيبِ السِجِلّ.</summary>

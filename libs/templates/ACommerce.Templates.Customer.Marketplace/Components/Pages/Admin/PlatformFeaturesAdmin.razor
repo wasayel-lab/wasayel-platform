@@ -1,0 +1,138 @@
+@page "/admin/features"
+@using ACommerce.Templates.Customer.Marketplace.Services.Feedback
+@inject ACommerce.Templates.Customer.Marketplace.Services.PlatformAdminGuard PlatformGuard
+@inject PlatformFeedbackService Feedback
+@inject L L
+
+@*
+    لَوحَةُ طَلَباتِ المَيزات (‏2026-12-23) — مُرتَّبَةٌ بِنَفسِ قاعِدَةِ
+    صَفحَةِ العُمَلاء (`PlatformFeedbackPolicy.OrderFeatures`)، وَفي
+    كُلِّ صَفٍّ تَحديثُ الحالَةِ وَالأَوَّلِيَّةِ وَرَدٌّ يُقرَؤُه صاحِبُ
+    الطَلَب. البَوّابَةُ قَبلَ أَيِّ استِعلام.
+*@
+
+<RequirePlatformAdmin>
+<AdminShell Title="@L["admin.features.topbar"]" Active="features">
+    <div class="studio-page-head">
+        <h1>@L.Markup("admin.features.title")</h1>
+        <p>@L.Markup("admin.features.subtitle")</p>
+    </div>
+
+    @if (Notice is not null)
+    {
+        <AcAlert Variant="success" Message="@Notice" />
+    }
+    @if (ErrorText is not null)
+    {
+        <AcAlert Variant="danger" Message="@ErrorText" />
+    }
+
+    @if (features.Count == 0)
+    {
+        <div class="st-card" style="text-align:center;padding:36px;color:var(--st-muted);">
+            @L.Markup("admin.features.empty")
+        </div>
+    }
+    else
+    {
+        <div class="studio-list">
+            @foreach (var f in features)
+            {
+                <div class="studio-list-row" style="cursor:default;display:block;">
+                    <div class="studio-list-body">
+                        <strong>@f.Title</strong>
+                        <span>
+                            <span class="st-chip @StatusClass(f.Status)">@StatusLabel(f.Status)</span>
+                            <span class="st-chip ac-chip-muted">@L.Markup("platform.features.priority") @PriorityLabel(f.Priority)</span>
+                            <span class="st-chip ac-chip-muted">@f.Votes @L.Markup("platform.features.votes_unit")</span>
+                            · @(string.IsNullOrEmpty(f.AuthorLabel) ? f.AuthorId.ToString() : f.AuthorLabel)
+                            · @L.Markup("platform.features.created") @f.CreatedAt.ToString("yyyy-MM-dd")
+                        </span>
+                        <p style="margin:8px 0;white-space:pre-wrap;">@f.Body</p>
+                        <form method="post" action="/admin/features/@(f.Id)/update">
+                            <div class="st-field">
+                                <label class="st-label">@L.Markup("admin.features.status_label")</label>
+                                <select class="st-input" name="status">
+                                    <option value="@PlatformFeatureStatuses.New">@StatusLabel(PlatformFeatureStatuses.New)</option>
+                                    <option value="@PlatformFeatureStatuses.Planned">@StatusLabel(PlatformFeatureStatuses.Planned)</option>
+                                    <option value="@PlatformFeatureStatuses.InProgress">@StatusLabel(PlatformFeatureStatuses.InProgress)</option>
+                                    <option value="@PlatformFeatureStatuses.Shipped">@StatusLabel(PlatformFeatureStatuses.Shipped)</option>
+                                    <option value="@PlatformFeatureStatuses.Declined">@StatusLabel(PlatformFeatureStatuses.Declined)</option>
+                                </select>
+                            </div>
+                            <div class="st-field">
+                                <label class="st-label">@L.Markup("admin.features.priority_label")</label>
+                                <select class="st-input" name="priority">
+                                    <option value="0" selected="@(f.Priority == 0)">@PriorityLabel(0)</option>
+                                    <option value="1" selected="@(f.Priority == 1)">@PriorityLabel(1)</option>
+                                    <option value="2" selected="@(f.Priority == 2)">@PriorityLabel(2)</option>
+                                    <option value="3" selected="@(f.Priority == 3)">@PriorityLabel(3)</option>
+                                </select>
+                            </div>
+                            <div class="st-field">
+                                <label class="st-label">@L.Markup("admin.features.note_label")</label>
+                                <textarea class="st-textarea" name="note" rows="2" maxlength="1000"
+                                          placeholder="@L["admin.features.note_placeholder"]">@f.AdminNote</textarea>
+                            </div>
+                            <button type="submit" class="st-btn st-btn-primary">@L.Markup("admin.features.submit")</button>
+                        </form>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</AdminShell>
+</RequirePlatformAdmin>
+
+@code {
+    [SupplyParameterFromQuery] public string? Msg { get; set; }
+    [SupplyParameterFromQuery] public string? Err { get; set; }
+
+    IReadOnlyList<FeatureRequestView> features = Array.Empty<FeatureRequestView>();
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!(await PlatformGuard.EvaluateAsync()).Allowed) return;
+        features = await Feedback.ListFeaturesAsync(null);
+    }
+
+    string? Notice => Msg == "saved" ? L["admin.features.msg_saved"] : null;
+
+    string? ErrorText => Err switch
+    {
+        "status_invalid" => L["admin.features.err_status_invalid"],
+        "priority_invalid" => L["admin.features.err_priority_invalid"],
+        "note_too_long" => L["admin.features.err_note_too_long"],
+        "not_found" => L["admin.features.err_not_found"],
+        null => null,
+        _ => L["admin.features.err_failed"]
+    };
+
+    string StatusLabel(string status) => status switch
+    {
+        PlatformFeatureStatuses.New => L["platform.features.status_new"],
+        PlatformFeatureStatuses.Planned => L["platform.features.status_planned"],
+        PlatformFeatureStatuses.InProgress => L["platform.features.status_in_progress"],
+        PlatformFeatureStatuses.Shipped => L["platform.features.status_shipped"],
+        PlatformFeatureStatuses.Declined => L["platform.features.status_declined"],
+        _ => status
+    };
+
+    static string StatusClass(string status) => status switch
+    {
+        PlatformFeatureStatuses.New => "st-chip-warning",
+        PlatformFeatureStatuses.Planned => "st-chip-warning",
+        PlatformFeatureStatuses.InProgress => "st-chip-success",
+        PlatformFeatureStatuses.Shipped => "st-chip-success",
+        PlatformFeatureStatuses.Declined => "ac-chip-muted",
+        _ => "ac-chip-muted"
+    };
+
+    string PriorityLabel(int priority) => PlatformFeedbackPolicy.ClampPriority(priority) switch
+    {
+        3 => L["platform.features.priority_3"],
+        2 => L["platform.features.priority_2"],
+        1 => L["platform.features.priority_1"],
+        _ => L["platform.features.priority_0"]
+    };
+}

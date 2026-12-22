@@ -82,7 +82,6 @@
   "auth.logout_everywhere.hint": "يُخرِجُ هذا الجِهازَ وكُلَّ جِهازٍ دَخَلتَ مِنه بِهذا الحِساب — ويَلزَمُ الدُخولُ بَعدَه مِن جَديد.",
   "listings.detail.contact": "تَواصُل مَع المُعلِن",
   "listings.detail.views": "مَشاهَدات",
-
   "listings.explore.title": "كلّ إعلانات {0}",
   "listings.explore.filters": "الفَلاتِر",
   "listings.explore.result_count": "{0} نَتيجَة",
@@ -104,23 +103,18 @@
   "listings.explore.empty_title": "لا إعلانات في هذه الفِئَة",
   "listings.explore.empty_message": "جَرِّب فِئَة أُخرى أو غَيِّر البَحث.",
   "listings.explore.empty_action": "إعادَة ضَبط الفَلاتِر",
-
   "listings.card.favorite_add": "أَضِف لِلمُفَضَّلَة",
   "listings.card.favorite_remove": "أَزِل مِن المُفَضَّلَة",
-
   "listings.price.rental": "{0} / {1}",
   "listings.price.per_month": "{0} / شَهرِيّ",
   "listings.price.monthly": "شَهرِيّ",
   "listings.price.negotiable": "حَسَب الاتِّفاق",
   "listings.price.starts_from": "يَبدَأ مِن {0}",
-
   "listings.create.err_quota": "نَفِدَت حِصَّة الإعلانات في باقَتِكَ الحاليَّة. جَدِّد باقَتَكَ أَو اختَر باقَةً أَوسَع لِتُواصِل النَشر.",
   "listings.create.err_quota_action": "عَرض الباقات",
   "listings.create.err_busy": "لَم تَكتَمِل العَمَلِيَّة — جَرِّب مَرَّةً أُخرى بَعدَ لَحظَة.",
-
   "listings.mine.err_not_owner": "هذا الإعلان لَيسَ مِن إعلاناتِك، أَو لَم يَعُد مَوجوداً.",
   "listings.detail.edit": "تَعديل الإعلان",
-
   "listings.edit.title": "تَعديل الإعلان",
   "listings.edit.login_title": "تَحتاج تَسجيل دُخول",
   "listings.edit.login_message": "سَجِّل دُخولكَ لِتُعَدِّل إعلانَكَ.",
@@ -143,12 +137,9 @@
   "listings.edit.err_title_short": "العُنوان أَقصَر مِن ثَلاثَة أَحرُف.",
   "listings.edit.err_price_invalid": "السِعر غَير صالِح — اكتُب رَقَماً مَوجَباً.",
   "listings.edit.err_no_change": "لَم يَتَغَيَّر شَيء، فَلَم يُحفَظ شَيء.",
-
-
   "common.unit.listing": "إعلان",
   "common.unit.role": "دَور",
   "common.unit.day": "يوم",
-
   "landing.nav.dashboard": "لوحَتي ←",
   "landing.nav.login": "تَسجيل الدُخول",
   "landing.hero.eyebrow": "مَتجَرٌ إلِكترونيٌّ مُتَعَدِّدُ البائِعين",
@@ -168,7 +159,6 @@
   "landing.stat.listings": "إجمالي الإعلانات",
   "landing.stat.roles": "أَدوار/تَطبيقات",
   "landing.stat.cities": "مُدُن مُغَطّاة",
-
   "legal.hub.title": "المَعلومات القانونيّة",
   "legal.hub.tab_terms": "الشُّروط والأَحكام",
   "legal.hub.tab_privacy": "الخُصوصِيَّة",
@@ -192,7 +182,6 @@
   "legal.terms.item_accuracy": "تَحَمُّل مَسؤولِيَّة دِقَّة بَياناتك ومُعامَلاتك.",
   "legal.terms.item_disputes": "قَبولُ أَن تَحسِمَ إدارَةُ المَتجَرِ أَيَّ نِزاعٍ عَلى صَفقَة: بِإلغائِها مَعَ رَدِّ ما دُفِع، أَو بِاستِئنافِها مِن مَرحَلَتِها، مَعَ إبلاغِ الطَّرَفَينِ بِالنَّتيجَة — دونَ مَساسٍ بِحَقِّكَ في اللُّجوءِ إلى الجِهاتِ المُختَصَّة.",
   "legal.terms.violations": "الانتِهاكات تُؤَدّي لِتَعليق فَوريّ بِلا تَعويض.",
-
   "legal.hub.tab_merchant": "بَياناتُ التاجِر",
   "legal.hub.tab_delay": "التَأَخُّرُ في التَسليم",
   "legal.merchant.title": "بَياناتُ التاجِرِ النِظامِيَّة",
@@ -204,13 +193,11 @@
   "legal.delay.title": "التَأَخُّرُ في التَسليمِ أَو التَنفيذ",
   "legal.delay.body": "[[ سِياسَةُ الإلغاءِ عِندَ التَأَخُّر — يَملَؤُها صاحِبُ المَتجَر ]]",
   "legal.listing.vendor_contact_note": "[[ وَسيلَةُ الاتِّصالِ بِالبائِعِ كَما تُعرَضُ عَلى الإعلان — يَملَؤُها صاحِبُ المَتجَر ]]",
-
   "plans.list.title": "الباقات",
   "plans.list.empty_title": "لا توجَد باقات بَعد",
   "plans.card.subscribe": "اشتِراك",
   "plans.card.login_cta": "دُخول للاشتِراك",
   "plans.list.empty_message": "لا توجَد باقات مُتاحَة حالِيّاً.",
-
   "shell.nav.favorites": "مُفَضَّلَة",
   "shell.nav.my_deals": "صَفقاتي",
   "shell.nav.cart": "السَّلَّة",
@@ -222,7 +209,6 @@
   "shell.nav.deals": "صَفقات",
   "shell.nav.manage": "إدارَة",
   "shell.nav.notifs_aria": "الإشعارات",
-
   "home.hero.search_in": "ابحَث في {0}",
   "home.hero.city_aria": "اختَر المَدينَة",
   "home.hero.city_all": "كلّ المُدُن",
@@ -252,16 +238,13 @@
   "home.empty.create_message": "كُن أَوَّل مَن يَنشُر هُنا — إعلانك سَيَظهَر في الرَئيسيَّة فَوراً.",
   "home.empty.create_action": "أَضِف أَوَّل إعلان",
   "home.empty.browse_message": "تَصَفَّح كُلّ الفِئات — الجَديد يَصِل أَوَّلاً إلى صَفحَة الاستِكشاف.",
-
   "common.action.view_all": "عَرض الكلّ",
-
   "roles.landing.pick_hint": "اختَر تَطبيقَكَ لِلمُتابَعَة",
   "roles.landing.have_account": "لَدَيكَ حِساب بِدَور مُعَيَّن؟ سَجِّل الدُخول",
   "roles.landing.browse": "تَصَفَّح المَتجَر دونَ تَسجيل",
   "roles.save.empty_warning": "تَنبيه: اختَر دَوراً واحِداً عَلى الأَقَلّ — الحِفظُ بِلا أَيِّ دَورٍ مُختارٍ يُرفَض ولا يُغَيِّرُ أَدوارَ المَتجَر.",
   "roles.save.err_empty_selection": "لَم يُحفَظ شَيء: اختَر دَوراً واحِداً عَلى الأَقَلّ مِن القائِمَة — مَتجَرٌ بِلا أَدوارٍ لا يُحفَظ.",
   "roles.save.err_role_host_taken": "لَم يُحفَظ شَيء: عُنوانُ تَطبيقِ أَحَدِ الأَدوارِ المُختارَةِ اسمُ مَتجَرٍ آخَرَ قائِم — اختَر غَيرَه أَو راجِع الإدارَة.",
-
   "roles.hero.rider_new_trip": "نَشر طَلَب مِشوار",
   "roles.hero.rider_my_requests": "طَلَباتي الحالِيَّة",
   "roles.hero.driver_open_trips": "مَشاوير مُتاحَة",
@@ -315,7 +298,6 @@
   "roles.seller.empty": "لا إعلانات بَعد. اِنشُر أَوَّل إعلان فَوقُ.",
   "roles.seller.all_listings": "كُلّ الإعلانات",
   "roles.greeting.rider_plain_dest": "أَهلاً، إلى أَين؟",
-
   "common.unit.km_value": "{0} كم",
   "common.unit.km": "كم",
   "common.unit.minutes_short": "{0}د",
@@ -324,7 +306,6 @@
   "common.unit.offer": "عَرض",
   "common.option.yes": "نَعَم",
   "common.option.choose": "— اختَر —",
-
   "rider.request.back": "الرُجوع",
   "rider.request.subtitle": "حَدِّد مَكان الانطِلاق وَ الوُصول، وَ سَيَصِلكَ سائِقون بِعُروض أَسعار.",
   "rider.request.err_invalid": "حُقول ناقِصَة — مَوقِع الانطِلاق وَ الوُصول مَطلوبان.",
@@ -335,7 +316,6 @@
   "rider.request.notes": "مُلاحَظات لِلسائِق (اختياريّ)",
   "rider.request.submit": "نَشر الطَلَب",
   "rider.request.suggested_price": "سِعر مَبدَئيّ مُقتَرَح (اختياريّ — {0})",
-
   "terms.page.title": "الشُروط والأَحكام",
   "terms.page.version_label": "إصدار",
   "terms.privacy.heading": "١. الخُصوصِيَّة.",
@@ -356,7 +336,6 @@
   "terms.conduct.body": "يُمنَع نَشر مُحتَوى\n                    عُنصُريّ، احتِياليّ، أَو يَنتَهِك القانون. الإبلاغ مُتاح،\n                    وَالحِساب يُمكِن إيقافه بِدون إشعار مُسبَق.",
   "terms.changes.body": "قَد نُحَدِّث الشُروط؛\n                    سَنُخطِركَ وَنَطلُب القَبول مَرَّة أُخرى لِلإصدار الجَديد.",
   "terms.notifications.body": "بِالـقَبول تُوافِق عَلى\n                    استِلام إشعارات تَطبيق وَ Web Push لِلرَسائِل وَالعُروض\n                    وَأَيّ إجراء يَتَطَلَّب انتِباهَكَ. يُمكِن إيقافها مِن\n                    إعدادات الجِهاز في أَيّ وَقت.",
-
   "me.login.title": "سَجِّل دُخولك أَوَّلاً",
   "me.name.title": "ما اسمُك؟",
   "me.name.lead": "يَظهَرُ اسمُكَ لِمَن تَتَعامَلُ مَعَه في هذا المَتجَر، ويُمكِنُكَ تَغييرُه مِن «حِسابي» مَتى شِئت.",
@@ -451,7 +430,6 @@
   "me.data.field_status": "الحالَة",
   "me.data.field_city": "المَدينَة",
   "me.data.listing_deleted": "مَحذوف",
-
   "support.login.title": "الدَعم يَحتاج تَسجيل دُخول",
   "support.login.message": "سَجِّل دُخولك لِفَتح طَلَب أو مُتابَعَة طَلَباتك.",
   "support.page.title": "الدَعم والشَكاوى",
@@ -461,7 +439,6 @@
   "support.new.submit": "إرسال الطَلَب",
   "support.list.heading": "طَلَباتي السابِقَة",
   "support.list.empty": "لا توجَد طَلَبات بَعد",
-
   "profile.login.title": "تَحتاج تَسجيل دُخول",
   "profile.login.message": "سَجِّل دُخولك لِتَعديل بَياناتك.",
   "profile.page.title": "تَعديل المَلَفّ الشَخصيّ",
@@ -477,9 +454,7 @@
   "profile.role.active_chip": "نَشِط",
   "profile.action.cancel": "إلغاء",
   "profile.action.save": "حِفظ التَعديلات",
-
   "common.unit.reply": "ردّ",
-
   "admin.nav.tenants": "المُستَأجِرون",
   "admin.nav.monitor": "المُراقَبَة",
   "admin.nav.audit": "التَّدقيق",
@@ -571,7 +546,6 @@
   "admin.monitor.no_desc": "بِلا وَصف",
   "admin.monitor.last_completed": "أَحدَث الجَلَسات المُكتَمِلَة",
   "admin.monitor.tier_price": "{0}/شَهر",
-
   "admin.new.identity": "الهُويَّة",
   "admin.new.slug": "مُعَرِّف URL (slug)",
   "admin.new.name": "الاسم العَرَبي",
@@ -634,7 +608,6 @@
   "theme.status.approved": "مُعتَمَد",
   "theme.status.rejected": "مَرفوض",
   "theme.status.pending": "مُعَلَّق",
-
   "studio.nav.home": "الرَئيسيَّة",
   "studio.nav.apps": "تَطبيقاتي",
   "studio.nav.create": "إنشاء",
@@ -721,7 +694,6 @@
   "studio.billing.per_month": "{0} / شَهر",
   "studio.billing.limits_only": "حُدودُ هذِه الباقَة",
   "upgrade.cta.per_month": "{0} / شَهر",
-
   "admin.guard.checking": "جارٍ التَّحَقُّق…",
   "admin.guard.need_auth_title": "دُخول مُشرِف المَنصَّة",
   "admin.guard.need_auth_sub": "هذه الصَفحَة لِمُشرِفي المَنصَّة فَقَط.",
@@ -744,7 +716,6 @@
   "searches.chip.disabled": "مُعَطَّل",
   "searches.action.pause": "إيقاف",
   "searches.action.resume": "تَفعيل",
-
   "studio.app.not_found": "التَّطبيق غَير مَوجود أَو لا تَملِكه.",
   "studio.app.saved": "تَمّ الحِفظ",
   "studio.app_categories.add_row": "إضافَة فِئَة",
@@ -780,7 +751,6 @@
   "categories.kind.outside": "خارِجَ القائِمَة — اختَر قيمَةً مِنها",
   "categories.kind.err_unknown": "تَجميعُ فِئَةٍ خارِجَ القائِمَة — اختَر لِكُلِّ فِئَةٍ تَجميعاً مِن القائِمَة ثُمَّ احفَظ.",
   "studio.app_nav.settings": "الإعدادات",
-
   "studio.app.attributes_sub": "حُقول مُخَصَّصَة لِلإعلانات والبروفايلات",
   "studio.app.attributes_title": "الخَصائِص الديناميكيَّة",
   "studio.app.auth_email": "بَريد",
@@ -816,8 +786,7 @@
   "studio.app.theme_sub": "اختَر حُزمَةَ أَلوانٍ مُنَسَّقَة — تُعرَضُ عَلى المَنَصَّةِ لِلاعتِماد",
   "studio.app.plans_title": "باقاتُ مَتجَرِك",
   "studio.app.plans_sub": "أَلِّف باقاتٍ لِمُستَخدِمي مَتجَرِك — حِصَّةَ نَشرٍ ومُدَّةً وسِعراً",
-  
-"studio.app.stat_auth": "قَناة الدُخول",
+  "studio.app.stat_auth": "قَناة الدُخول",
   "studio.app.stat_categories": "الفِئات",
   "studio.app.stat_city": "المَدينَة",
   "studio.app.stat_roles": "الأَدوار",
@@ -825,7 +794,6 @@
   "studio.app.view_study": "عَرض الدِراسَة ←",
   "studio.app_nav.my_board": "← لوحَتي",
   "studio.app_nav.preview": "مُعايَنَة التَّطبيق ↗",
-
   "studio.app_plans.title": "الباقات ·",
   "studio.app_plans.heading": "باقاتُ مَتجَرِك",
   "studio.app_plans.intro": "الباقَةُ حِصَّةُ نَشرٍ لِمُدَّةٍ مَعلومَة، يَراها مُستَخدِمو مَتجَرِكَ في صَفحَةِ الباقات. أَلِّفها هُنا وتَظهَرُ عِندَهُم فَوراً.",
@@ -854,9 +822,7 @@
   "studio.app_plans.err_quota_negative": "الحِصَّةُ لا تَكونُ سالِبَة — وهي رَصيدٌ سالِبٌ مِن أَوَّلِ يَوم.",
   "studio.app_plans.err_period": "المُدَّةُ يَومٌ فَأَكثَر — وإلّا انتَهَتِ الباقَةُ قَبلَ أَن تَبدَأ.",
   "studio.app_plans.err_period_long": "المُدَّةُ فَوقَ السَقفِ المُعلَن (730 يَوماً).",
-
-  
-"studio.app_theme.title": "المَظهَر ·",
+  "studio.app_theme.title": "المَظهَر ·",
   "studio.app_theme.heading": "مَظهَرُ مَتجَرِك",
   "studio.app_theme.intro": "اختَر حُزمَةَ أَلوانٍ مُنَسَّقَةً مِن حُزَمِ المَنَصَّة. اختِيارُكَ يُسَجَّلُ مُقتَرَحاً، وتَعتَمِدُه المَنَصَّةُ ثُمَّ يَظهَرُ لِزُوّارِ مَتجَرِك.",
   "studio.app_theme.propose": "اقتَرِح هذِه الحُزمَة",
@@ -866,7 +832,6 @@
   "studio.app_theme.state_approved": "مُعتَمَدَة — ظاهِرَةٌ لِزُوّارِ مَتجَرِك",
   "studio.app_theme.state_rejected": "لَم تُعتَمَد",
   "studio.app_theme.decision_note": "الاعتِمادُ قَرارُ المَنَصَّة: الحُزمَةُ المُعتَمَدَةُ تُبَثُّ لِكُلِّ زائِرٍ يَفتَحُ مَتجَرَك، ولِذلكَ تُراجَع.",
-
   "studio.keys.actor_choose": "اِختَر المُستَخدِم",
   "studio.keys.actor_hint": "المِفتاح يَتَصَرَّف بِاسم هذا المُستَخدِم، ولا يُحَرِّك إلّا صَفقاتٍ هُوَ طَرَفٌ فيها.",
   "studio.keys.actor_label": "الفاعِل",
@@ -905,7 +870,6 @@
   "studio.keys.state_revoked": "مُبطَل",
   "studio.keys.title": "مَفاتيح الـAPI ·",
   "studio.keys.usage_hint": "أَرسِله في رَأس الطَلَب هكَذا: Authorization: Bearer المِفتاح",
-
   "studio.export.nav_title": "اُخرُج بِبَياناتِك",
   "studio.export.nav_sub": "حَقيبَةٌ واحِدَةٌ فيها كُلُّ بَياناتِ مَتجَرِك — تُنَزَّل بِنَقرَة",
   "studio.export.title": "التَخارُج",
@@ -932,7 +896,6 @@
   "studio.export.err_slug_reserved": "هذا الاسمُ مَحجوزٌ لِلمَنَصَّة، ولا يُصَدَّر.",
   "studio.export.err_tenant_not_found": "لا مَتجَرَ بِهذا الاسم.",
   "studio.export.err_not_owner": "التَصديرُ لِمالِكِ المَتجَرِ وَحدَه.",
-
   "studio.providers.bind_action": "اِربِط",
   "studio.providers.bound_at": "رُبِطَ في",
   "studio.providers.cap_payments": "الدَفع",
@@ -961,7 +924,6 @@
   "studio.providers.state_active": "فَعّال",
   "studio.providers.state_revoked": "مَسحوب",
   "studio.providers.title": "التَكامُلات ·",
-
   "studio.app_branding.auth_email": "بَريد + OTP",
   "studio.app_branding.auth_email_hint": "كود ٦ خانات بِالبَريد الإلِكترونيّ",
   "studio.app_branding.auth_nafath": "نَفاذ",
@@ -987,7 +949,6 @@
   "studio.app_branding.save": "حِفظ التَّغييرات",
   "studio.app_branding.section_auth": "طَريقَة الدُخول",
   "studio.app_branding.title": "الهُوِيَّة ·",
-
   "studio.app_regions.add_city": "إضافَة مَدينَة",
   "studio.app_regions.city_placeholder": "اسم المَدينَة",
   "studio.app_regions.districts_label": "الأَحياء",
@@ -1000,14 +961,12 @@
   "studio.app_regions.remove_city": "حَذف المَدينَة",
   "studio.app_regions.save": "حِفظ التَّغطيَة",
   "studio.app_regions.title": "المُدُن والأَحياء ·",
-
   "studio.app_roles.default": "افتراضيّ",
   "studio.app_roles.heading": "الأَدوار / التَّطبيقات الفَرعيَّة",
   "studio.app_roles.intro_after": "مَع صَلاحيّات وحُقول مُخَصَّصَة.",
   "studio.app_roles.intro_before": "كُلّ دَور يَصبَح تَطبيقاً مُستَقِلّاً قابِلاً لِلتَّثبيت (",
   "studio.app_roles.save": "حِفظ الأَدوار",
   "studio.app_roles.title": "الأَدوار ·",
-
   "studio.app_listings.chip_deleted": "مَحذوف",
   "studio.app_listings.chip_hidden": "مُخفي",
   "studio.app_listings.confirm_delete": "تَأكيد الحَذف؟ غَير قابِل لِلتَّراجُع.",
@@ -1026,7 +985,6 @@
   "studio.app_listings.unhide": "إظهار",
   "studio.app_listings.view_unit": "مُشاهَدَة",
   "studio.app_nav.console": "التَّشغيل",
-
   "studio.app_tickets.empty": "لا تَذاكِر بَعد",
   "studio.app_tickets.heading": "تَذاكِر الدَّعم",
   "studio.app_tickets.intro": "إدارَة طَلَبات الدَّعم الواصِلَة مِن مُستَخدِمي تَطبيقك.",
@@ -1040,7 +998,6 @@
   "studio.app_tickets.status_closed": "مُغلَقَة",
   "studio.app_tickets.status_open": "مَفتوحَة",
   "studio.app_tickets.title": "التَّذاكِر ·",
-
   "studio.app_pwa.cancel": "إلغاء",
   "studio.app_pwa.clear_icon": "حَذف الأَيقونَة المُخَصَّصَة (العَودَة لِلتَوليد)",
   "studio.app_pwa.err_icon_large": "الأَيقونَة أَكبَر مِن ٢٥٦ كيلوبايت.",
@@ -1056,7 +1013,6 @@
   "studio.app_pwa.save": "حِفظ",
   "studio.app_pwa.setup_roles": "إعداد الأَدوار",
   "studio.app_pwa.title": "تَطبيقات الجَوّال ·",
-
   "studio.app_deals.empty": "لا عَمَلِيّات بَعد",
   "studio.app_deals.empty_hint": "حينَ يَطلُبُ عَميلٌ مِن مَتجَرِك تَظهَرُ صَفقَتُه هُنا بِمَرحَلَتِها.",
   "studio.app_deals.heading": "تَدَفُّق العَمَليَّات",
@@ -1073,7 +1029,6 @@
   "studio.app_deals.status_disputed": "نِزاع",
   "studio.app_deals.title": "العَمَليَّات ·",
   "studio.app_deals.untitled": "صَفقَة",
-
   "studio.app_console.all_tickets": "كُلّ التَّذاكِر",
   "studio.app_console.heading": "لوحَة تَشغيل التَّطبيق",
   "studio.app_console.intro": "نَظرَة سَريعَة على نَشاط",
@@ -1098,7 +1053,6 @@
   "studio.app_console.tickets_title": "تَذاكِر الدَّعم",
   "studio.app_console.title": "تَشغيل ·",
   "studio.app_console.total_suffix": "إجمالاً",
-
   "studio.app_attrs.add_field": "إضافَة حَقل",
   "studio.app_attrs.cancel": "إلغاء",
   "studio.app_attrs.card_hint": "كُلّ بِطاقَة = حَقل في الإعلان. اختَر النَّوع، وإن كانَ\n                            «اختِيار» أَضِف الخِيارات كَرُقَع.",
@@ -1127,7 +1081,6 @@
   "studio.app_attrs.type_number": "رَقم",
   "studio.app_attrs.type_single": "اختِيار واحِد",
   "studio.app_attrs.type_text": "نَصّ قَصير",
-
   "listings.attr.area_m2": "المِساحَة (م²)",
   "listings.attr.available_from": "مُتاح مِن",
   "listings.attr.bathrooms": "الحَمّامات",
@@ -1221,7 +1174,6 @@
   "listings.detail.trip_ended": "انتَهَت الرِحلَة (",
   "listings.detail.valid_until": "صالِح حَتَّى",
   "listings.detail.verified": "مُوَثَّق",
-
   "admin.tenant.not_found": "المَتجَر غَير مَوجود",
   "admin.tenant_categories.add_row": "إضافَة فِئَة",
   "admin.tenant_categories.cancel": "إلغاء",
@@ -1242,7 +1194,6 @@
   "admin.tenant_categories.update_heading": "تَحديث الفِئات",
   "admin.tenant_categories.warn_body": "حَذف فِئَة مَوجودَة يَترُك إعلاناتِها بِلا فِئَة.",
   "admin.tenant_categories.warn_label": "تَحذير",
-
   "admin.tenant_branding.auth_email": "بَريد + OTP",
   "admin.tenant_branding.auth_email_hint": "كود ٦ خانات بِالبَريد الإلِكترونيّ",
   "admin.tenant_branding.auth_nafath": "نَفاذ",
@@ -1260,7 +1211,6 @@
   "admin.tenant_branding.section_auth": "طَريقَة الدُخول",
   "admin.tenant_branding.section_color": "لَون العَلامَة",
   "admin.tenant_branding.section_name": "الاسم والشِعار",
-
   "admin.tenant_pwa.cancel": "إلغاء",
   "admin.tenant_pwa.clear_icon": "حَذف الأَيقونَة المُخَصَّصَة (العَودَة لِلتَوليد)",
   "admin.tenant_pwa.err_icon_large": "الأَيقونَة أَكبَر مِن ٢٥٦ كيلوبايت.",
@@ -1277,7 +1227,6 @@
   "admin.tenant_pwa.save": "حِفظ",
   "admin.tenant_pwa.saved": "تَمّ الحِفظ.",
   "admin.tenant_pwa.setup_roles": "إعداد الأَدوار",
-
   "admin.tenant_regions.add_city": "إضافَة مَدينَة",
   "admin.tenant_regions.cancel": "إلغاء",
   "admin.tenant_regions.city_placeholder": "اسم المَدينَة",
@@ -1293,7 +1242,6 @@
   "admin.tenant_regions.save": "حِفظ",
   "admin.tenant_regions.saved": "تَمّ الحِفظ.",
   "admin.tenant_regions.update_heading": "تَحديث المُدُن والأَحياء",
-
   "admin.tenant_roles.active_now": "المَفعَّلَة حاليّاً (",
   "admin.tenant_roles.approve": "اِعتِماد",
   "admin.tenant_roles.authored": "أَدوار مُؤَلَّفَة لِهذا المَتجَر (",
@@ -1318,7 +1266,6 @@
   "admin.tenant_roles.status_pending": "مُعَلَّق",
   "admin.tenant_roles.status_rejected": "مَرفوض",
   "admin.tenant_roles.written_by": "كَتَبَها",
-
   "admin.tenant_attrs.add_field": "إضافَة حَقل",
   "admin.tenant_attrs.cancel": "إلغاء",
   "admin.tenant_attrs.card_hint": "كُلّ بِطاقَة = حَقل في الإعلان. اختَر النَّوع، وإن كانَ\n                            «اختِيار» أَضِف الخِيارات كَرُقَع.",
@@ -1346,7 +1293,6 @@
   "admin.tenant_attrs.type_number": "رَقم",
   "admin.tenant_attrs.type_single": "اختِيار واحِد",
   "admin.tenant_attrs.type_text": "نَصّ قَصير",
-
   "deals.detail.accept_offer": "قَبول العَرض",
   "deals.detail.actor_platform": "المَنصَّة",
   "deals.detail.amount_label": "المَبلَغ",
@@ -1479,7 +1425,6 @@
   "deals.detail.turn_accept_hint": "المَطلوب مِنكَ: قَبول العَرض لِتَبدَأ الصَّفقَة.",
   "deals.detail.turn_mine": "دَورُكَ الآن",
   "deals.detail.turn_waiting": "بانتِظار",
-
   "listings.create.cancel": "إلغاء",
   "listings.create.category_label": "الفِئَة:",
   "listings.create.change_category": "تَغيير الفِئَة",
@@ -1515,7 +1460,6 @@
   "listings.create.step_photos": "الصُوَر",
   "listings.create.submit": "نَشر الإعلان",
   "listings.create.title": "إعلان جَديد",
-
   "tenant.manage.action_chats": "مُحادَثات المَتجَر",
   "tenant.manage.action_create": "إنشاء إعلان",
   "tenant.manage.action_explore": "تَصَفُّح الإعلانات",
@@ -1538,7 +1482,6 @@
   "tenant.manage.stat_users": "مُستَخدِم",
   "tenant.manage.subtitle": "لَوحَة الإداريّ",
   "tenant.manage.title_prefix": "إدارَة",
-
   "checkout.action.next": "التالي →",
   "checkout.action.previous": "← السابِق",
   "checkout.action.submit": "تَأكيد الطَلَب",
@@ -1568,8 +1511,7 @@
   "checkout.payment.cancel_hold_failed": "تَعَذَّرَ حَجزُ مَبلَغِ الطَّلَبِ عَلى البِطاقَةِ عِندَ الشِّراء — أُلغِيَ الطَّلَبُ وفُكَّ ما حُجِز.",
   "checkout.payment.simulation_badge": "تَجرِبَة",
   "checkout.payment.simulation_hint": "هذِه النُسخَةُ في وَضعِ التَجرِبَة: لا يُخصَمُ مِن بِطاقَتِكَ شَيء، ولا تُصدَرُ فاتورَة. الطَلَبُ يُسَجَّلُ مُعَلَّماً بِأَنَّه تَجرِبَة.",
-  
-"checkout.payment.title": "طَريقَة الدَّفع",
+  "checkout.payment.title": "طَريقَة الدَّفع",
   "checkout.step.address": "العُنوان",
   "checkout.step.confirm": "تَأكيد",
   "checkout.step.payment": "الدَّفع",
@@ -1578,7 +1520,6 @@
   "checkout.summary.title": "مُلَخَّص الطَلَب",
   "checkout.summary.total": "المَجموع",
   "checkout.wizard.title": "إتمام الشِراء",
-
   "studio.deal.actions": "إجراءات",
   "studio.deal.amount": "المَبلَغ",
   "studio.deal.back_list": "← القائِمَة",
@@ -1636,7 +1577,6 @@
   "studio.deal.status_disputed": "نِزاع",
   "studio.deal.timeline": "السِجِلّ الزَّمَنيّ",
   "studio.deal.title_prefix": "عَمَلِيَّة",
-
   "offers.mine.distance_rider": "كم مِن الراكِب",
   "offers.mine.empty_action": "تَصَفَّح الإعلانات المَفتوحَة",
   "offers.mine.empty_hint": "قَدِّم عَرضاً مِن أَيّ إعلان مَفتوح لِلتَفاوُض.",
@@ -1651,7 +1591,6 @@
   "offers.status.pending": "قَيد المُراجَعَة",
   "offers.status.rejected": "مَرفوض",
   "offers.status.withdrawn": "مَسحوب",
-
   "deals.mine.empty_action": "استِكشاف الإعلانات",
   "deals.mine.empty_hint": "قَدِّم عَرضاً على إعلان لِتَبدَأ صَفقَة.",
   "deals.mine.empty_title": "لا صَفقات بَعد",
@@ -1664,7 +1603,6 @@
   "deals.status.cancelled": "مُلغاة",
   "deals.status.completed": "مُكتَمِلَة",
   "deals.status.disputed": "نِزاع",
-
   "chats.gate.need_login": "المُحادَثات تَحتاج تَسجيل دُخول",
   "chats.gate.need_login_hint": "سَجِّل دُخولك للوصول إلى رَسائلك",
   "chats.list.empty_action": "استِكشاف الإعلانات",
@@ -1674,7 +1612,6 @@
   "chats.list.temporary": "⏱ مُؤَقَّتَة",
   "chats.list.title": "المُحادَثات",
   "chats.time.yesterday": "أَمس",
-
   "favorites.action.add": "أَضِف لِلمُفَضَّلَة",
   "favorites.action.remove": "أَزِل مِن المُفَضَّلَة",
   "favorites.gate.need_login": "المُفَضَّلَة تَحتاج تَسجيل دُخول",
@@ -1682,7 +1619,6 @@
   "favorites.list.empty_hint": "ابدَأ بِالتَصَفُّح وأَضِف الإعلانات الَّتي تُعجِبك.",
   "favorites.list.empty_title": "لا مُفَضَّلَة بَعد",
   "favorites.list.title": "المُفَضَّلَة",
-
   "roles.picker.choose": "اختِيار",
   "roles.picker.empty_message": "لا أَدوار مُتاحَة لِلاختِيار الذاتيّ. اِتَّصِل بِإدارَة المَتجَر.",
   "roles.picker.hint": "اختَر دَوركَ — يُمكِنُكَ تَبديلُه لاحِقاً مِن المَلَفّ الشَخصيّ.",
@@ -1690,7 +1626,6 @@
   "roles.picker.no_roles_action": "المَتجَر",
   "roles.picker.no_roles_title": "هذا المَتجَر بِلا أَدوار مُتَعَدِّدَة",
   "roles.picker.question": "كَيف تُحِبّ أَن تَستَخدِم",
-
   "listings.mine.empty_hint": "أَنشِئ أَوَّل إعلان لِتَبدَأ.",
   "listings.mine.empty_hint_no_create": "دَورُكَ الحاليّ لا يَنشُرُ إعلانات.",
   "listings.mine.empty_title": "لا إعلانات بَعد",
@@ -1767,7 +1702,6 @@
   "shipping.vendor.title": "حِسابُ الشَّحنِ عِندَ OTO",
   "shipping.vendor.webhook_failed": "لَم يُسَجَّل عِندَ OTO عُنوانُ إشعاراتِ طَلَباتِكَ بَعد — احفَظِ الرَّمزَ مَرَّةً أُخرى لِيُحاوَلَ مِن جَديد، وإلى أَن يُسَجَّلَ تُؤَكِّدُ التَّسليمَ بِنَفسِكَ في صَفحَةِ الطَّلَب.",
   "shipping.vendor.webhook_ok": "سُجِّلَ عِندَ OTO عُنوانُ إشعاراتِ طَلَباتِكَ في هذا المَتجَر.",
-
   "notifications.contact_added.title": "أُضيفَت وَسيلَةُ دُخولٍ إلى حِسابِك",
   "notifications.contact_added.body": "أُضيفَ {0} وَسيلَةَ دُخولٍ إلى حِسابِك. إن لَم تَكُن أَنتَ فَاحذِفها مِن «حِسابي» ثُمَّ اخرُج مِن كُلِّ الأَجهِزَة.",
   "notifications.contact_removed.title": "حُذِفَت وَسيلَةُ دُخولٍ مِن حِسابِك",
@@ -1778,7 +1712,6 @@
   "notifications.list.title": "الإشعارات",
   "notifications.push.hint": "اِستَلِم تَنبيهات لِلرَسائِل وَالعُروض حَتَّى وَالتَّطبيق مُغلَق.",
   "notifications.push.title": "فَعِّل إشعارات الجَوّال",
-
   "cart.action.checkout": "إتمام الشِراء →",
   "cart.action.clear": "إفراغ",
   "cart.empty.hint": "أَضِف قِطَعاً لِلسَّلَّة مِن صَفحات الإعلانات.",
@@ -1789,9 +1722,7 @@
   "cart.list.total": "المَجموع",
   "cart.qty.decrease": "ناقِص",
   "cart.qty.increase": "زائِد",
-
   "cart.list.per_piece": " / قِطعَة",
-
   "studio.print.button": "طِباعَة / حِفظ PDF",
   "studio.print.disclaimer": "هذا التَّحليل مُولَّد آلِيّاً مِن نَموذَج ذَكاء اصطِناعيّ بِناءً على بيانات السوق المُتاحَة.\n        المَنصَّة غَير مَسؤولَة عَن نَتائِج القَرارات المَبنيَّة عَلَيه.\n        يُوصَى بِالتَّحَقُّق المُستَقِلّ قَبل اتِّخاذ قَرارات استِثماريَّة.",
   "studio.print.field_breakeven": "التَّعادُل (شهر)",
@@ -1832,7 +1763,6 @@
   "study.section.roadmap": "خارِطَة الطَّريق",
   "study.section.segments": "شَرائِح العُملاء",
   "study.unit.weeks": "أسبوع",
-
   "admin.study.analyzing_hint": "نَجمَع أَرقام السوق ونُقارِن بِالمنافِسين ونَستَنبِط المَخاطِر.\n                    تُحَدَّث الصَفحَة تِلقائيّاً.",
   "admin.study.analyzing_title": "جارٍ تَحليل فِكرَتِكَ…",
   "admin.study.build_with_agent": "أَنشِئ المَتجَر بِالمُساعِد",
@@ -1852,7 +1782,6 @@
   "admin.study.stat_customers": "عُملاء السَّنَة ١",
   "admin.study.stat_investment": "الاستِثمار المَطلوب",
   "admin.study.wizard_link": "المُعالِج",
-
   "studio.study.back_dashboard": "لوحَتي",
   "studio.study.build_title": "أُنشِئ تَطبيقكَ مِن هذه الفِكرَة",
   "studio.study.cat_financial": "ماليّ",
@@ -1873,7 +1802,6 @@
   "studio.study.open_app": "فَتح لوحَة التَّطبيق ←",
   "studio.study.risk_details": "تَفاصيل المَخاطِر",
   "studio.study.section_pattern": "النَّمَط المُقتَرَح",
-
   "admin.wizard.analysis_failed": "تَعَذَّرَ التَّحليل",
   "admin.wizard.analyze_now": "حَلِّل الآن",
   "admin.wizard.analyzing_link": "التَّحليل جارٍ — عَرض",
@@ -1896,11 +1824,9 @@
   "admin.wizard.reanalyze": "إعادَة التَّحليل",
   "admin.wizard.reason_prefix": "السَّبَب:",
   "admin.wizard.view_study": "عَرض الدِراسَة ←",
-
   "shell.seo.description": "مَنَصَّة تِجارَة وَخَدَمات مُتَعَدِّدَة المُستَأجِرين، عَرَبِيَّة أَوَّلاً.",
   "shell.seo.site_name": "وَسايِل",
   "shell.seo.title": "وَسايِل · Wasayel",
-
   "admin.tenant_edit.attrs_sub": "تَعريف حُقول الإعلانات والبروفايل",
   "admin.tenant_edit.attrs_title": "الخَصائِص الديناميكِيَّة",
   "admin.tenant_edit.back_dashboard": "الرُجوع لِلَوحَة التَحَكُّم",
@@ -1920,7 +1846,6 @@
   "admin.tenant_edit.theme_title": "حُزَم الهُوِيَّة البَصَرِيَّة",
   "admin.tenant_edit.users_sub": "قائِمَة المُستَخدِمين + مَنح/سَحب صَلاحِيَّة الإدارَة",
   "admin.tenant_edit.users_title": "المُستَخدِمون",
-
   "studio.app_ticket.back": "← التَّذاكِر",
   "studio.app_ticket.close_action": "إغلاق التَّذكَرَة",
   "studio.app_ticket.closed_note": "التَّذكَرَة مُغلَقَة. لا يُمكِن الرَّدّ.",
@@ -1932,7 +1857,6 @@
   "studio.app_ticket.staff_badge": "دَعم",
   "studio.app_ticket.status_label": "· حالَة:",
   "studio.app_ticket.title": "تَذكَرَة",
-
   "auth.channel.email_full": "البَريد الإلِكترونيّ",
   "auth.channel.phone_full": "الهاتِف",
   "auth.login.back_to": "← العَودَة لِـ",
@@ -1956,7 +1880,6 @@
   "auth.login.redirecting": "جارٍ التَّحويل…",
   "auth.login.sub_prefix": "تَسجيل الدُخول بِـ",
   "auth.login.tenant_missing": "المَتجَر غير مَوجود.",
-
   "auth.otp.code_sent_to": "أَدخِل الكود المُرسَل إلى",
   "auth.otp.dev_code": "وَضع التَطوير — الكود:",
   "auth.otp.label_code": "الكود",
@@ -1964,7 +1887,6 @@
   "auth.otp.verify": "تَحَقُّق ودُخول",
   "auth.phone.change_number": "تَغيير الرَقم",
   "auth.phone.label_phone": "رَقم الهاتف",
-
   "auth.nafath.change_nid": "تَغيير الرَقم",
   "auth.nafath.confirm": "تَأكَّدت في تَطبيق نَفاذ — أَكمِل الدُخول",
   "auth.nafath.dev_auto": "وَضع التَطوير: يُعتَبَر مُؤَكَّداً تلقائيّاً بَعد",
@@ -1973,9 +1895,7 @@
   "auth.nafath.pick_code": "في جَوّالك واختَر الرَقم المَوضَح:",
   "auth.nafath.seconds": "ثَوانٍ",
   "auth.nafath.start": "بَدء التَحَقُّق عَبر نَفاذ",
-
   "auth.email.change_email": "تَغيير البَريد",
-
   "admin.tenant_users.count_unit": "مُستَخدِم",
   "admin.tenant_users.empty": "لا مُستَخدِمين بَعد",
   "admin.tenant_users.empty_hint": "المُستَخدِمُ الأَوَّلُ يَظهَرُ هُنا بَعدَ أَن يُسَجِّلَ في واجِهَةِ المَتجَرِ نَفسِها عَبرَ /{0}/login — سَجِّل أَنتَ أَوَّلاً هُناك، ثُمَّ عُد إلى هذِه الصَفحَةِ واضغَط «مَنح إدارَة» بِجِوارِ هاتِفِك أَو بَريدِك (أَو رَقمِ هُوِيَّتِك إن دَخَلتَ بِنَفاذ).",
@@ -1985,7 +1905,6 @@
   "admin.tenant_users.role_label": "الدَور:",
   "admin.tenant_users.title_prefix": "مُستَخدِمو",
   "admin.tenant_users.updated": "تَمّ التَّحديث.",
-
   "chats.room.day_today": "اليَوم",
   "chats.room.day_yesterday": "أَمس",
   "chats.room.empty": "ابدأ المُحادَثَة — لا توجَد رَسائل بَعد.",
@@ -1993,7 +1912,6 @@
   "chats.room.partner_gone": "لَم يَعُد لِلطَرَفِ الآخَرِ حِسابٌ في هذا المَتجَر، فَلا تُرسَلُ في هذِه المُحادَثَةِ رَسائِلُ جَديدَة.",
   "chats.room.send": "إرسال",
   "chats.room.temp_until": "مُحادَثَة مُؤَقَّتَة — تَنتَهي",
-
   "me.area.anchor_label": "مَركَز مَنطِقَة العَمَل",
   "me.area.back": "الرُجوع",
   "me.area.intro": "حَدِّد مَركَزَ المَنطِقَة + نِصف القُطر، وَ سَتَرَى فَقَط المَشاوير\n        ضِمن هذا النِطاق. اِترُك نِصف القُطر صِفراً لِرُؤيَة كُلّ المَشاوير.",
@@ -2003,7 +1921,6 @@
   "me.area.save": "حِفظ المَنطِقَة",
   "me.area.saved": "تَمّ الحِفظ.",
   "me.area.title": "مَنطِقَة عَمَلي",
-
   "me.onboarding.data_prefix": "بَيانات",
   "me.onboarding.intro": "اِملأ الحُقول المَطلوبَة لِتُصبِح جاهِزاً لِلاستِخدام. يُمكِنُكَ تَحديث\n        البَيانات لاحِقاً مِن المَلَفّ الشَخصيّ.",
   "me.onboarding.need_login": "تَحتاج تَسجيل دُخول",
@@ -2011,7 +1928,6 @@
   "me.onboarding.save": "حِفظ والمُتابَعَة",
   "me.onboarding.select_placeholder": "— اختَر —",
   "me.onboarding.start": "ابدَأ",
-
   "admin.agent.clear": "مَسح المُحادَثَة",
   "admin.agent.empty": "ابدَأ بِسُؤال أَو طَلَب",
   "admin.agent.help": "اِسأَل الوَكيل بِلُغَتِكَ الطَّبيعيَّة:\n            \"أَنشِئ مَتجَر «sukna» لِلسَكَن المُشتَرَك\"،\n            \"أَضِف دَورَي راكِب وسائِق لِإنجيز\"،\n            \"عَرِّف حُقول إعلانات roommate_has\". كُلّ كِتابَة تُعرَض لِلمُراجَعَة قَبل التَّطبيق.",
@@ -2036,7 +1952,6 @@
   "agent.tool.set_categories": "تَحديث الفِئات",
   "agent.tool.set_regions": "تَحديث المُدُن",
   "agent.tool.set_roles": "تَحديث الأَدوار",
-
   "agent.tool.set_pwa": "تَحديث PWA",
   "studio.agent.back": "← لوحَتي",
   "studio.agent.checking": "جارٍ التَّحَقُّق…",
@@ -2049,7 +1964,6 @@
   "studio.agent.placeholder": "اُكتُب طَلَبَك… مَثَلاً: عَدِّل لَون مَتجَري إلى أَزرَق",
   "studio.agent.title": "وَكيل التَّطبيقات",
   "studio.agent.unavailable": "وَكيلُ التَّطبيقاتِ غَيرُ مُتاحٍ في هذِه النُّسخَة.",
-
   "drivers.age.day_unit": "يَوم",
   "drivers.age.month_unit": "شَهر",
   "drivers.age.today": "اليَوم",
@@ -2063,7 +1977,6 @@
   "drivers.vehicle.economy": "اقتِصاديّ",
   "drivers.vehicle.family": "عائِليّ",
   "drivers.vehicle.luxury": "فاخِر",
-
   "gate.auth.message": "سَجِّل دُخولك لِلوُصول لِهذه الصَفحَة.",
   "gate.auth.title": "يَتَطَلَّب تَسجيل دُخول",
   "gate.forbidden.prefix": "يَتَطَلَّب صَلاحِيَّة «",
@@ -2073,7 +1986,6 @@
   "gate.terms.action": "عَرض الشُروط",
   "gate.terms.message": "اِقبَل الشُروط والأَحكام أَوَّلاً لِمُتابَعَة استِخدام التَّطبيق.",
   "gate.terms.title": "قَبول الشُروط مَطلوب",
-
   "listings.kind.commercial": "تِجاريّ",
   "listings.kind.events": "مُناسَبات",
   "listings.kind.leisure": "تَرفيه",
@@ -2081,11 +1993,9 @@
   "listings.kind.roommate": "السَكَن المُشتَرَك",
   "listings.kind.vehicles": "مَركَبات",
   "listings.taxo.all": "الكلّ",
-
   "admin.guard.action": "دُخول الاستوديو",
   "admin.guard.message": "إدارَة المَتجَر لِمالِكِه أَو لِمَن يَحمِل صَلاحِيَّة\n                    إدارَتِه. سَجِّل دُخولَكَ ثُمَّ أَعِد المُحاوَلَة.",
   "admin.guard.title": "غَير مُصَرَّح",
-
   "vendors.profile.contact": "تَواصَل مَع البائِع",
   "vendors.profile.contact_gone": "لَم يَعُد لِهذا البائِعِ حِسابٌ في المَتجَر، فَلا تُفتَحُ مَعَه مُحادَثَة.",
   "vendors.profile.empty_msg": "قَد يَكون أَخفاها مُؤَقَّتاً — تَصَفَّح بَقِيَّة المَتجَر.",
@@ -2095,7 +2005,6 @@
   "vendors.profile.not_found": "البائِع غَير مَوجود",
   "vendors.profile.rating_unit": "تَقييم)",
   "vendors.profile.reviews_title": "آخِر التَّقييمات",
-
   "shell.error.not_found": "صَفحَة غير مَوجودَة.",
   "shell.error.not_found_hint": "الرابِطُ الَّذي فَتَحتَه لا يُشيرُ إلى صَفحَةٍ قائِمَة — رُبَّما نُقِلَت أَو حُذِفَت.",
   "shell.error.request_title": "تَعَذَّرَ قَبولُ هذا الطَلَب.",
@@ -2105,20 +2014,13 @@
   "shell.error.home": "إلى الصَفحَةِ الرَئيسِيَّة",
   "shell.error.status": "رَمزُ الحالَة",
   "shell.error.build": "البِناء",
-
   "roles.picker.suffix": "؟",
-
   "deals.flow.driven_by": "يُحَرِّكها:",
-
   "admin.tenant_regions.err_format_a": "تَنسيق غَير صَحيح — كُلّ صَفّ: المَدينَة",
   "admin.tenant_regions.err_format_b": "أَحياء.",
-
   "shell.nav.home_full": "الرَئيسِيَّة",
-
   "shell.nav.explore_full": "الاستِكشاف",
-
   "shell.nav.nav_label": "التَّنَقُّل",
-
   "offers.submit.locating": "جارٍ التِقاط مَوقِعكَ…",
   "pwa.android.retry_hint": "إن لَم يَظهَر، اِنتَظِر ثَوانٍ بَعد تَصَفُّحك ثُمَّ أَعِد المحاوَلَة.",
   "pwa.android.step_install": "اِختَر «تَثبيت التَّطبيق» أَو «إضافَة إلى الشاشَة الرَئيسِيَّة»",
@@ -2142,22 +2044,16 @@
   "pwa.update.ready": "تَحديث جَديد جاهِز",
   "trips.arrived.checking": "جارٍ التَّحَقُّق…",
   "trips.arrived.need_location": "يَجِب السَّماح بِالوُصول لِلمَوقِع",
-
   "listings.create.desc_placeholder": "تَفاصيل العَرض، المُمَيِّزات، شُروط التَواصُل…",
   "listings.create.district_placeholder": "حَوبان",
   "listings.create.title_placeholder": "مَثَلاً: شَقّة قَريبَة مِن الجامِعَة",
-
   "deals.detail.cancel_reason_placeholder": "سَبَب الإلغاء (اختياريّ)",
   "deals.detail.review_placeholder": "كَيف كانَت التَّجرِبَة؟",
-
   "admin.wizard.desc_placeholder": "اكتُب وَصفاً واضِحاً…",
-
   "admin.tenant_regions.city_name_placeholder": "اسم المَدينَة",
   "admin.tenant_regions.district_placeholder": "أَضِف حَيّاً ثُمَّ Enter",
   "admin.tenant_regions.remove_district": "حَذف",
-
   "studio.app_ticket.reply_placeholder": "اكتُب رَدَّكَ هُنا…",
-
   "studio.consent.item1_body": "تُنشِئُ مَتجَرَكَ وتَضبُطُه بِنَفسِك. والمُحتَوى الَّذي تَنشُرُه أَنتَ أَو مُستَخدِمو مَتجَرِكَ مِلكٌ لِأَصحابِه ومَسؤولِيَّتُهم، والمَنَصَّةُ تُوَفِّرُ الأَداةَ ولا تَكونُ طَرَفاً في صَفَقاتِ مَتجَرِك.",
   "studio.consent.item1_title": "١. مَتجَرُكَ ومُحتَواه.",
   "studio.consent.item2_body": "أَنتَ المَسؤول الوَحيد عَن أَيّ قَرار استِثماريّ أَو تَشغيليّ تَتَّخِذُه في مَتجَرِك. المَنصَّة لَيسَت بَديلاً عَن مَشورَة قانونيَّة/مُحاسَبيَّة.",
@@ -2186,38 +2082,26 @@
   "studio.create.err_name_required": "الاسم مَطلوب.",
   "studio.create.err_color_invalid": "اللَون غَير صالِح.",
   "studio.create.err_no_auth_channel": "لا قَناةَ دُخولٍ مَضبوطَةً في هذِه النُسخَة، فَلَن يَستَطيعَ أَحَدٌ الدُخولَ إلى مَتجَرِك — لَم يُبنَ. راجِع مُشغِّلَ المَنَصَّة.",
-
   "studio.app_attrs.name_placeholder": "اسم الحَقل (عَرَبي)",
   "studio.app_attrs.option_placeholder": "مَثَلاً: شَقّة",
   "studio.app_attrs.remove_option": "حَذف",
-
   "notifications.push.enable": "تَفعيل",
-
-
   "studio.app_regions.city_name_placeholder": "اسم المَدينَة",
   "studio.app_regions.district_placeholder": "أَضِف حَيّاً ثُمَّ Enter",
   "studio.app_regions.remove_district": "حَذف",
-
   "admin.new.cat_icon_label": "أَيقونَة",
   "admin.new.cat_name_example": "اسم الفِئَة (مَثَلاً: شَقَق)",
   "admin.new.cat_name_placeholder": "اسم الفِئَة",
-
-
   "chats.room.expired": "انتَهَت صَلاحِيَّة هذه المُحادَثَة. لا يُمكِن إرسال رَسائِل جَديدَة.",
   "chats.room.input_placeholder": "اِكتُب رسالَة…",
-
   "admin.tenant_attrs.name_placeholder": "اسم الحَقل (عَرَبي)",
   "admin.tenant_attrs.option_placeholder": "مَثَلاً: شَقّة",
   "admin.tenant_attrs.remove_option": "حَذف",
-
   "rider.request.notes_placeholder": "مَثَلاً: مَع طِفل، أَو وَزن أَمتِعَة، أَو وَقت الوُصول المُفَضَّل…",
   "rider.request.submit_label": "طَلَب مِشوار",
-
-
   "studio.deal.cancel_placeholder": "سَبَب الإلغاء",
   "studio.deal.dispute_placeholder": "سَبَب النِزاع",
   "studio.deal.note_placeholder": "مُلاحَظَة (اختياريَّة)",
-
   "listings.detail.offer_details_placeholder": "تَفاصيل عَرضِكَ",
   "listings.detail.offer_note_placeholder": "مَثَلاً: عَلَيَّ ٥ دَقائِق لِأَصِل، أَو سَيَّارَتي عائِليَّة",
   "listings.detail.offer_price_placeholder": "مَثَلاً 50",
@@ -2227,15 +2111,10 @@
   "listings.detail.report_note_placeholder": "تَفاصيل تُساعِد فَريق المُراجَعَة…",
   "listings.detail.report_other": "سَبَب آخَر",
   "listings.detail.report_scam": "اشتِباه نَصَب",
-
   "searches.new.name_placeholder": "مَشاوير حَدّة",
-
   "studio.app_listings.hide_reason_placeholder": "سَبَب الإخفاء",
-
   "pwa.pill.install_label": "تَثبيت التَطبيق",
-
   "studio.nav.avatar_fallback": "؟",
-
   "chats.direct.subject": "تَواصُل مَع {0}",
   "chats.offer.subject": "تَنسيق عَرض بِـ {0:N0} ريال",
   "notifications.chat_message.title": "رِسالَة مِن {0}",
@@ -2295,7 +2174,6 @@
   "notifications.owner_email.subject": "{0} — {1}",
   "notifications.saved_search.push_title": "إعلان جَديد يُطابِق بَحثكَ",
   "notifications.saved_search.title": "إعلان جَديد يُطابِق «{0}»",
-
   "deals.actor.initiator": "صاحِب الطَلَب",
   "deals.actor.counterparty": "الطَّرَف الآخَر",
   "deals.actor.either": "أَيّ مِن الطَّرَفَين",
@@ -2321,7 +2199,6 @@
   "plans.pay.notice": "وَسايِل لا تَستَلِمُ هذا المَبلَغَ ولا تَمُرُّ بِه. وبَعدَ الدَفعِ يُفَعِّلُ صاحِبُ المَتجَرِ باقَتَك.",
   "plans.pay.title": "إتمام الدَفع",
   "plans.list.err_paid_unavailable": "الباقاتُ المَدفوعَةُ غَير مُتاحَةٍ في هذا المَتجَر حاليّاً.",
-
   "admin.tenant_edit.plan_title": "باقَةُ المَنَصَّة",
   "admin.tenant_edit.plan_sub": "اشتِراكُ هذا المَتجَرِ في وَسايِل ومُدَّتُه",
   "admin.home.transfer_cta": "تَعليمات التَحويل",
@@ -2510,7 +2387,6 @@
   "store.locked.write_denied": "انتَهَت باقَةُ هذا المَتجَر — لا يُقبَل نَشرٌ ولا تَعديلٌ حَتّى تُجَدَّد.",
   "store.locked.title": "هذا المَتجَرُ مُعَلَّق",
   "store.locked.body": "انتَهَت باقَةُ المَتجَرِ ومُهلَتُها. لا شَيءَ حُذِف، ويَعود بِمُجَرَّد التَجديد.",
-
   "platform.footer.heading": "وَسايِل",
   "platform.footer.terms": "الشُروطُ والأَحكام",
   "platform.footer.privacy": "سِياسَةُ الخُصوصِيَّة",
@@ -2519,21 +2395,19 @@
   "platform.footer.contact": "تَواصَل مَعَنا",
   "platform.footer.rights": "جَميعُ الحُقوقِ مَحفوظَةٌ لِـ",
   "platform.footer.nav_label": "روابِطُ المَنَصَّة",
-
-  "platform.doc.entity_name": "وَسايِل — مُؤَسَّسَةٌ فَردِيَّة",
-  "platform.doc.entity_registration": "السِجِلُّ التِجاريُّ: بَياناتُه تُقدَّمُ عِندَ الطَلَب",
-  "platform.doc.entity_address": "خَميسُ مُشَيط، مِنطَقَةُ عَسير، المَملَكَةُ العَرَبِيَّةُ السُعودِيَّة",
+  "platform.doc.entity_name": "وَسايِل",
+  "platform.doc.entity_registration": "السِجِلُّ التِجاريُّ: لا يوجَدُ بَعد؛ نَعمَلُ عَلى استِكمالِ وَثائِقِنا لَدى الجِهاتِ المُختَصَّة.",
+  "platform.doc.entity_address": "العُنوانُ الوَطَنِيُّ المُسَجَّل: لا يوجَدُ بَعد؛ نَنشُرُهُ عِندَ اكتمالِ التَسجيل.",
   "platform.doc.entity_country": "المَملَكَةُ العَرَبِيَّةُ السُعودِيَّة (القانونُ السُعوديّ)",
   "platform.doc.contact_email": "support@wasayel.com",
-  "platform.doc.updated": "آخِرُ تَحديثٍ لِهذِه الوَثيقَة: 2026-12-19",
+  "platform.doc.updated": "آخِرُ تَحديثٍ لِهذِه الوَثيقَة: 2026-12-23",
   "platform.doc.placeholder_note": "الحُقولُ المُلَوَّنَةُ بِاللَونِ التَحذيريِّ في هذِه الصَفحَةِ نائِبَةٌ لَم تُملَأ بَعد. يَملَؤُها مالِكُ المَنَصَّةِ قَبلَ نَشرِ الوَثيقَةِ أَو تَقديمِها لِأَيِّ جِهَةِ مُراجَعَة.",
   "platform.doc.lang_en": "English version",
   "platform.doc.lang_ar": "النُسخَةُ العَرَبِيَّة",
-
   "platform.terms.title": "الشُروطُ والأَحكام",
   "platform.terms.intro": "تَحكُمُ هذِه الشُروطُ استِخدامَكَ لِمَنَصَّةِ وَسايِل ولِكُلِّ الخَدَماتِ المُقَدَّمَةِ عَبرَها. باستِخدامِكَ المَنَصَّةَ أَو إنشائِكَ حِساباً فيها فَأَنتَ تُقِرُّ بِقِراءَتِها وقَبولِها.",
   "platform.terms.s1_title": "1. أَطرافُ الاتِّفاق",
-  "platform.terms.s1_body": "«المَنَصَّة» و«نَحنُ» تَعني وَسايِل، وهي مَملوكَةٌ ومُشَغَّلَةٌ مِن الكِيانِ النِظاميِّ التالي:",
+  "platform.terms.s1_body": "«المَنَصَّة» و«نَحنُ» تَعني وَسايِل، ونَعمَلُ عَلى استِكمالِ وَثائِقِنا لَدى الجِهاتِ المُختَصَّة. بَياناتُ التَسجيلِ الحالِيَّة:",
   "platform.terms.s1_note": "و«أَنتَ» تَعني المُستَخدِمَ أَو الجِهَةَ الَّتي تُنشِئُ حِساباً أَو تَشتَرِكُ في إحدى باقاتِ المَنَصَّة.",
   "platform.terms.s2_title": "2. وَصفُ الخِدمَة",
   "platform.terms.s2_body": "وَسايِلُ مَنَصَّةُ بَرمَجِيّاتٍ كَخِدمَة (SaaS) تُتيحُ لِرائِدِ الأَعمالِ بِناءَ سوقٍ إلِكترونيٍّ مُتَعَدِّدِ البائِعينَ وَإدارَتَه: يَجمَعُ فيهِ البائِعينَ في مَتجَرٍ واحِد، ولِكُلِّ بائِعٍ مُنتَجاتُهُ وَحِسابُ شَحنِهِ، وَتَجري المُحادَثاتُ وَالصَفَقاتُ وَالفَواتيرُ داخِلَ المَتجَر. وَتُوَفِّرُ المَنَصَّةُ كَذلِكَ قَوائِبَ جاهِزَةً لِلإعلاناتِ المُبَوَّبَةِ وَالإيجارِ وَالطَلَبِ عَلى الخَريطَة، وَتُديرُ الأَدوارَ وَالمَناطِقَ وَالهُوِيَّةَ البَصَرِيَّة.",
@@ -2564,12 +2438,11 @@
   "platform.terms.s12_body": "تَخضَعُ هذِه الشُروطُ لِأَنظِمَةِ الجِهَةِ التالِيَة، وتَختَصُّ مَحاكِمُها بِأَيِّ نِزاعٍ يَنشَأُ عَنها:",
   "platform.terms.s13_title": "13. التَواصُل",
   "platform.terms.s13_body": "لِأَيِّ سُؤالٍ عَن هذِه الشُروط، راسِلنا عَلى:",
-
   "platform.privacy.title": "سِياسَةُ الخُصوصِيَّة",
-  "platform.privacy.updated": "آخِرُ تَحديثٍ لِهذِه الوَثيقَة: 2026-12-22",
+  "platform.privacy.updated": "آخِرُ تَحديثٍ لِهذِه الوَثيقَة: 2026-12-23",
   "platform.privacy.intro": "تَشرَحُ هذِه السِياسَةُ ما تَجمَعُه مَنَصَّةُ وَسايِلَ فِعلاً، ولِماذا تَجمَعُه، ومَع مَن تُشارِكُه. وهي مَكتوبَةٌ بِمُقابَلَةِ ما يُخَزِّنُه الكودُ لا بِعِباراتٍ عامَّة.",
   "platform.privacy.s1_title": "1. المُتَحَكِّمُ بِالبَيانات",
-  "platform.privacy.s1_body": "المُتَحَكِّمُ بِالبَياناتِ هُوَ الكِيانُ النِظاميُّ المُشَغِّلُ لِوَسايِل:",
+  "platform.privacy.s1_body": "المُتَحَكِّمُ بِالبَياناتِ هُوَ مُشَغِّلُ وَسايِل، ونَعمَلُ عَلى استِكمالِ وَثائِقِنا لَدى الجِهاتِ المُختَصَّة. بَياناتُ التَسجيلِ الحالِيَّة:",
   "platform.privacy.s2_title": "2. ما نَجمَعُه",
   "platform.privacy.s2_intro": "نَجمَعُ ما يَلي وَحدَه، وكُلُّ بَندٍ مِنه يُخَزَّنُ فِعلاً في قاعِدَةِ بَياناتِنا:",
   "platform.privacy.item_phone": "رَقمُ الهاتِفِ أَو البَريدُ الإلِكترونيّ — قَناةُ الدُخولِ ورَمزُ التَحَقُّقِ لِمَرَّةٍ واحِدَة، ومَعَهُما عَلامَةُ اكتِمالِ التَحَقُّق.",
@@ -2598,7 +2471,7 @@
   "platform.privacy.share_carrier": "شَرِكَةُ الشَحنِ OTO — حينَ يَشحَنُ البائِعُ طَلَبَكَ عَبرَ حِسابِه فيها: اسمُكَ وهاتِفُكَ وعُنوانُ التَوصيلِ ومَدينَتُه، لِإيصالِ الطَلَبِ وَحدَه؛ وحينَ يَفتَحُ البائِعُ حِسابَه فيها مِن المَتجَر: اسمُه وبَريدُه وجَوّالُه ومَدينَتُه وعُنوانُ فَوتَرَتِه، وإن كانَ مُسَجَّلاً في ضَريبَةِ القيمَةِ المُضافَةِ فَاسمُ مُنشَأَتِه ورَقمُه الضَريبيُّ ورَقمُ سِجِلِّه التِجاريِّ وعُنوانُه: الحَيُّ والرَمزُ البَريديُّ ورَقمُ المَبنى والشارِع.",
   "platform.privacy.share_llm": "مُزَوِّدُ نَموذَجِ اللُغَة ({0}) — تَصِلُه مُحادَثَتُكَ مَعَ وَكيلِ التَصميمِ في الاستوديو، لِتَوليدِ الرَدِّ وإعداداتِ المَتجَرِ الَّتي يَقتَرِحُها.",
   "platform.privacy.share_push": "خِدمَةُ إشعاراتِ المُتَصَفِّح (Google أَو Mozilla أَو Apple أَو Microsoft بِحَسَبِ مُتَصَفِّحِك) — حينَ تُفَعِّلُ الإشعارات: يَصِلُها عُنوانُ اشتِراكِ جِهازِكَ وحُمولَةٌ مُشَفَّرَة، لِإيصالِ الإشعارِ إلى جِهازِك.",
-  "platform.privacy.share_hosting": "مُزَوِّدا الاستِضافَةِ وقاعِدَةِ البَيانات (Hugging Face وNeon اليَوم) — عِندَهُما بَياناتُ المَنَصَّةِ كُلُّها مُخَزَّنَة، لِتَشغيلِها وحِفظِها.",
+  "platform.privacy.share_hosting": "مُزَوِّدا الاستِضافَةِ وقاعِدَةِ البَيانات — عِندَهُما بَياناتُ المَنَصَّةِ كُلُّها مُخَزَّنَة، لِتَشغيلِها وحِفظِها.",
   "platform.privacy.share_domains": "Cloudflare — حينَ يَربِطُ صاحِبُ المَتجَرِ نِطاقاً مُخَصَّصاً: يَستَلِمُ اِسمَ النِطاقِ الَّذي أَدخَلَهُ لِإِنشاءِ المُضيفِ المُخَصَّصِ وَإِدارَةِ تَحَقُّقِ DNS وَشَهادَةِ SSL، وَيَخدِمُ زِياراتِ ذلِكَ النِطاقِ إِلَى المَنَصَّة. لا يَستَلِمُ بَياناتِ المُشتَرينَ وَلا المُعامَلاتِ مِنّا.",
   "platform.privacy.share_files": "مَخزَنُ الصُوَرِ المَرفوعَة ({0}) — عِندَه صورَتُكَ الشَخصِيَّةُ وصُوَرُ إعلاناتِكَ الَّتي تَرفَعُها.",
   "platform.privacy.share_fonts": "خِدمَةُ خُطوطِ الوِيب (Google Fonts) وشَبَكَةُ تَوزيعِ مِلَفّاتِ الوِيب (jsDelivr) — يَطلُبُهُما مُتَصَفِّحُكَ لِتَحميلِ الخَطِّ ومَكتَبَةِ الاتِّصالِ الحَيّ، فَيَظهَرُ لَهُما عُنوانُ شَبَكَتِك.",
@@ -2618,7 +2491,6 @@
   "platform.privacy.s9_body": "يُنشَرُ أَيُّ تَغييرٍ في هذِه الصَفحَةِ مَع تاريخِه. والتَغييرُ الجَوهَريُّ يُبَلَّغُ بِه أَصحابُ الحِساباتِ النَشِطَة.",
   "platform.privacy.s10_title": "10. التَواصُل",
   "platform.privacy.s10_body": "لِأَيِّ سُؤالٍ أَو طَلَبٍ يَتَعَلَّقُ بِبَياناتِك، راسِلنا عَلى:",
-
   "platform.refunds.title": "سِياسَةُ الاستِرداد",
   "platform.refunds.intro": "تُطَبَّقُ هذِه السِياسَةُ عَلى كُلِّ اشتِراكٍ مَدفوعٍ في مَنَصَّةِ وَسايِل، وهي جُزءٌ مِن الشُروطِ والأَحكام.",
   "platform.refunds.guarantee_title": "ضَمانُ استِردادٍ خِلالَ 30 يَوماً",
@@ -2637,7 +2509,6 @@
   "platform.refunds.s6_body": "لا يُستَرَدُّ مَبلَغُ اشتِراكٍ أُنهِيَ بِسَبَبِ مُخالَفَةٍ جَوهَرِيَّةٍ لِلاستِخدامِ المَقبولِ المَنصوصِ عَلَيه في الشُروط.",
   "platform.refunds.s7_title": "التَواصُل",
   "platform.refunds.s7_body": "لِطَلَبِ استِردادٍ أَو لِأَيِّ سُؤالٍ عَنه، راسِلنا عَلى:",
-
   "platform.pricing.title": "الأَسعار",
   "platform.pricing.intro": "اشتِراكٌ واحِدٌ لِكُلِّ مَتجَرٍ في وَسايِل: 100 دولار شَهريّاً أَو 1000 دولار سَنَوِيّاً، بِدَفعٍ مُسبَق. أَوَّلُ شَهرٍ مِنَ الاشتِراكِ بِخَصمِ 50٪، وَأَوَّلُ 3 أَيّامٍ تَجرِبَةٌ مَجّانِيَّةٌ بِلا اشتِراك. السِعرُ شامِلٌ لِضَريبَةِ القيمَةِ المُضافَةِ حَيثُ تَنطَبِق، وَلا عُمولَةَ عَلى صَفَقاتِ مَتجَرِك.",
   "platform.pricing.contact_cta": "تَواصَل مَعَنا",
@@ -2648,16 +2519,14 @@
   "platform.pricing.empty": "لا باقَةَ مُعلَنَةً في الكاتالوجِ اليَوم.",
   "platform.pricing.currency_note": "كُلُّ المَبالِغِ الَّتي تُذكَرُ في عَرضٍ أَو فاتورَةٍ شامِلَةٌ لِلضَريبَةِ حَيثُ تَنطَبِق.",
   "platform.pricing.refund_link": "ولِكُلِّ اشتِراكٍ ضَمانُ استِردادٍ خِلالَ 30 يَوماً — راجِع سِياسَةَ الاستِرداد.",
-
   "platform.contact.title": "تَواصَل مَعَنا",
   "platform.contact.intro": "نُجيبُ عَلى رَسائِلِ الدَعمِ وطَلَباتِ الاستِردادِ وأَسئِلَةِ الخُصوصِيَّةِ خِلالَ يَومَي عَمَل.",
   "platform.contact.email_label": "البَريدُ الإلِكترونيّ",
-  "platform.contact.entity_label": "الكِيانُ النِظاميّ",
-  "platform.contact.address_label": "العُنوان",
+  "platform.contact.entity_label": "بَياناتُ المُشَغِّلِ وَالتَسجيل",
+  "platform.contact.address_label": "العُنوانُ المُسَجَّل",
   "platform.contact.registration_label": "السِجِلُّ التِجاريّ",
   "platform.contact.docs_title": "وَثائِقُ المَنَصَّة",
   "platform.contact.support_note": "لِلمَسائِلِ المُتَعَلِّقَةِ بِمَتجَرٍ بِعَينِه، اذكُر اسمَ المَتجَرِ في رِسالَتِكَ لِيَصِلَ الطَلَبُ إلى مَوضِعِه مِن أَوَّلِ رِسالَة.",
-
   "account.delete.entry": "حَذفُ الحِساب",
   "account.delete.title": "حَذفُ الحِساب",
   "account.delete.lead": "هذا الإجراءُ يُنهي حِسابَكَ في هذا المَتجَرِ ويُزيلُ بَياناتِكَ الشَخصِيَّةَ مِنه، ويَقَعُ الآنَ لا بَعدَ مُراسَلَة.",
@@ -2687,7 +2556,6 @@
   "account.delete.cash_refund_vendor_title": "ثَمَنٌ نَقدِيٌّ لَم تَرُدَّه بَعد",
   "account.delete.cash_refund_vendor_lead": "أُلغِيَت هذِه الطَلَباتُ بَعدَ أَن قَبَضتَ ثَمَنَها نَقداً عِندَ التَسليم، ورَدُّه عَلَيك. وحَذفُ الحِسابِ يُزيلُ اسمَكَ ورَقمَ هاتِفِكَ وبَريدَك، فَلا يَبلُغُكَ المُشتَري بَعدَه في مُحادَثَةٍ ولا بِغَيرِها مِن المَتجَر. رُدَّه قَبلَ الحَذف؛ وتَأكيدُكَ أَدناه إقرارٌ بِذلك.",
   "account.delete.cash_refund_vendor_row": "«{1}» — {2:N0} {3}، تَرُدُّها أَنتَ لِـ{0}",
-
   "studio.compliance.nav_title": "الامتِثالُ النِظاميّ",
   "studio.compliance.nav_sub": "ما يَنقُصُ، ورابِطُ كُلِّ نَقص",
   "studio.compliance.title": "لَوحَةُ الامتِثال",
@@ -2850,5 +2718,136 @@
   "platform.pricing.trial_note": "تَجرِبَةٌ مَجّانِيَّةٌ 3 أَيّامٍ عَلى أَوَّلِ دُخولٍ بِلا اشتِراك: تَطبيقٌ واحِدٌ وَدَورانِ كَحدٍّ أَقصى، ثُمَّ تَبقى تَطبِيقاتُكَ مَعروضَةً خِلالَ مُهلَةِ السَماحِ المُعتَمَدَة.",
   "plan.reminder.subject": "تَطبيقُكَ الرائِعُ ما زالَ بِانتِظارِك — اشتَرِك وَأَبقِه حَيّاً",
   "plan.reminder.body": "مَرحَباً،\n\nتَطبيقُكَ الرائِعُ «{0}» لا يَستَحِقُّ الهَجر. انتهَت فَترَتُكَ في {1}، وَسَيَبقى تَطبِيقُكَ مَعروضاً حَتّى {2} ثُمَّ يُخفى عَن زُوّارِكَ.\n\nعُد إِلى الاستوديو واختَر باقَتَكَ لِتُكمِلَ المَسيرَة:\n{3}\n\n— فَريق وَسايِل",
-  "plan.reminder.sent_at": "أُرسِلَ تَنبيهُ انتِهاءِ الباقَةِ إِلى {0}"
+  "plan.reminder.sent_at": "أُرسِلَ تَنبيهُ انتِهاءِ الباقَةِ إِلى {0}",
+  "landing.nav.pricing": "استَعرِض الأَسعار",
+  "studio.auth.back_home": "العَودَةُ إلى الرَئيسِيَّة",
+  "platform.header.support": "الدَعم",
+  "platform.header.complaints": "الشَكاوى",
+  "platform.header.features": "المَيزات",
+  "platform.footer.support": "الدَعم",
+  "platform.footer.complaints": "الشَكاوى",
+  "platform.footer.features": "طَلَباتُ المَيزات",
+  "platform.support.title": "الدَعمُ الفَنّيّ",
+  "platform.support.intro": "اِفتَح طَلَباً لِفَريقِ وَسايِل وَتابِعِ الرَدَّ عَلى الطَلَبِ نَفسِهِ. نُجيبُ عادَةً خِلالَ يَومَي عَمَل، وَيَبقى لَكَ سِجِلُّ كُلِّ رَدٍّ وَحالَةٍ.",
+  "platform.support.login_title": "سَجِّلِ الدُخولَ لِفَتحِ طَلَبِ دَعمٍ",
+  "platform.support.login_body": "نَحتاجُ حِسابَ استوديو واحِداً لِنَربِطَ الطَلَبَ بِكَ وَتُتابِعَ رُدودَ الفَريق.",
+  "platform.support.login_cta": "الدُخولُ إِلى الاستوديو",
+  "platform.support.form_title": "طَلَبٌ جَديد",
+  "platform.support.subject_label": "المَوضوع",
+  "platform.support.subject_placeholder": "مِثال: لَم يَظهَر نِطاقُ المَتجَرِ بَعدَ الرَبط",
+  "platform.support.body_label": "التَفصيل",
+  "platform.support.body_placeholder": "اِشرَح ما حَدَثَ وَما تَوَقَّعتَه وَخُطواتِ إعادةِ التَكرار عِندَ وُجودِها.",
+  "platform.support.submit": "إرسالُ الطَلَب",
+  "platform.support.list_title": "طَلَباتي",
+  "platform.support.empty": "لا طَلَباتِ دَعمٍ بَعد.",
+  "platform.support.reply_label": "الرَدّ",
+  "platform.support.reply_placeholder": "اِكتُب رَدّاً عَلى الطَلَب…",
+  "platform.support.reply_submit": "إضافةُ الرَدّ",
+  "platform.support.you": "أَنتَ",
+  "platform.support.staff": "فَريقُ وَسايِل",
+  "platform.support.created_at": "أُنشِئَ",
+  "platform.support.updated_at": "آخِرُ تَحديث",
+  "platform.support.thread": "المُحادَثَة",
+  "platform.support.other_doors": "قَد تَجِدُ أَيضاً",
+  "platform.support.link_complaints": "الشَكاوى",
+  "platform.support.link_features": "طَلَباتُ المَيزات",
+  "platform.support.link_contact": "التَواصُل",
+  "platform.support.msg_created": "وُصِلَ طَلَبُكَ إِلى فَريقِ وَسايِل.",
+  "platform.support.msg_replied": "أُضيفَ رَدُّكَ إِلى الطَلَب.",
+  "platform.support.err_subject_required": "المَوضوعُ فارِغ.",
+  "platform.support.err_subject_too_long": "المَوضوعُ أَطوَلُ مِن 120 حَرفاً.",
+  "platform.support.err_body_required": "التَفصيلُ فارِغ.",
+  "platform.support.err_body_too_long": "التَفصيلُ أَطوَلُ مِن 4000 حَرف.",
+  "platform.support.err_kind_invalid": "نَوعُ الطَلَبِ غَيرُ صَحيح.",
+  "platform.support.err_not_found": "الطَلَبُ غَيرُ مَوجود.",
+  "platform.support.err_forbidden": "هذا الطَلَبُ لِحِسابٍ آخَر.",
+  "platform.support.err_closed": "الطَلَبُ مُغلَقٌ وَلا يَقبَلُ رَدّاً جَديداً.",
+  "platform.support.err_failed": "لَم يَنجَحِ الطَلَب، حاوِل مَرَّةً أُخرى.",
+  "platform.support.status_open": "مَفتوح",
+  "platform.support.status_answered": "مُجاب",
+  "platform.support.status_closed": "مُغلَق",
+  "platform.complaints.title": "الشَكاوى",
+  "platform.complaints.intro": "إِذا وَجَدتَ خَطَأً في مُعامَلَةٍ أَو خِدمَةٍ أَو مُحتَوىً أَو فاتورَةٍ فَاِرفَع شَكوى مُسَجَّلَةً بِرَقمٍ وَرُدودٍ مُوَثَّقَةٍ مِنَ الفَريق.",
+  "platform.complaints.form_title": "شَكوى جَديدَة",
+  "platform.complaints.subject_placeholder": "مِثال: تَأَخُّرُ تَفعيلِ الاشتِراكِ بَعدَ الخَصم",
+  "platform.complaints.login_title": "سَجِّلِ الدُخولَ لِرَفعِ شَكوى",
+  "platform.complaints.login_body": "الشَكوى مُرتَبِطَةٌ بِحِسابِ الاستوديو حَتّى تَرى حالَتَها وَرُدودَ الفَريقِ عَلَيها.",
+  "platform.complaints.form_note": "الشَكوى تُراسِلُ فَريقَ وَسايِلَ وَحدَهُ، وَلا تُنشَرُ عَلى صَفَحاتِ المَتاجِر.",
+  "platform.complaints.list_title": "شَكاواي",
+  "platform.complaints.empty": "لا شَكاوى مُسَجَّلَةٍ بَعد.",
+  "platform.complaints.msg_created": "سُجِّلَت شَكواكَ وَأُرشِفَت عَلى صَفحَتِكَ.",
+  "platform.complaints.msg_replied": "أُضيفَ رَدُّكَ إِلى الشَكوى.",
+  "platform.features.title": "طَلَباتُ المَيزات",
+  "platform.features.intro": "اِطلُبِ المَيزَةَ الَّتي يَحتاجُها مَتجَرُكَ، وَصَوِّت عَلى ما يَحتاجُهُ غَيرُكَ. نُرَتِّبُ الطَلَباتِ بِالأَوَّلِيَّةِ ثُمَّ عَدَدِ الأَصوات، وَنُعلِنُ حالَةَ كُلِّ طَلَبٍ هُنا.",
+  "platform.features.login_title": "سَجِّلِ الدُخولَ لِإضافةِ طَلَبٍ أَو تَصويتٍ",
+  "platform.features.login_body": "الاطِّلاعُ مُتاحٌ لِلجَميع، أَمّا الإضافةُ وَالتَصويتُ فَبِحِسابِ استوديو.",
+  "platform.features.form_title": "طَلَبُ مَيزَةٍ جَديد",
+  "platform.features.title_label": "عُنوانُ الطَلَب",
+  "platform.features.title_placeholder": "مِثال: تَصديرُ كَشفِ الطَلَباتِ إِلى Excel",
+  "platform.features.body_label": "ما المَيزَةُ وَلِماذا تَحتاجُها؟",
+  "platform.features.body_placeholder": "اِشرَحِ الحالَةَ وَالأَثَرَ عَلى عَمَلِكَ اليَومِيّ.",
+  "platform.features.submit": "إرسالُ الطَلَب",
+  "platform.features.list_title": "الأَولوِيّاتُ المُرتَّبَة",
+  "platform.features.empty": "لا طَلَباتِ مَيزاتٍ بَعد — كُن أَوَّلَ مَن يَطلُب.",
+  "platform.features.vote": "أَيِّد",
+  "platform.features.voted": "مُؤَيَّدٌ مِنكَ",
+  "platform.features.votes_unit": "صَوت",
+  "platform.features.vote_closed": "التَصويتُ مُغلَقٌ لِهذا الطَلَب",
+  "platform.features.priority": "الأَوَّلِيَّة",
+  "platform.features.admin_note": "رَدُّ فَريقِ وَسايِل",
+  "platform.features.created": "أُنشِئَ",
+  "platform.features.status_new": "جَديد",
+  "platform.features.status_planned": "مُخَطَّط",
+  "platform.features.status_in_progress": "قَيدَ التَنفيذ",
+  "platform.features.status_shipped": "أُطلِق",
+  "platform.features.status_declined": "غَيرُ مُلائِمٍ حالِيّاً",
+  "platform.features.priority_0": "عاديَّة",
+  "platform.features.priority_1": "مُهِمَّة",
+  "platform.features.priority_2": "عاجِلَة",
+  "platform.features.priority_3": "قُصوى",
+  "platform.features.msg_created": "سُجِّلَ طَلَبُ المَيزَةِ وَأَنتَ أَوَّلُ مُؤَيِّدٍ لَهُ.",
+  "platform.features.msg_voted": "حُفِظَ تَصويتُكَ.",
+  "platform.features.err_subject_required": "عُنوانُ الطَلَبِ فارِغ.",
+  "platform.features.err_subject_too_long": "عُنوانُ الطَلَبِ أَطوَلُ مِن 120 حَرفاً.",
+  "platform.features.err_body_required": "شَرحُ الطَلَبِ فارِغ.",
+  "platform.features.err_body_too_long": "شَرحُ الطَلَبِ أَطوَلُ مِن 4000 حَرف.",
+  "platform.features.err_not_found": "طَلَبُ المَيزَةِ غَيرُ مَوجود.",
+  "platform.features.err_vote_closed": "أُغلِقَ التَصويتُ عَلى هَذا الطَلَب.",
+  "platform.features.err_failed": "لَم يَنجَحِ الطَلَب، حاوِل مَرَّةً أُخرى.",
+  "admin.nav.section_requests": "الدَعمُ وَالطَلَبات",
+  "admin.nav.support": "الدَعمُ وَالشَكاوى",
+  "admin.nav.features": "طَلَباتُ المَيزات",
+  "admin.support.topbar": "الدَعمُ وَالشَكاوى",
+  "admin.support.title": "طَلَباتُ الدَعمِ وَالشَكاوى",
+  "admin.support.subtitle": "كُلُّ طَلَبٍ مَفتوحٍ أَو مُجابٍ أَو مُغلَق، مَرتَّبٌ بِآخِرِ تَحديث.",
+  "admin.support.empty": "لا طَلَباتِ دَعمٍ بَعد.",
+  "admin.support.kind_support": "دَعم",
+  "admin.support.kind_complaint": "شَكوى",
+  "admin.support.status_label": "الحالَة",
+  "admin.support.keep_status": "بِلا تَغيير",
+  "admin.support.reply_label": "الرَدّ عَلى الطَلَب",
+  "admin.support.reply_placeholder": "اِكتُب رَدّاً لِصاحِبِ الطَلَب…",
+  "admin.support.submit": "حِفظُ الرَدّ",
+  "admin.support.msg_saved": "حُفِظَ الرَدّ.",
+  "admin.support.err_empty": "اِكتُب رَدّاً أَوِ اختَر حالَةً جَديدَة.",
+  "admin.support.err_status_invalid": "الحالَةُ غَيرُ مُعَرَّفَة.",
+  "admin.support.err_body_required": "نَصُّ الرَدِّ فارِغ.",
+  "admin.support.err_body_too_long": "نَصُّ الرَدِّ أَطوَلُ مِن 4000 حَرف.",
+  "admin.support.err_not_found": "الطَلَبُ غَيرُ مَوجود.",
+  "admin.support.err_failed": "لَم يُحفَظِ الرَدّ.",
+  "admin.features.topbar": "طَلَباتُ المَيزات",
+  "admin.features.title": "طَلَباتُ مَيزاتِ العُمَلاء",
+  "admin.features.subtitle": "رَتِّبها بِالأَوَّلِيَّةِ وَعَدَدِ الأَصوات، وَاِترُك رَدّاً يَراهُ صاحِبُ الطَلَب.",
+  "admin.features.empty": "لا طَلَباتِ مَيزاتٍ بَعد.",
+  "admin.features.status_label": "الحالَة",
+  "admin.features.priority_label": "الأَوَّلِيَّة",
+  "admin.features.note_label": "رَدٌّ لِصاحِبِ الطَلَب",
+  "admin.features.note_placeholder": "مَتى يُتَوَقَّعُ أَن يُنَفَّذَ الطَلَب؟",
+  "admin.features.submit": "حِفظُ التَحديث",
+  "admin.features.msg_saved": "حُفِظَ تَحديثُ الطَلَب.",
+  "admin.features.err_status_invalid": "الحالَةُ غَيرُ مُعَرَّفَة.",
+  "admin.features.err_priority_invalid": "الأَوَّلِيَّةُ بَينَ 0 وَ3.",
+  "admin.features.err_note_too_long": "الرَدُّ أَطوَلُ مِن 1000 حَرف.",
+  "admin.features.err_not_found": "طَلَبُ المَيزَةِ غَيرُ مَوجود.",
+  "admin.features.err_failed": "لَم يُحفَظِ التَحديث."
 }

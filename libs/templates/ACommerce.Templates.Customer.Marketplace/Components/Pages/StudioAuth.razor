@@ -36,9 +36,17 @@
     else
     {
         <div class="auth-wrap">
+            <div class="auth-shell">
+                <a class="auth-home" href="/" aria-label="@(L["shell.seo.site_name"])">
+                    <img src="_content/ACommerce.Templates.Customer.Marketplace/brand/wasayel-lockup-color.svg"
+                         alt="@L["shell.seo.site_name"]" class="auth-brand-logo" height="36" />
+                </a>
             <div class="auth-card">
                 <div class="auth-logo">
-                    <div class="auth-logo-mark">A</div>
+                    <div class="auth-logo-mark">
+                        <img src="_content/ACommerce.Templates.Customer.Marketplace/brand/wasayel-icon-white.svg"
+                             alt="" class="auth-logo-image" />
+                    </div>
                 </div>
 
                 @if (active is null)
@@ -91,9 +99,8 @@
                             @L.Markup("studio.auth.verify")
                         </button>
                     </form>
-                    <p style="text-align:center;margin-top:16px;">
-                        <a href="@($"/studio/auth?method={StudioAuthDoor.Slug(active.Value)}")"
-                           style="color:var(--st-muted);font-size:13px;text-decoration:none;">
+                    <p class="auth-alt">
+                        <a class="auth-link" href="@($"/studio/auth?method={StudioAuthDoor.Slug(active.Value)}")">
                             ← @L.Markup(isEmail ? "studio.auth.change_email" : "studio.auth.change_number")
                         </a>
                     </p>
@@ -159,10 +166,17 @@
                             </button>
                         </form>
                     }
-                    <p style="text-align:center;margin-top:18px;color:var(--st-faint);font-size:12px;">
+                    <p class="auth-terms-note">
                         @L.Markup("studio.auth.terms_note")
                     </p>
                 }
+            </div>
+                <nav class="auth-public-links" aria-label="@(L["platform.footer.nav_label"])">
+                    <a class="auth-public-link" href="/">@L.Markup("studio.auth.back_home")</a>
+                    <a class="auth-public-link" href="/terms">@L.Markup("platform.footer.terms")</a>
+                    <a class="auth-public-link" href="/privacy">@L.Markup("platform.footer.privacy")</a>
+                    <a class="auth-public-link" href="/contact">@L.Markup("platform.footer.contact")</a>
+                </nav>
             </div>
         </div>
     }

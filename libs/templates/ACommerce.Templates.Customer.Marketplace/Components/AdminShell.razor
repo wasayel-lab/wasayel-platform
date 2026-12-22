@@ -40,6 +40,14 @@
                     <AcIcon Name="credit-card" Size="18" /> @L.Markup("admin.nav.transfer")
                 </a>
 
+                <div class="studio-nav-section">@L.Markup("admin.nav.section_requests")</div>
+                <a class="studio-nav-item @(Active == "support" ? "active" : "")" href="/admin/support">
+                    <AcIcon Name="message" Size="18" /> @L.Markup("admin.nav.support")
+                </a>
+                <a class="studio-nav-item @(Active == "features" ? "active" : "")" href="/admin/features">
+                    <AcIcon Name="star" Size="18" /> @L.Markup("admin.nav.features")
+                </a>
+
                 <div class="studio-nav-section">@L.Markup("admin.nav.section_trust")</div>
                 <a class="studio-nav-item @(Active == "monitor" ? "active" : "")" href="/admin/monitor">
                     <AcIcon Name="grid" Size="18" /> @L.Markup("admin.nav.monitor")

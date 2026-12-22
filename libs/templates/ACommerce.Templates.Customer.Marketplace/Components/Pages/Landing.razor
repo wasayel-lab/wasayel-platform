@@ -17,27 +17,40 @@
 
 @{ StudioAuthSvc.Load(); }
 
-<div class="studio-root">
+<div class="studio-root landing-root">
     <nav class="landing-nav">
-        <div class="landing-brand">
-            @* `alt` تَبقى حَرفِيَّة — مُؤَجَّلَة بِقِياس لا بِسَهو. هذا
-               العُنصُر **ساكِن بِالكامِل**، فَتَرحيل خاصِّيَّة واحِدَة فيه
-               يَقلِبُه إلى عُنصُر ديناميكيّ فَتَتَبَدَّل بايتاتُه مَرَّتَين:
-               قيمَة الخاصِّيَّة تَصير مَراجِع رَقَمِيَّة
-               (`&#x648;`…)، والوَسم يَصير `<img … />` بَعدَ أَن كانَ
-               `<img …>`. ولا حَرفَ يَتَبَدَّل مِمّا يُرى — لكِنّ
-               البَوّابَة بايتِيَّة، وإرخاؤُها قَرار مالِك لا قَرار مَوجَة. *@
-            <img src="_content/ACommerce.Templates.Customer.Marketplace/brand/wasayel-lockup-color.svg"
-                 alt="@L["shell.seo.site_name"]" class="landing-brand-logo" height="36" />
+        <div class="landing-nav-inner">
+            <a class="landing-brand" href="/" aria-label="@(L["shell.seo.site_name"])">
+                @* `alt` تَبقى حَرفِيَّة — مُؤَجَّلَة بِقِيَاس لا بِسَهو. هذا
+                   العُنصُر **ساكِن بِالكامِل**، فَتَرحيل خاصِّيَّة واحِدَة فيه
+                   يَقلِبُه إلى عُنصُر ديناميكيّ فَتَتَبَدَّل بايتاتُه مَرَّتَين:
+                   قيمَة الخاصِّيَّة تَصير مَراجِع رَقَمِيَّة
+                   (`&#x648;`…)، والوَسم يَصير `<img … />` بَعدَ أَن كانَ
+                   `<img …>`. ولا حَرفَ يَتَبَدَّل مِمّا يُرى — لكِنّ
+                   البَوّابَة بايتِيَّة، وإرخاؤُها قَرار مالِك لا قَرار مَوجَة. *@
+                <img src="_content/ACommerce.Templates.Customer.Marketplace/brand/wasayel-lockup-color.svg"
+                     alt="@L["shell.seo.site_name"]" class="landing-brand-logo" height="36" />
+            </a>
+            <div class="landing-links">
+                <a class="landing-link" href="/pricing">@L.Markup("platform.footer.pricing")</a>
+                <a class="landing-link" href="/terms">@L.Markup("platform.footer.terms")</a>
+                <a class="landing-link" href="/privacy">@L.Markup("platform.footer.privacy")</a>
+                <a class="landing-link" href="/contact">@L.Markup("platform.footer.contact")</a>
+                <a class="landing-link" href="/support">@L.Markup("platform.header.support")</a>
+                <a class="landing-link" href="/complaints">@L.Markup("platform.header.complaints")</a>
+                <a class="landing-link" href="/features">@L.Markup("platform.header.features")</a>
+            </div>
+            <div class="landing-actions">
+                @if (StudioAuthSvc.IsAuthenticated)
+                {
+                    <a class="st-btn st-btn-primary" href="/studio">@L.Markup("landing.nav.dashboard")</a>
+                }
+                else
+                {
+                    <a class="st-btn st-btn-ghost" href="/studio/auth">@L.Markup("landing.nav.login")</a>
+                }
+            </div>
         </div>
-        @if (StudioAuthSvc.IsAuthenticated)
-        {
-            <a class="st-btn st-btn-primary" href="/studio">@L.Markup("landing.nav.dashboard")</a>
-        }
-        else
-        {
-            <a class="st-btn st-btn-ghost" href="/studio/auth">@L.Markup("landing.nav.login")</a>
-        }
     </nav>
 
     <section class="landing-hero">
@@ -53,7 +66,10 @@
         </h1>
         <p class="landing-sub">@((MarkupString)"\n            ")@L.Markup("landing.hero.sub")@((MarkupString)"\n        ")
         </p>
-        <a class="st-btn st-btn-primary st-btn-lg" href="/studio/new">@L.Markup("landing.cta.create")</a>
+        <div class="landing-cta-row">
+            <a class="st-btn st-btn-primary st-btn-lg" href="/studio/new">@L.Markup("landing.cta.create")</a>
+            <a class="st-btn st-btn-ghost st-btn-lg" href="/pricing">@L.Markup("landing.nav.pricing")</a>
+        </div>
 
         @* ‏(‏2026-11-07، الموجَة ١٣ W13-1·٥ — ADR-049 §٢) خَرَجَت مِن هُنا استِمارَةُ الفِكرَةِ وأَمثِلَتُها ونَصُّ بابِ التَحليلِ المُغلَق: لا تَحليلَ في رِحلَةِ
            رائِدِ الأَعمال، والدَعوَةُ أَعلاه تَقودُ إلى استِمارَةِ الإنشاء. *@
@@ -80,8 +96,8 @@
     @* أَرقام حَيَّة عَن المَنصَّة — مَتاجِر، إعلانات، أَدوار — مِن DB. *@
     @if (totalListings > 0 || (tenants?.Count ?? 0) > 0)
     {
-        <section style="max-width:1000px;margin:0 auto 32px;padding:0 24px;">
-            <div class="studio-stats" style="grid-template-columns:repeat(4,1fr);">
+        <section class="landing-section">
+            <div class="studio-stats landing-stats">
                 <div class="studio-stat"><div class="studio-stat-label">@L.Markup("landing.stat.tenants")</div><div class="studio-stat-value">@(tenants?.Count ?? 0)</div></div>
                 <div class="studio-stat"><div class="studio-stat-label">@L.Markup("landing.stat.listings")</div><div class="studio-stat-value">@totalListings</div></div>
                 <div class="studio-stat"><div class="studio-stat-label">@L.Markup("landing.stat.roles")</div><div class="studio-stat-value">@totalRoles</div></div>
@@ -92,8 +108,8 @@
 
     @if (tenants is { Count: > 0 })
     {
-        <section style="max-width:1000px;margin:0 auto 56px;padding:0 24px;">
-            <div class="st-section-title">@L.Markup("landing.tenants.title")</div>
+        <section class="landing-section landing-tenants">
+            <div class="st-section-title landing-tenants-title">@L.Markup("landing.tenants.title")</div>
             <div class="studio-list">
                 @foreach (var t in tenants)
                 {

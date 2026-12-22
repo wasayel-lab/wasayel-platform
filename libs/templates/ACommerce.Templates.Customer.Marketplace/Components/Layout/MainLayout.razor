@@ -14,6 +14,7 @@
     var brand = Tenant.BrandColor;
     var path = new Uri(Nav.Uri).AbsolutePath;
     var isLogin = path.Contains("/login", StringComparison.OrdinalIgnoreCase);
+    var publicHeader = ShowPublicHeader(path);
 
     // الدَور المُستَخرَج مِن URL (لِبِناء روابِط /r/{role}/ في الـ nav).
     var urlRole = AuthSession.ExtractRoleFromPath(new PathString(path));
@@ -137,7 +138,11 @@ else if (Tenant.IsResolved)
 }
 else
 {
-    <div class="acs-page" style="--ac-primary:#1D4ED8;">
+    @if (publicHeader)
+    {
+        <PlatformHeader />
+    }
+    <div class="acs-page @(publicHeader ? "wsl-public-shell" : null)" style="--ac-primary:#1D4ED8;">
         <main>
             @Body
             <PlatformFooter />
@@ -146,6 +151,11 @@ else
 }
 
 @code {
+    static bool ShowPublicHeader(string current) =>
+        current.TrimEnd('/') is "/pricing" or "/terms" or "/terms/en"
+            or "/privacy" or "/privacy/en" or "/refunds" or "/refunds/en" or "/contact"
+            or "/support" or "/complaints" or "/features";
+
     string activeRoleSlug = "";
     bool tenantHasRoles;
 

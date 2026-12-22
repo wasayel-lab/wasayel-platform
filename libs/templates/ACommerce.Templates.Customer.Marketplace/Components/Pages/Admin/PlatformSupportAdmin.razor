@@ -1,0 +1,137 @@
+@page "/admin/support"
+@using ACommerce.Templates.Customer.Marketplace.Services.Feedback
+@inject ACommerce.Templates.Customer.Marketplace.Services.PlatformAdminGuard PlatformGuard
+@inject PlatformFeedbackService Feedback
+@inject L L
+
+@*
+    لَوحَةُ الدَعمِ وَالشَكاوى (‏2026-12-23) — كُلُّ طَلَبٍ وَرَدَ مِن
+    استوديو، بِمُحادَثَتِه وَصاحِبِه، مَعَ رَدٍّ وَتَغييرِ حالَةٍ في
+    نَفسِ الباب. البَوّابَةُ قَبلَ أَيِّ استِعلام.
+*@
+
+<RequirePlatformAdmin>
+<AdminShell Title="@L["admin.support.topbar"]" Active="support">
+    <div class="studio-page-head">
+        <h1>@L.Markup("admin.support.title")</h1>
+        <p>@L.Markup("admin.support.subtitle")</p>
+    </div>
+
+    @if (Notice is not null)
+    {
+        <AcAlert Variant="success" Message="@Notice" />
+    }
+    @if (ErrorText is not null)
+    {
+        <AcAlert Variant="danger" Message="@ErrorText" />
+    }
+
+    @if (requests.Count == 0)
+    {
+        <div class="st-card" style="text-align:center;padding:36px;color:var(--st-muted);">
+            @L.Markup("admin.support.empty")
+        </div>
+    }
+    else
+    {
+        <div class="studio-list">
+            @foreach (var t in requests)
+            {
+                <div class="studio-list-row" style="cursor:default;display:block;">
+                    <div class="studio-list-body">
+                        <strong>@t.Subject</strong>
+                        <span>
+                            <span class="st-chip @(t.Kind == PlatformFeedbackKinds.Complaint ? "st-chip-danger" : "ac-chip-muted")">
+                                @KindLabel(t.Kind)
+                            </span>
+                            <span class="st-chip @StatusClass(t.Status)">@StatusLabel(t.Status)</span>
+                            · @(string.IsNullOrEmpty(t.AuthorLabel) ? t.AuthorId.ToString() : t.AuthorLabel)
+                            · @L.Markup("platform.support.created_at") @t.CreatedAt.ToString("yyyy-MM-dd HH:mm")
+                            · @L.Markup("platform.support.updated_at") @t.UpdatedAt.ToString("yyyy-MM-dd HH:mm")
+                        </span>
+                        <p style="margin:8px 0;white-space:pre-wrap;">@t.Body</p>
+                        @if (t.Replies.Count > 0)
+                        {
+                            <div class="st-section-title">@L.Markup("platform.support.thread")</div>
+                            @foreach (var r in t.Replies)
+                            {
+                                <div class="st-card" style="margin-bottom:8px;">
+                                    <strong>
+                                        @(r.FromStaff ? L["platform.support.staff"] : (string.IsNullOrEmpty(r.AuthorLabel) ? r.AuthorId.ToString() : r.AuthorLabel))
+                                    </strong>
+                                    <span class="st-chip ac-chip-muted" style="margin-inline-start:8px;">
+                                        @r.At.ToString("yyyy-MM-dd HH:mm")
+                                    </span>
+                                    <p style="margin:8px 0 0;white-space:pre-wrap;">@r.Body</p>
+                                </div>
+                            }
+                        }
+                        <form method="post" action="/admin/support/@(t.Id)/reply">
+                            <div class="st-field">
+                                <label class="st-label">@L.Markup("admin.support.status_label")</label>
+                                <select class="st-input" name="status">
+                                    <option value="">@L.Markup("admin.support.keep_status")</option>
+                                    <option value="@PlatformSupportStatuses.Open">@StatusLabel(PlatformSupportStatuses.Open)</option>
+                                    <option value="@PlatformSupportStatuses.Answered">@StatusLabel(PlatformSupportStatuses.Answered)</option>
+                                    <option value="@PlatformSupportStatuses.Closed">@StatusLabel(PlatformSupportStatuses.Closed)</option>
+                                </select>
+                            </div>
+                            <div class="st-field">
+                                <label class="st-label">@L.Markup("admin.support.reply_label")</label>
+                                <textarea class="st-textarea" name="body" rows="3" maxlength="4000"
+                                          placeholder="@L["admin.support.reply_placeholder"]"></textarea>
+                            </div>
+                            <button type="submit" class="st-btn st-btn-primary">@L.Markup("admin.support.submit")</button>
+                        </form>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</AdminShell>
+</RequirePlatformAdmin>
+
+@code {
+    [SupplyParameterFromQuery] public string? Msg { get; set; }
+    [SupplyParameterFromQuery] public string? Err { get; set; }
+
+    IReadOnlyList<SupportRequestView> requests = Array.Empty<SupportRequestView>();
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!(await PlatformGuard.EvaluateAsync()).Allowed) return;
+        requests = await Feedback.ListAllSupportAsync();
+    }
+
+    string? Notice => Msg == "saved" ? L["admin.support.msg_saved"] : null;
+
+    string? ErrorText => Err switch
+    {
+        "empty" => L["admin.support.err_empty"],
+        "status_invalid" => L["admin.support.err_status_invalid"],
+        "body_required" => L["admin.support.err_body_required"],
+        "body_too_long" => L["admin.support.err_body_too_long"],
+        "not_found" => L["admin.support.err_not_found"],
+        null => null,
+        _ => L["admin.support.err_failed"]
+    };
+
+    string KindLabel(string kind) => kind == PlatformFeedbackKinds.Complaint
+        ? L["admin.support.kind_complaint"]
+        : L["admin.support.kind_support"];
+
+    string StatusLabel(string status) => status switch
+    {
+        PlatformSupportStatuses.Open => L["platform.support.status_open"],
+        PlatformSupportStatuses.Answered => L["platform.support.status_answered"],
+        PlatformSupportStatuses.Closed => L["platform.support.status_closed"],
+        _ => status
+    };
+
+    static string StatusClass(string status) => status switch
+    {
+        PlatformSupportStatuses.Open => "st-chip-warning",
+        PlatformSupportStatuses.Answered => "st-chip-success",
+        _ => "ac-chip-muted"
+    };
+}

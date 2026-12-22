@@ -118,6 +118,7 @@ public static class ReservedTenantSlugs
             // مُستَأجِرين، ولا تَقاطُع). وثَمَنُ حَجزِها غَداً هُوَ
             // انتِزاعُ نِطاقٍ مِن صاحِبِه.
             "blog", "status", "support", "docs", "help",
+            "complaints", "features",
             "app", "dev", "staging", "test",
         };
 
@@ -146,6 +147,7 @@ public static class ReservedTenantSlugs
         {
             "admin", "_admin", "studio", "billing",
             "terms", "privacy", "refunds", "pricing", "contact",
+            "support", "complaints", "features",
         };
 
     /// <summary><b>سَطحُ الـAPI</b> — عَلى مُضيفِ المَتجَرِ يُخدَمُ <c>/api/{slug}/…</c> لِمَتجَرِ المُضيفِ و<c>/api/push/…</c> (مِفتاحُ الإشعارِ العامّ)، وما

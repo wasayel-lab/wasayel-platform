@@ -67,6 +67,9 @@ public static class MarketplaceTemplateExtensions
         services.AddScoped<Services.Queries.PlatformBillingQueries>();
         // ‏(‏2026-11-12، W13-6·٥ — ADR-051 §١٣) قارِئُ صَفحَتَي العَدِّ لِمُشرِفِ المَنَصَّة: المَجموعُ مَعَ الذَيلِ الخامّ في لَقطَةٍ واحِدَة.
         services.AddScoped<Services.Queries.MeterQueries>();
+        // ‏(‏2026-12-23) طَلَباتُ الدَعمِ والشَكاوى ومَيزاتُ العُمَلاء — خِدمَةُ قِراءَةٍ وَكِتابَةٍ
+        // واحِدَةٌ لِصَفَحاتِ المَنَصَّةِ وَنِقاطِها، وَلا جَلسَةَ Marten في صَفحَةٍ.
+        services.AddScoped<Services.Feedback.PlatformFeedbackService>();
         services.AddScoped<Services.Subscriptions.OperatingPricingService>();
         // ‏(‏2026-11-13، W13-6·٢٠ — ADR-051 §٢٤) مُطابَقَةُ المَتجَرِ في صَفحَتِه: المَصادِرُ والنِيّاتُ والمَجاميعُ في لَقطَةٍ واحِدَة — الدالَّةُ الَّتي يُناديها السكربت.
         services.AddScoped<Services.Metering.MeterReconciliation>();
@@ -261,6 +264,11 @@ public static class MarketplaceTemplateExtensions
             // ADR-041 §٣): إصدارُ جَلسَتِه لا يُعيدُه حِفظٌ قَرَأَ قَبلَ الرَفع. ونَظيرُه `User` في `HostingExtensions`. وبِهذا يَخرُجُ مِن
             // قائِمَةِ غَيرِ المُسَجَّلِ (`MartenSchemaVerbTests.PinnedUnregistered`) فَيَدخُلُ عَرضَ المُخَطَّطِ وتَوكيدَه.
             opts.Schema.For<Services.Incubator.StudioUser>().Identity(x => x.Id).UseOptimisticConcurrency(true);
+
+            // ‏(‏2026-12-23) طَلَباتُ الدَعمِ والشَكاوى ومَيزاتُ العُمَلاء — في نِطاقِ المَنَصَّةِ (`_platform`)
+            // وَمَحصورةٌ بِالمُستَأجِرِ بِالسِياسَةِ العامَّة، فَلا استِعلامَ عابِراً بَينَها.
+            opts.Schema.For<Services.Feedback.PlatformSupportRequest>().Identity(x => x.Id);
+            opts.Schema.For<Services.Feedback.PlatformFeatureRequest>().Identity(x => x.Id);
 
             // ‏(‏2026-11-12، الموجَة ١٣ W13-6·٣ — ADR-051) **دَفتَرُ العَدِّ ومُستَمِعُه** هُنا لا في `HostingExtensions`: المُستَمِعُ يَعرِفُ وَثائِقَ القالِب
             // (الصَفقَة)، والاعتِمادُ يَمشي مِن القالِبِ إلى النَواة. جَداوِلُ `meter.*` ميزَةُ Weasel يَراها فِعلُ المُخَطَّطِ بِهذا النِداء، والمُستَمِعُ
@@ -4484,6 +4492,129 @@ public static class MarketplaceTemplateExtensions
 
             return Results.Redirect($"/studio/apps/{slug}/providers?revoked={capability}");
         }).DisableAntiforgery();
+
+        // ─── الدَعمُ وَالشَكاوى وَطَلَباتُ المَيزات (‏2026-12-23) ──────────
+        // التَدقيقُ يُكتَبُ في نِطاقِ المَنَصَّةِ، وَالجِسمُ لا يَقرَأُ القاعِدَةَ وَلا يَكتُبُها:
+        // الحَرَسُ أَوَّلَ سَطرٍ ثُمَّ الخِدمَةُ، وَكُلُّ نُقطَةٍ تَستَلِمُ استِمارَةً فَتُعلِنُ
+        // بَوّابَةَ النَوعِ أَوَّلَ سِلسِلَتِها. وَلا `IDocumentStore` في تَوقيعٍ (المُشرِفُ
+        // يَستَعمِلُ النُسخَةَ المَحلولةَ `PlatformAdminGuard`، وَالمُستَخدِمُ جَلسَةَ الاستوديو).
+        app.MapPost("/support/create", async (
+            HttpRequest req, Services.Incubator.StudioAuth auth,
+            Services.Feedback.PlatformFeedbackService feedback,
+            Services.Audit.AuditWriter audit) =>
+        {
+            auth.Load();
+            if (!auth.IsAuthenticated) return Results.Redirect("/studio/auth");
+            var kind = req.Form["kind"].ToString().Trim().ToLowerInvariant();
+            var result = await feedback.CreateSupportAsync(
+                auth.UserId!.Value, kind,
+                req.Form["subject"].ToString(), req.Form["body"].ToString(),
+                req.HttpContext.RequestAborted);
+            var page = result.Kind == Services.Feedback.PlatformFeedbackKinds.Complaint ? "/complaints" : "/support";
+            if (!result.Ok)
+                return Results.Redirect($"{page}?err={Uri.EscapeDataString(result.Error ?? "failed")}");
+            await audit.WriteAsync(Services.Audit.AuditWriter.PlatformScope, auth.UserId,
+                auth.UserName ?? "studio", "feedback.support_create", "support_request",
+                result.Id?.ToString() ?? "-", note: kind,
+                ip: req.HttpContext.Connection.RemoteIpAddress?.ToString());
+            return Results.Redirect($"{page}?msg=created");
+        }).RequireFormBody().DisableAntiforgery();
+
+        app.MapPost("/support/{id:guid}/reply", async (
+            Guid id, HttpRequest req, Services.Incubator.StudioAuth auth,
+            Services.Feedback.PlatformFeedbackService feedback,
+            Services.Audit.AuditWriter audit) =>
+        {
+            auth.Load();
+            if (!auth.IsAuthenticated) return Results.Redirect("/studio/auth");
+            var result = await feedback.AddAuthorReplyAsync(
+                id, auth.UserId!.Value, req.Form["body"].ToString(),
+                req.HttpContext.RequestAborted);
+            var page = result.Kind == Services.Feedback.PlatformFeedbackKinds.Complaint ? "/complaints" : "/support";
+            if (!result.Ok)
+                return Results.Redirect($"{page}?err={Uri.EscapeDataString(result.Error ?? "failed")}");
+            await audit.WriteAsync(Services.Audit.AuditWriter.PlatformScope, auth.UserId,
+                auth.UserName ?? "studio", "feedback.support_reply", "support_request",
+                id.ToString(), ip: req.HttpContext.Connection.RemoteIpAddress?.ToString());
+            return Results.Redirect($"{page}?msg=replied");
+        }).RequireFormBody().DisableAntiforgery();
+
+        app.MapPost("/features/create", async (
+            HttpRequest req, Services.Incubator.StudioAuth auth,
+            Services.Feedback.PlatformFeedbackService feedback,
+            Services.Audit.AuditWriter audit) =>
+        {
+            auth.Load();
+            if (!auth.IsAuthenticated) return Results.Redirect("/studio/auth");
+            var result = await feedback.CreateFeatureAsync(
+                auth.UserId!.Value, req.Form["title"].ToString(), req.Form["body"].ToString(),
+                req.HttpContext.RequestAborted);
+            if (!result.Ok)
+                return Results.Redirect($"/features?err={Uri.EscapeDataString(result.Error ?? "failed")}");
+            await audit.WriteAsync(Services.Audit.AuditWriter.PlatformScope, auth.UserId,
+                auth.UserName ?? "studio", "feedback.feature_create", "feature_request",
+                result.Id?.ToString() ?? "-", ip: req.HttpContext.Connection.RemoteIpAddress?.ToString());
+            return Results.Redirect("/features?msg=created");
+        }).RequireFormBody().DisableAntiforgery();
+
+        app.MapPost("/features/{id:guid}/vote", async (
+            Guid id, HttpRequest req, Services.Incubator.StudioAuth auth,
+            Services.Feedback.PlatformFeedbackService feedback,
+            Services.Audit.AuditWriter audit) =>
+        {
+            auth.Load();
+            if (!auth.IsAuthenticated) return Results.Redirect("/studio/auth");
+            var result = await feedback.ToggleVoteAsync(id, auth.UserId!.Value,
+                req.HttpContext.RequestAborted);
+            if (!result.Ok)
+                return Results.Redirect($"/features?err={Uri.EscapeDataString(result.Error ?? "failed")}");
+            await audit.WriteAsync(Services.Audit.AuditWriter.PlatformScope, auth.UserId,
+                auth.UserName ?? "studio", "feedback.feature_vote", "feature_request",
+                id.ToString(), ip: req.HttpContext.Connection.RemoteIpAddress?.ToString());
+            return Results.Redirect("/features?msg=voted");
+        }).RequireFormBody().DisableAntiforgery();
+
+        app.MapPost("/admin/support/{id:guid}/reply", async (
+            Guid id, HttpRequest req,
+            Services.PlatformAdminGuard PlatformAdminGuard,
+            Services.Feedback.PlatformFeedbackService feedback,
+            Services.Audit.AuditWriter audit) =>
+        {
+            var decision = await PlatformAdminGuard.EvaluateAsync();
+            if (!decision.Allowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            var status = req.Form["status"].ToString().Trim();
+            var result = await feedback.StaffRespondAsync(
+                id, decision.User?.Id ?? Guid.Empty,
+                req.Form["body"].ToString(), status,
+                req.HttpContext.RequestAborted);
+            if (!result.Ok)
+                return Results.Redirect($"/admin/support?err={Uri.EscapeDataString(result.Error ?? "failed")}");
+            await audit.WriteAsync(Services.Audit.AuditWriter.PlatformScope, decision.User?.Id,
+                decision.User?.FullName ?? "platform_admin", "feedback.staff_reply",
+                "support_request", id.ToString(), note: result.Status,
+                ip: req.HttpContext.Connection.RemoteIpAddress?.ToString());
+            return Results.Redirect("/admin/support?msg=saved");
+        }).RequireFormBody().DisableAntiforgery();
+
+        app.MapPost("/admin/features/{id:guid}/update", async (
+            Guid id, HttpRequest req,
+            Services.PlatformAdminGuard PlatformAdminGuard,
+            Services.Feedback.PlatformFeedbackService feedback,
+            Services.Audit.AuditWriter audit) =>
+        {
+            var decision = await PlatformAdminGuard.EvaluateAsync();
+            if (!decision.Allowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            var result = await feedback.UpdateFeatureAsync(
+                id, req.Form["status"].ToString(), req.Form["priority"].ToString(),
+                req.Form["note"].ToString(), req.HttpContext.RequestAborted);
+            if (!result.Ok)
+                return Results.Redirect($"/admin/features?err={Uri.EscapeDataString(result.Error ?? "failed")}");
+            await audit.WriteAsync(Services.Audit.AuditWriter.PlatformScope, decision.User?.Id,
+                decision.User?.FullName ?? "platform_admin", "feedback.feature_update",
+                "feature_request", id.ToString(), note: result.Status,
+                ip: req.HttpContext.Connection.RemoteIpAddress?.ToString());
+            return Results.Redirect("/admin/features?msg=saved");
+        }).RequireFormBody().DisableAntiforgery();
 
         // ─── سَطحُ الـAPI ────────────────────────────────────────────────
         // مِلَفٌّ مُنفَصِل — نِطاقُ الفاحِصَين ٩ و‏١٠ نَصِّيّ بِلا لَبس.

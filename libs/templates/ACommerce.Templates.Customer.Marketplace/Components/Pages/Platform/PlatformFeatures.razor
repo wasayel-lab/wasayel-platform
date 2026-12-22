@@ -1,0 +1,200 @@
+@page "/features"
+@using ACommerce.Templates.Customer.Marketplace.Services.Feedback
+@inject Services.Incubator.StudioAuth Auth
+@inject PlatformFeedbackService Feedback
+@inject L L
+
+@*
+    صَفحَةُ طَلَباتِ المَيزات (‏2026-12-23).
+
+    سِجِلُّ الطَلَباتِ مُرتَّبٌ بِالأَوَّلِيَّةِ ثُمَّ عَدَدِ الأَصوات
+    (`PlatformFeedbackPolicy.OrderFeatures`) — وَرُتَّتَهُ في الخِدمَةِ لا
+    في الصَفحَةِ، فَما يَراهُ الزائِرُ هُوَ ما تُقرِّرُه القاعِدَةُ
+    نَفسُها. الزائِرُ يَقرَأُ وَيَرى حالَةَ كُلِّ طَلَبٍ وَرَدَّ الفَريق؛
+    وَصاحِبُ الاستوديو يُضيفُ طَلَباً وَيُصَوِّتُ أَو يَسحَبُ صَوتَه.
+*@
+
+<div class="acs-page">
+    <article class="wsl-doc">
+        <header class="wsl-pricing-hero">
+            <h1 class="wsl-doc-title">@L.Markup("platform.features.title")</h1>
+            <p class="wsl-doc-lead">@L.Markup("platform.features.intro")</p>
+        </header>
+
+        @if (Notice is not null)
+        {
+            <div class="st-field">
+                <div class="st-chip st-chip-success" style="width:100%;justify-content:center;">@Notice</div>
+            </div>
+        }
+        @if (ErrorText is not null)
+        {
+            <div class="st-field">
+                <div class="st-chip st-chip-danger" style="width:100%;justify-content:center;">@ErrorText</div>
+            </div>
+        }
+
+        @if (Auth.IsAuthenticated)
+        {
+            <section class="wsl-doc-section">
+                <h2>@L.Markup("platform.features.form_title")</h2>
+                <form method="post" action="/features/create">
+                    <div class="st-field">
+                        <label class="st-label">@L.Markup("platform.features.title_label")</label>
+                        <input class="st-input" name="title" required maxlength="120"
+                               placeholder="@L["platform.features.title_placeholder"]" />
+                    </div>
+                    <div class="st-field">
+                        <label class="st-label">@L.Markup("platform.features.body_label")</label>
+                        <textarea class="st-textarea" name="body" rows="5" required maxlength="4000"
+                                  placeholder="@L["platform.features.body_placeholder"]"></textarea>
+                    </div>
+                    <button type="submit" class="st-btn st-btn-primary">@L.Markup("platform.features.submit")</button>
+                </form>
+            </section>
+        }
+        else
+        {
+            <section class="wsl-doc-callout">
+                <h2>@L.Markup("platform.features.login_title")</h2>
+                <p>@L.Markup("platform.features.login_body")</p>
+                <p style="margin-top:12px;">
+                    <a class="st-btn st-btn-primary" href="/studio/auth">@L.Markup("platform.support.login_cta")</a>
+                </p>
+            </section>
+        }
+
+        <section class="wsl-doc-section">
+            <h2>@L.Markup("platform.features.list_title")</h2>
+            @if (features.Count == 0)
+            {
+                <p>@L.Markup("platform.features.empty")</p>
+            }
+            else
+            {
+                <div class="studio-list">
+                    @foreach (var f in features)
+                    {
+                        var canVote = PlatformFeedbackPolicy.CanVote(f.Status);
+                        <div class="studio-list-row" style="cursor:default;display:block;">
+                            <div class="studio-list-body">
+                                <strong>@f.Title</strong>
+                                <span>
+                                    <span class="st-chip @StatusClass(f.Status)">@StatusLabel(f.Status)</span>
+                                    <span class="st-chip ac-chip-muted">@L.Markup("platform.features.priority") @PriorityLabel(f.Priority)</span>
+                                    <span class="st-chip ac-chip-muted">@f.Votes @L.Markup("platform.features.votes_unit")</span>
+                                    @if (f.VotedByMe)
+                                    {
+                                        <span class="st-chip st-chip-success">@L.Markup("platform.features.voted")</span>
+                                    }
+                                </span>
+                                <p style="margin:8px 0;white-space:pre-wrap;">@f.Body</p>
+                                <span style="color:var(--st-muted);font-size:13px;">
+                                    @L.Markup("platform.features.created") @f.CreatedAt.ToString("yyyy-MM-dd")
+                                    @if (!string.IsNullOrEmpty(f.AuthorLabel))
+                                    {
+                                        <text>· @f.AuthorLabel</text>
+                                    }
+                                </span>
+                                @if (!string.IsNullOrWhiteSpace(f.AdminNote))
+                                {
+                                    <div class="st-card" style="margin-top:10px;">
+                                        <strong>@L.Markup("platform.features.admin_note")</strong>
+                                        <p style="margin:6px 0 0;white-space:pre-wrap;">@f.AdminNote</p>
+                                    </div>
+                                }
+                                <div style="margin-top:10px;">
+                                    @if (Auth.IsAuthenticated && canVote)
+                                    {
+                                        <form method="post" action="/features/@(f.Id)/vote" style="margin:0;">
+                                            <button type="submit" class="st-btn @(f.VotedByMe ? "st-btn-ghost" : "st-btn-primary")">
+                                                @L.Markup(f.VotedByMe ? "platform.features.voted" : "platform.features.vote")
+                                            </button>
+                                        </form>
+                                    }
+                                    else if (!canVote)
+                                    {
+                                        <span class="st-chip ac-chip-muted">@L.Markup("platform.features.vote_closed")</span>
+                                    }
+                                    else
+                                    {
+                                        <a class="st-btn st-btn-ghost" href="/studio/auth">@L.Markup("platform.features.vote")</a>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </section>
+
+        <section class="wsl-doc-section">
+            <h2>@L.Markup("platform.support.other_doors")</h2>
+            <nav class="wsl-doc-nav" aria-label="@(L["platform.footer.nav_label"])">
+                <a class="wsl-doc-navlink" href="/support">@L.Markup("platform.support.title")</a>
+                <a class="wsl-doc-navlink" href="/complaints">@L.Markup("platform.complaints.title")</a>
+                <a class="wsl-doc-navlink" href="/pricing">@L.Markup("platform.footer.pricing")</a>
+            </nav>
+        </section>
+    </article>
+</div>
+
+@code {
+    [SupplyParameterFromQuery] public string? Msg { get; set; }
+    [SupplyParameterFromQuery] public string? Err { get; set; }
+
+    IReadOnlyList<FeatureRequestView> features = Array.Empty<FeatureRequestView>();
+
+    protected override async Task OnInitializedAsync()
+    {
+        Auth.Load();
+        features = await Feedback.ListFeaturesAsync(Auth.IsAuthenticated ? Auth.UserId : null);
+    }
+
+    string? Notice => Msg switch
+    {
+        "created" => L["platform.features.msg_created"],
+        "voted" => L["platform.features.msg_voted"],
+        _ => null
+    };
+
+    string? ErrorText => Err switch
+    {
+        "subject_required" => L["platform.features.err_subject_required"],
+        "subject_too_long" => L["platform.features.err_subject_too_long"],
+        "body_required" => L["platform.features.err_body_required"],
+        "body_too_long" => L["platform.features.err_body_too_long"],
+        "not_found" => L["platform.features.err_not_found"],
+        "vote_closed" => L["platform.features.err_vote_closed"],
+        null => null,
+        _ => L["platform.features.err_failed"]
+    };
+
+    string StatusLabel(string status) => status switch
+    {
+        PlatformFeatureStatuses.New => L["platform.features.status_new"],
+        PlatformFeatureStatuses.Planned => L["platform.features.status_planned"],
+        PlatformFeatureStatuses.InProgress => L["platform.features.status_in_progress"],
+        PlatformFeatureStatuses.Shipped => L["platform.features.status_shipped"],
+        PlatformFeatureStatuses.Declined => L["platform.features.status_declined"],
+        _ => status
+    };
+
+    static string StatusClass(string status) => status switch
+    {
+        PlatformFeatureStatuses.New => "st-chip-warning",
+        PlatformFeatureStatuses.Planned => "st-chip-warning",
+        PlatformFeatureStatuses.InProgress => "st-chip-success",
+        PlatformFeatureStatuses.Shipped => "st-chip-success",
+        PlatformFeatureStatuses.Declined => "ac-chip-muted",
+        _ => "ac-chip-muted"
+    };
+
+    string PriorityLabel(int priority) => PlatformFeedbackPolicy.ClampPriority(priority) switch
+    {
+        3 => L["platform.features.priority_3"],
+        2 => L["platform.features.priority_2"],
+        1 => L["platform.features.priority_1"],
+        _ => L["platform.features.priority_0"]
+    };
+}

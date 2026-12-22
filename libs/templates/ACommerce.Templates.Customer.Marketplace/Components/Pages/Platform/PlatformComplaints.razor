@@ -1,0 +1,186 @@
+@page "/complaints"
+@using ACommerce.Templates.Customer.Marketplace.Services.Feedback
+@inject Services.Incubator.StudioAuth Auth
+@inject PlatformFeedbackService Feedback
+@inject L L
+
+@*
+    صَفحَةُ الشَكاوى (‏2026-12-23) — نَفسُ آلِيَّةِ الدَعمِ بِنَوعٍ
+    مُسَجَّلٍ (`complaint`) وَقَناةٍ مُسَجَّلَةٍ لِلفَريق: كُلُّ شَكوى
+    بِرَقمٍ وَمُحادَثَةٍ وَحالَةٍ تُرى لِصاحِبِ الحِسابِ وَحدَه، وَلا
+    تُنشَرُ عَلى صَفَحاتِ المَتاجِر.
+*@
+
+<div class="acs-page">
+    <article class="wsl-doc">
+        <header class="wsl-pricing-hero">
+            <h1 class="wsl-doc-title">@L.Markup("platform.complaints.title")</h1>
+            <p class="wsl-doc-lead">@L.Markup("platform.complaints.intro")</p>
+        </header>
+
+        @if (Notice is not null)
+        {
+            <div class="st-field">
+                <div class="st-chip st-chip-success" style="width:100%;justify-content:center;">@Notice</div>
+            </div>
+        }
+        @if (ErrorText is not null)
+        {
+            <div class="st-field">
+                <div class="st-chip st-chip-danger" style="width:100%;justify-content:center;">@ErrorText</div>
+            </div>
+        }
+
+        @if (Auth.IsAuthenticated)
+        {
+            <section class="wsl-doc-section">
+                <h2>@L.Markup("platform.complaints.form_title")</h2>
+                <p>@L.Markup("platform.complaints.form_note")</p>
+                <form method="post" action="/support/create">
+                    <input type="hidden" name="kind" value="@PlatformFeedbackKinds.Complaint" />
+                    <div class="st-field">
+                        <label class="st-label">@L.Markup("platform.support.subject_label")</label>
+                        <input class="st-input" name="subject" required maxlength="120"
+                               placeholder="@L["platform.complaints.subject_placeholder"]" />
+                    </div>
+                    <div class="st-field">
+                        <label class="st-label">@L.Markup("platform.support.body_label")</label>
+                        <textarea class="st-textarea" name="body" rows="6" required maxlength="4000"
+                                  placeholder="@L["platform.support.body_placeholder"]"></textarea>
+                    </div>
+                    <button type="submit" class="st-btn st-btn-primary">@L.Markup("platform.support.submit")</button>
+                </form>
+            </section>
+
+            <section class="wsl-doc-section">
+                <h2>@L.Markup("platform.complaints.list_title")</h2>
+                @if (tickets.Count == 0)
+                {
+                    <p>@L.Markup("platform.complaints.empty")</p>
+                }
+                else
+                {
+                    <div class="studio-list">
+                        @foreach (var t in tickets)
+                        {
+                            <div class="studio-list-row" style="cursor:default;display:block;">
+                                <div class="studio-list-body">
+                                    <strong>@t.Subject</strong>
+                                    <span>
+                                        <span class="st-chip @StatusClass(t.Status)">@StatusLabel(t.Status)</span>
+                                        · @L.Markup("platform.support.created_at") @t.CreatedAt.ToString("yyyy-MM-dd HH:mm")
+                                        · @L.Markup("platform.support.updated_at") @t.UpdatedAt.ToString("yyyy-MM-dd HH:mm")
+                                    </span>
+                                    <p style="margin:8px 0;white-space:pre-wrap;">@t.Body</p>
+                                    @if (t.Replies.Count > 0)
+                                    {
+                                        <div class="st-section-title">@L.Markup("platform.support.thread")</div>
+                                        @foreach (var r in t.Replies)
+                                        {
+                                            <div class="st-card" style="margin-bottom:8px;">
+                                                <strong>
+                                                    @if (r.FromStaff)
+                                                    {
+                                                        @L.Markup("platform.support.staff")
+                                                    }
+                                                    else
+                                                    {
+                                                        @L.Markup("platform.support.you")
+                                                    }
+                                                </strong>
+                                                <span class="st-chip ac-chip-muted" style="margin-inline-start:8px;">
+                                                    @r.At.ToString("yyyy-MM-dd HH:mm")
+                                                </span>
+                                                <p style="margin:8px 0 0;white-space:pre-wrap;">@r.Body</p>
+                                            </div>
+                                        }
+                                    }
+                                    @if (t.Status != PlatformSupportStatuses.Closed)
+                                    {
+                                        <form method="post" action="/support/@(t.Id)/reply">
+                                            <div class="st-field">
+                                                <label class="st-label">@L.Markup("platform.support.reply_label")</label>
+                                                <textarea class="st-textarea" name="body" rows="3" required maxlength="4000"
+                                                          placeholder="@L["platform.support.reply_placeholder"]"></textarea>
+                                            </div>
+                                            <button type="submit" class="st-btn st-btn-ghost">@L.Markup("platform.support.reply_submit")</button>
+                                        </form>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </section>
+        }
+        else
+        {
+            <section class="wsl-doc-callout">
+                <h2>@L.Markup("platform.complaints.login_title")</h2>
+                <p>@L.Markup("platform.complaints.login_body")</p>
+                <p style="margin-top:12px;">
+                    <a class="st-btn st-btn-primary" href="/studio/auth">@L.Markup("platform.support.login_cta")</a>
+                </p>
+            </section>
+        }
+
+        <section class="wsl-doc-section">
+            <h2>@L.Markup("platform.support.other_doors")</h2>
+            <nav class="wsl-doc-nav" aria-label="@(L["platform.footer.nav_label"])">
+                <a class="wsl-doc-navlink" href="/support">@L.Markup("platform.support.title")</a>
+                <a class="wsl-doc-navlink" href="/features">@L.Markup("platform.support.link_features")</a>
+                <a class="wsl-doc-navlink" href="/contact">@L.Markup("platform.support.link_contact")</a>
+            </nav>
+        </section>
+    </article>
+</div>
+
+@code {
+    [SupplyParameterFromQuery] public string? Msg { get; set; }
+    [SupplyParameterFromQuery] public string? Err { get; set; }
+
+    IReadOnlyList<SupportRequestView> tickets = Array.Empty<SupportRequestView>();
+
+    protected override async Task OnInitializedAsync()
+    {
+        Auth.Load();
+        if (Auth.IsAuthenticated && Auth.UserId is { } uid)
+            tickets = await Feedback.ListMySupportAsync(uid, PlatformFeedbackKinds.Complaint);
+    }
+
+    string? Notice => Msg switch
+    {
+        "created" => L["platform.complaints.msg_created"],
+        "replied" => L["platform.complaints.msg_replied"],
+        _ => null
+    };
+
+    string? ErrorText => Err switch
+    {
+        "subject_required" => L["platform.support.err_subject_required"],
+        "subject_too_long" => L["platform.support.err_subject_too_long"],
+        "body_required" => L["platform.support.err_body_required"],
+        "body_too_long" => L["platform.support.err_body_too_long"],
+        "kind_invalid" => L["platform.support.err_kind_invalid"],
+        "not_found" => L["platform.support.err_not_found"],
+        "forbidden" => L["platform.support.err_forbidden"],
+        "closed" => L["platform.support.err_closed"],
+        null => null,
+        _ => L["platform.support.err_failed"]
+    };
+
+    string StatusLabel(string status) => status switch
+    {
+        PlatformSupportStatuses.Open => L["platform.support.status_open"],
+        PlatformSupportStatuses.Answered => L["platform.support.status_answered"],
+        PlatformSupportStatuses.Closed => L["platform.support.status_closed"],
+        _ => status
+    };
+
+    static string StatusClass(string status) => status switch
+    {
+        PlatformSupportStatuses.Open => "st-chip-warning",
+        PlatformSupportStatuses.Answered => "st-chip-success",
+        _ => "ac-chip-muted"
+    };
+}

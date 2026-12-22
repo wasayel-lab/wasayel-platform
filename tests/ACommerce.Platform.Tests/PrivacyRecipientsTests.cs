@@ -164,9 +164,9 @@ public class PrivacyRecipientsTests(ITestOutputHelper output)
 
     // ─── الجِهاتُ الثابِتَةُ الاسمِ — كُلٌّ مَربوطٌ بِطَرَفِه ──────────────────────────────────────────
 
-    /// <summary>الاستِضافَةُ وقاعِدَةُ البَيانات: لا عَميلَ صادِراً يَراه الجَرد، فَالطَرَفُ وَثيقَةُ النَشرِ ومِلَفُّه.</summary>
+    /// <summary>الاستِضافَةُ وقاعِدَةُ البَيانات: سَطرٌ عامٌّ بِلا أَسماءِ مُزَوِّدين — وَثيقَةُ النَشرِ ومِلَفُّها يَبقَيانِ مَربوطَين.</summary>
     [Fact]
-    public void The_hosting_line_names_what_the_deploy_document_and_workflow_deploy_to()
+    public void The_hosting_line_leaves_provider_names_unstated()
     {
         // نَصٌّ خامٌ لا كود: مُزيلُ التَعليقاتِ يَقطَعُ `https://` (مَقيسٌ: «huggingface.co=0» بِه).
         var deploy = File.ReadAllText(Path.Combine(ThemeZeroEquivalenceTests.RepoRoot, "docs", "DEPLOY.md"));
@@ -177,8 +177,8 @@ public class PrivacyRecipientsTests(ITestOutputHelper output)
         Assert.Contains("Neon", deploy, StringComparison.Ordinal);
         foreach (var text in new[] { Ar("platform.privacy.share_hosting"), En("platform.privacy.share_hosting") })
         {
-            Assert.Contains("Hugging Face", text, StringComparison.Ordinal);
-            Assert.Contains("Neon", text, StringComparison.Ordinal);
+            Assert.DoesNotContain("Hugging Face", text, StringComparison.Ordinal);
+            Assert.DoesNotContain("Neon", text, StringComparison.Ordinal);
         }
         Assert.Contains("@doc.Markup(\"platform.privacy.share_hosting\")", PrivacyShareInventoryTests.PrivacyPage(), StringComparison.Ordinal);
     }
@@ -274,6 +274,7 @@ public class PrivacyRecipientsTests(ITestOutputHelper output)
         ("2026-11-07", "117dbdc0be1c4494"),
         ("2026-12-19", "d0eded7eab5e1938"),
         ("2026-12-22", "10d1dbf74fde2e4b"),
+        ("2026-12-23", "3cdd0a88e27bee4e"),
     ];
 
     internal static string PrivacyFingerprint()
