@@ -1210,25 +1210,13 @@ public sealed class AgentToolExecutor
             .Where(r => r.Table == "DiscoveryRegions").ToListAsync(ct);
         foreach (var r in existing) s.Delete(r);
 
-        var now = DateTime.UtcNow;
-        var cityCount = 0; var distCount = 0;
+        var parsed = new List<TenantConfig.ParsedCity>();
+        var distCount = 0;
         foreach (var c in citiesArr.EnumerateArray())
         {
             var cname = Str(c, "name").Trim();
             if (string.IsNullOrEmpty(cname)) continue;
-            var cityId = Guid.NewGuid().ToString();
-            s.Store(new ImportedRecord
-            {
-                Id = $"DiscoveryRegions/{cityId}",
-                Table = "DiscoveryRegions",
-                SourceId = cityId,
-                ImportedAt = now,
-                Data = new Dictionary<string, object?>
-                {
-                    ["Name"] = cname, ["ParentId"] = null, ["Level"] = "1"
-                }
-            });
-            cityCount++;
+            var districts = new List<string>();
             if (c.TryGetProperty("districts", out var distArr) &&
                 distArr.ValueKind == JsonValueKind.Array)
             {
@@ -1236,24 +1224,17 @@ public sealed class AgentToolExecutor
                 {
                     var dname = d.GetString()?.Trim();
                     if (string.IsNullOrEmpty(dname)) continue;
-                    var did = Guid.NewGuid().ToString();
-                    s.Store(new ImportedRecord
-                    {
-                        Id = $"DiscoveryRegions/{did}",
-                        Table = "DiscoveryRegions",
-                        SourceId = did,
-                        ImportedAt = now,
-                        Data = new Dictionary<string, object?>
-                        {
-                            ["Name"] = dname, ["ParentId"] = cityId, ["Level"] = "2"
-                        }
-                    });
+                    districts.Add(dname);
                     distCount++;
                 }
             }
+            parsed.Add(new TenantConfig.ParsedCity(cname, districts));
         }
+
+        foreach (var rec in TenantConfig.RegionsSaveService.ToRecords(parsed, DateTime.UtcNow))
+            s.Store(rec);
         await s.SaveChangesAsync(ct);
-        return (true, $"تَمّ تَحديث «{slug}» إلى {cityCount} مُدُن، {distCount} أَحياء.");
+        return (true, $"تَمّ تَحديث «{slug}» إلى {parsed.Count} مُدُن، {distCount} أَحياء.");
     }
 
     private async Task<(bool, string)> SetPwaAsync(
