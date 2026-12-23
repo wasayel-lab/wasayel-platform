@@ -57,6 +57,14 @@ public sealed class Deal
     /// التَّسليم، تَفاصيل ضامِنَة، …).</summary>
     public Dictionary<string, string> Attributes { get; set; } = new();
 
+    /// <summary>سِلسِلَةُ الصَّفقَةِ المُختارَةُ مِن إعدادِ المَتجَر — عَناصِرُ اختِيارِيَّةٌ
+    /// تَبقى فارِغَةً لِلصَفَقاتِ القَديمَةِ فَلا يَتَغَيَّرُ سُلوكُها.</summary>
+    public string? ChainKey { get; set; }
+    public List<DealStage>? ChainStages { get; set; }
+    public Dictionary<string, string>? ChainStageActors { get; set; }
+    public List<string>? ChainParties { get; set; }
+    public string? ChainShippingProvider { get; set; }
+
     /// <summary>مِفتاحا عُنوانِ التَوصيلِ وهاتِفِ المُشتَري في <see cref="Attributes"/> —
     /// يَكتُبُهُما <c>/checkout/submit</c> ويَقرَؤُهُما تَفصيلُ الصَفقَةِ <b>لِلبائِعِ
     /// وَحدَه</b> (P1-4؛ ‏PDPL في <c>PRODUCTION-PLAN.md:229</c>). ثابِتانِ هُنا لِأَنّ

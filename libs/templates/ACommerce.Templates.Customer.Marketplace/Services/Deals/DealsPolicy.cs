@@ -124,11 +124,26 @@ public static class DealsPolicy
     public static IReadOnlyList<DealStage> StagesFor(Deal deal)
     {
         var payMethod = PayMethodOf(deal);
-        return StagesFor(deal.Pattern).Where(s => !Skips(s, payMethod) || s == deal.Stage).ToArray();
+        var chain = deal.ChainStages is { Count: > 0 } chosen ? chosen : StagesFor(deal.Pattern);
+        return chain.Where(s => !Skips(s, payMethod) || s == deal.Stage).ToArray();
     }
 
     /// <summary>مِن الصَفقَةِ نَفسِها — المَوضِعُ الَّذي تَقرَؤُه الخِدمَةُ والشاشَة.</summary>
-    public static DealStage? Next(Deal deal) => Next(deal.Pattern, deal.Stage, PayMethodOf(deal));
+    public static DealStage? Next(Deal deal)
+    {
+        var payMethod = PayMethodOf(deal);
+        if (deal.ChainStages is { Count: > 0 } chain)
+        {
+            var index = chain.IndexOf(deal.Stage);
+            if (index >= 0)
+            {
+                for (var i = index + 1; i < chain.Count; i++)
+                    if (!Skips(chain[i], payMethod)) return chain[i];
+                return null;
+            }
+        }
+        return Next(deal.Pattern, deal.Stage, payMethod);
+    }
 
     // ═══ مَن يُخرِجُ الصَفقَةَ مِن مَرحَلَتِها — فاعِلُ المَرحَلَةِ الَّتي تَدخُلُها ═══════════
     //
@@ -152,5 +167,12 @@ public static class DealsPolicy
 
     /// <summary>مِن الصَفقَةِ نَفسِها — المَوضِعُ الَّذي تَقرَؤُه الخِدمَةُ والشاشَةُ والـAPI.</summary>
     public static string? RequiredActorToLeave(Deal deal)
-        => RequiredActorToLeave(deal.Pattern, deal.Stage, PayMethodOf(deal));
+    {
+        if (Next(deal) is not { } next) return null;
+        if (deal.ChainStageActors is { } actors
+            && actors.TryGetValue(next.ToString(), out var chosen)
+            && DealPatternCatalog.Actors.Contains(chosen, StringComparer.Ordinal))
+            return chosen;
+        return Actor(next);
+    }
 }

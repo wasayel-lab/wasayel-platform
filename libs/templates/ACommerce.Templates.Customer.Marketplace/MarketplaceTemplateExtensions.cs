@@ -9,6 +9,7 @@ using ACommerce.Platform.Shared.Metering;
 using ACommerce.Templates.Customer.Marketplace.Api;
 using ACommerce.Templates.Customer.Marketplace.Billing;
 using ACommerce.Templates.Customer.Marketplace.Gates;
+using ACommerce.Templates.Customer.Marketplace.Services.Deals.Chains;
 using ACommerce.Templates.Customer.Marketplace.Services.Features;
 using ACommerce.Templates.Customer.Marketplace.Services.TenantConfig;
 using ACommerce.Templates.Customer.Marketplace.Shipping;
@@ -182,6 +183,8 @@ public static class MarketplaceTemplateExtensions
 
         // خَدَمات الـ Deals (تَدَفُّق العَمَلِيّات المُوَحَّد).
         services.AddScoped<Services.Deals.DealsService>();
+        services.AddScoped<Services.Deals.Chains.DealChainConfigService>();
+        services.AddScoped<Services.Deals.Chains.DealChainStartService>();
         // إشعاراتُ الصَفقَةِ عَلى الأُنبوبِ القائِم (P1-5) — تَحقِنُ المَخزَنَ والجَرَسَ والدَفعَ.
         services.AddScoped<Services.Deals.DealNotices>();
         // تَنبيهُ انتِهاءِ باقَةِ المَتجَرِ بِالبَريد — خَدمَةٌ scoped تُشَغِّلُها
@@ -269,6 +272,9 @@ public static class MarketplaceTemplateExtensions
             // وَثيقَةُ مَيَزاتِ المَتجَرِ المَرِنَة — مَحصورَةٌ بِالمُستَأجِرِ
             // كَجاراتِها، ومُعَرِّفُها ثابِتٌ واحِدٌ لِكُلِّ مَتجَر.
             opts.Schema.For<Services.Features.FeatureConfigDocument>()
+                .Identity(x => x.Id);
+
+            opts.Schema.For<Services.Deals.Chains.DealChainConfigDocument>()
                 .Identity(x => x.Id);
 
             // والصَفقَةُ <b>بِتَزامُنٍ تَفاؤُلِيّ</b> (‏ADR-036، ‏2026-10-12): كِتابَتانِ قَرَأَتا النُسخَةَ نَفسَها لا تَمحو
@@ -4617,6 +4623,7 @@ public static class MarketplaceTemplateExtensions
         // مِلَفٌّ مُنفَصِلٌ لِلسَبَبِ نَفسِه: نِطاقُ المُراجَعَةِ وسَقفُ النَزيفِ لَه وَحدَه. وصَفحَةُ العَودَةِ مُكَوِّنُ Razor لا نُقطَة.
         app.MapTenantGateway();
         app.MapFeatureEndpoints();
+        app.MapDealChainEndpoints();
 
         return app;
     }

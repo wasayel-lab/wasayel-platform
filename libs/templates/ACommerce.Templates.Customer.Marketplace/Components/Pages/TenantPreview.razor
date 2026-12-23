@@ -1,0 +1,220 @@
+@page "/{slug}/preview/{id:guid}"
+@inject Services.Queries.TenantDirectory Tenants
+@inject Services.Queries.StorefrontQueries Storefront
+@inject Services.Deals.Chains.DealChainConfigService Chains
+@inject AuthSession Auth
+@inject L L
+@using ACommerce.Templates.Customer.Marketplace.Services.Deals.Chains
+
+@*
+    المَرحَلَةُ الأُولى مِن سِلسِلَةِ الصَّفقَة: **مُعايَنَةٌ عامَّةٌ بِلا تَسجيلِ دُخول**.
+    تَعرِضُ الإعلانَ وَالمَراحِلَ وَالأَطرافَ وَمُزَوِّدي المَيَزاتِ الفَعّالينَ
+    بِلا أَسرار، ثُمَّ تَدعو لِلدُخولِ لِبَدءِ الصَّفقَةِ بِالسِلسِلَةِ المُعتَمَدَة.
+*@
+
+<div class="acs-page" style="max-width:860px;margin:0 auto;padding:18px 16px 48px;">
+@if (tenant is null)
+{
+    <AcEmptyState IconName="info" Message="@L["listings.detail.tenant_missing"]" />
+}
+else if (listing is null)
+{
+    <AcEmptyState IconName="info" Message="@L["preview.page.not_found"]" />
+}
+else
+{
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap;">
+        <a class="ac-btn ac-btn-ghost" href="@($"/{Slug}/listings/{Id}")">
+            <AcIcon Name="arrow-right" Size="16" /> @L.Markup("preview.page.back_listing")
+        </a>
+        <span class="st-chip st-chip-info">@L.Markup("preview.page.public_badge")</span>
+    </div>
+
+    @if (Err == "start_refused")
+    {
+        <div class="st-chip st-chip-danger" style="display:block;margin-bottom:14px;">@L.Markup("preview.page.err_start_refused")</div>
+    }
+
+    <div style="background:var(--ac-surface,#fff);border:1px solid var(--ac-border,#e5e7eb);border-radius:18px;overflow:hidden;margin-bottom:18px;">
+        @if (listing.MediaUrls.Count > 0)
+        {
+            <img src="@listing.MediaUrls[0]" alt="@listing.Title"
+                 style="display:block;width:100%;max-height:300px;object-fit:cover;" />
+        }
+        <div style="padding:18px;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;">
+                <h1 style="margin:0;font-size:24px;line-height:1.4;">@listing.Title</h1>
+                <span style="font-size:20px;font-weight:800;color:var(--ac-primary,#1d4ed8);">
+                    @((MarkupString)Money.Format(listing.Price, style: MoneyUnitStyle.Name))
+                </span>
+            </div>
+            <div style="color:var(--ac-text-muted,#64748b);font-size:13px;margin-top:8px;display:flex;gap:14px;flex-wrap:wrap;">
+                <span><AcIcon Name="map-pin" Size="14" /> @listing.City @listing.District</span>
+                <span><AcIcon Name="tag" Size="14" /> @CategoryLabel</span>
+                <span><AcIcon Name="store" Size="14" /> @tenant.Name</span>
+            </div>
+            @if (!string.IsNullOrWhiteSpace(listing.Description))
+            {
+                <p style="margin:14px 0 0;line-height:1.9;color:var(--ac-text,#0f172a);">@listing.Description</p>
+            }
+        </div>
+    </div>
+
+    <div class="st-card" style="margin-bottom:18px;">
+        <h2 style="margin:0 0 4px;font-size:18px;">@L.Markup("preview.page.chain_title")</h2>
+        <p style="margin:0 0 14px;color:var(--st-muted,#64748b);font-size:13px;line-height:1.8;">
+            @L.Markup("preview.page.chain_intro")
+        </p>
+        <div style="display:grid;gap:10px;">
+            @foreach (var step in chain.Steps)
+            {
+                var isPreview = step.Kind == DealChainStepKinds.Preview;
+                <div style="display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;
+                            border:1px solid var(--st-border,rgba(0,0,0,.08));
+                            background:@(isPreview ? "var(--st-bg,#f8fafc)" : "transparent");">
+                    <span style="width:32px;height:32px;border-radius:999px;display:grid;place-items:center;
+                                 background:@(isPreview ? "#dbeafe" : "#dcfce7");color:@(isPreview ? "#1d4ed8" : "#15803d");
+                                 font-weight:800;flex-shrink:0;">@(step.Stage is null ? "0" : ((int)step.Stage.Value + 1).ToString())</span>
+                    <div style="min-width:0;flex:1;">
+                        <strong>@(L.Lang == "en" ? step.LabelEn : step.LabelAr)</strong>
+                        @if (isPreview)
+                        {
+                            <div style="font-size:12px;color:var(--st-muted,#64748b);">@L.Markup("preview.page.step_anonymous")</div>
+                        }
+                        else if (step.Actor is not null)
+                        {
+                            <div style="font-size:12px;color:var(--st-muted,#64748b);">
+                                @L.Markup("preview.page.step_actor") @L[Services.Ux.DealTurnView.ActorLabelKey(step.Actor)]
+                            </div>
+                        }
+                    </div>
+                    @if (isPreview)
+                    {
+                        <span class="st-chip st-chip-info">@L.Markup("preview.page.public_badge")</span>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="st-card" style="margin-bottom:18px;">
+        <h2 style="margin:0 0 4px;font-size:18px;">@L.Markup("preview.page.parties_title")</h2>
+        <p style="margin:0 0 14px;color:var(--st-muted,#64748b);font-size:13px;line-height:1.8;">
+            @L.Markup("preview.page.parties_intro")
+        </p>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;">
+            @foreach (var party in chain.Parties)
+            {
+                <div style="border:1px solid var(--st-border,rgba(0,0,0,.08));border-radius:12px;padding:12px;">
+                    <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;">
+                        <strong style="font-size:14px;">@(L.Lang == "en" ? party.LabelEn : party.LabelAr)</strong>
+                        <span class="st-chip">@L.Markup(ModeKey(party.Mode))</span>
+                    </div>
+                    <div style="font-size:12px;color:var(--st-muted,#64748b);margin-top:6px;">
+                        @L.Markup(KindKey(party.Kind))
+                    </div>
+                    @if (party.ProviderSlug is not null)
+                    {
+                        <code style="display:block;margin-top:6px;font-size:11px;direction:ltr;color:var(--st-muted,#64748b);">@party.ProviderSlug</code>
+                    }
+                    @if (party.FeatureKey == Services.Features.FeatureKeys.Shipping && chain.OperationShippingProvider is not null)
+                    {
+                        <div style="font-size:12px;margin-top:6px;color:var(--st-muted,#64748b);">
+                            @if (party.ProviderSlug == chain.OperationShippingProvider)
+                            {
+                                <span class="st-chip st-chip-success">@L.Markup("preview.page.shipping_selected")</span>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+
+        @if (chain.Warnings.Count > 0)
+        {
+            <div style="margin-top:14px;display:grid;gap:8px;">
+                @foreach (var warning in chain.Warnings)
+                {
+                    <div class="st-chip st-chip-warning" style="display:block;width:100%;">@L.Markup(WarningKey(warning))</div>
+                }
+            </div>
+        }
+    </div>
+
+    <div class="st-card">
+        <h2 style="margin:0 0 6px;font-size:18px;">@L.Markup("preview.page.start_title")</h2>
+        <p style="margin:0 0 14px;color:var(--st-muted,#64748b);font-size:13px;line-height:1.8;">
+            @L.Markup("preview.page.start_intro")
+        </p>
+        @if (Auth.IsAuthenticated)
+        {
+            <form method="post" action="@($"/{Slug}/preview/{Id}/start")">
+                <button type="submit" class="ac-btn ac-btn-primary ac-btn-lg ac-btn-block">
+                    <AcIcon Name="check" Size="18" /> @L.Markup("preview.page.start_action")
+                </button>
+            </form>
+        }
+        else
+        {
+            <a href="@AuthSession.LinkFor(Slug, null, $"login?returnUrl=/{Slug}/preview/{Id}")"
+               class="ac-btn ac-btn-primary ac-btn-lg ac-btn-block" style="text-decoration:none;text-align:center;">
+                @L.Markup("preview.page.login_to_start")
+            </a>
+        }
+    </div>
+}
+</div>
+
+@code {
+    [Parameter] public string Slug { get; set; } = "";
+    [Parameter] public Guid Id { get; set; }
+    [SupplyParameterFromQuery(Name = "err")] public string? Err { get; set; }
+
+    ACommerce.Kit.Tenants.Tenant? tenant;
+    ACommerce.Kit.Listings.Listing? listing;
+    ResolvedDealChain chain = DealChainCatalog.Resolve(null, "marketplace", [], null);
+
+    string CategoryLabel => tenant?.Categories.FirstOrDefault(c => c.Slug == listing?.CategorySlug)?.Label ?? "";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        tenant = await Tenants.FindAsync(Slug);
+        if (tenant is null) return;
+        var detail = await Storefront.ListingDetailAsync(Slug, Id, null, DateTime.UtcNow);
+        listing = detail.Listing;
+        if (listing is null || listing.IsDeleted) { listing = null; return; }
+        var pattern = MarketplaceTemplateExtensions.PatternFromTenant(tenant);
+        chain = await Chains.ResolveAsync(Slug, pattern);
+    }
+
+    static string ModeKey(string mode) => mode switch
+    {
+        DealChainPartyModes.TwoParty => "preview.page.mode_two_party",
+        DealChainPartyModes.Authority => "preview.page.mode_authority",
+        DealChainPartyModes.Single => "preview.page.mode_single",
+        DealChainPartyModes.PerOperation => "preview.page.mode_per_operation",
+        DealChainPartyModes.Fanout => "preview.page.mode_fanout",
+        _ => "preview.page.mode_side"
+    };
+
+    static string KindKey(string kind) => kind switch
+    {
+        DealChainPartyKinds.Buyer => "preview.page.kind_buyer",
+        DealChainPartyKinds.Seller => "preview.page.kind_seller",
+        DealChainPartyKinds.Platform => "preview.page.kind_platform",
+        DealChainPartyKinds.Payment => "preview.page.kind_payment",
+        DealChainPartyKinds.Shipping => "preview.page.kind_shipping",
+        DealChainPartyKinds.Notifications => "preview.page.kind_notifications",
+        DealChainPartyKinds.Sms => "preview.page.kind_sms",
+        DealChainPartyKinds.Email => "preview.page.kind_email",
+        _ => "preview.page.kind_custom"
+    };
+
+    static string WarningKey(string warning) => warning switch
+    {
+        DealChainWarnings.PaymentMissing => "preview.page.warn_payment_missing",
+        DealChainWarnings.ShippingMissing => "preview.page.warn_shipping_missing",
+        DealChainWarnings.ShippingAmbiguous => "preview.page.warn_shipping_ambiguous",
+        _ => warning
+    };
+}

@@ -1,0 +1,266 @@
+@page "/studio/apps/{slug}/deals/chain"
+@inject Services.Incubator.StudioAuth Auth
+@inject Services.Queries.TenantDirectory Tenants
+@inject Services.Deals.Chains.DealChainConfigService Chains
+@inject ACommerce.Kit.Culture.ICultureContext Culture
+@inject L L
+@using ACommerce.Kit.Tenants
+@using ACommerce.Templates.Customer.Marketplace.Services.Deals
+@using ACommerce.Templates.Customer.Marketplace.Services.Deals.Chains
+
+<StudioShell Title="@($"{L["studio.chain.title"]} {tenant?.Name ?? Slug}")" Active="home">
+    <TopBarActions>
+        <a class="st-btn st-btn-ghost" href="@($"/studio/apps/{Slug}")">← @L.Markup("studio.app_nav.settings")</a>
+    </TopBarActions>
+    <ChildContent>
+        @if (tenant is null)
+        {
+            <div class="st-card">@L.Markup("studio.app.not_found")</div>
+        }
+        else
+        {
+            <div class="studio-page-head">
+                <h1>@L.Markup("studio.chain.heading")</h1>
+                <p>@L.Markup("studio.chain.intro")</p>
+            </div>
+
+            @if (Saved == "1")
+            {
+                <div class="st-chip st-chip-success" style="margin-bottom:14px;">@L.Markup("studio.chain.saved")</div>
+            }
+            @if (Err is not null)
+            {
+                <div class="st-chip st-chip-danger" style="margin-bottom:14px;">@L.Markup(ErrorKey(Err))</div>
+            }
+
+            <div class="st-card" style="margin-bottom:18px;">
+                <div class="studio-list-body" style="margin-bottom:8px;">
+                    <strong>@L.Markup("studio.chain.preview_fixed_title")</strong>
+                    <span class="st-chip st-chip-info">@L.Markup("studio.chain.preview_fixed_badge")</span>
+                </div>
+                <p style="margin:0;color:var(--st-muted);font-size:13px;line-height:1.8;">
+                    @L.Markup("studio.chain.preview_fixed_note")
+                </p>
+            </div>
+
+            <form method="post" action="@($"/studio/apps/{Slug}/deals/chain/save")" class="st-card" style="margin-bottom:18px;">
+                <div class="st-field">
+                    <label class="st-label">@L.Markup("studio.chain.field_pattern")</label>
+                    <select class="st-input" name="pattern">
+                        @foreach (var p in DealChainCatalog.PatternKeys)
+                        {
+                            <option value="@p" selected="@(p == config.Pattern)">@L.Markup($"studio.chain.pattern_{p}")</option>
+                        }
+                    </select>
+                    <p style="margin:6px 0 0;color:var(--st-muted);font-size:12px;line-height:1.7;">
+                        @L.Markup("studio.chain.field_pattern_note")
+                    </p>
+                </div>
+
+                <div class="st-field">
+                    <label class="st-label">@L.Markup("studio.chain.field_preview_ar")</label>
+                    <input class="st-input" name="preview_label_ar" maxlength="40" value="@config.PreviewLabelAr" />
+                </div>
+                <div class="st-field">
+                    <label class="st-label">@L.Markup("studio.chain.field_preview_en")</label>
+                    <input class="st-input" name="preview_label_en" maxlength="40" value="@config.PreviewLabelEn" />
+                </div>
+
+                <div class="st-field">
+                    <label class="st-label">@L.Markup("studio.chain.field_shipping_provider")</label>
+                    <select class="st-input" name="shipping_provider">
+                        <option value="">@L.Markup("studio.chain.shipping_auto")</option>
+                        @foreach (var slug in activeShipping)
+                        {
+                            <option value="@slug" selected="@(slug == config.OperationShippingProvider)">@ProviderLabel(slug)</option>
+                        }
+                    </select>
+                    <p style="margin:6px 0 0;color:var(--st-muted);font-size:12px;line-height:1.7;">
+                        @L.Markup("studio.chain.field_shipping_note")
+                    </p>
+                </div>
+
+                <div class="st-section-title" style="margin-top:18px;">@L.Markup("studio.chain.stages_title")</div>
+                <p style="margin:0 0 10px;color:var(--st-muted);font-size:13px;line-height:1.8;">
+                    @L.Markup("studio.chain.stages_note")
+                </p>
+                @foreach (var stage in patternStages)
+                {
+                    var name = stage.ToString();
+                    var included = config.Stages.Count == 0 || config.Stages.Contains(name, StringComparer.Ordinal);
+                    var actor = config.StageActors.TryGetValue(name, out var chosen)
+                        ? chosen : DealPatternCatalog.ActorFor(stage) ?? "either";
+                    <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:10px 0;
+                                border-bottom:1px solid var(--st-border,rgba(0,0,0,.08));">
+                        <label style="display:flex;align-items:center;gap:8px;min-width:150px;cursor:pointer;">
+                            <input type="checkbox" name="@($"stage_{name}")" value="1" checked="@included" />
+                            <strong>@DealPatternCatalog.LabelFor(stage)</strong>
+                        </label>
+                        <select class="st-input" name="@($"actor_{name}")" style="max-width:220px;">
+                            @foreach (var actorKey in DealPatternCatalog.Actors)
+                            {
+                                <option value="@actorKey" selected="@(actorKey == actor)">@L[Services.Ux.DealTurnView.ActorLabelKey(actorKey)]</option>
+                            }
+                        </select>
+                    </div>
+                }
+
+                <div class="st-section-title" style="margin-top:20px;">@L.Markup("studio.chain.parties_title")</div>
+                <p style="margin:0 0 10px;color:var(--st-muted);font-size:13px;line-height:1.8;">
+                    @L.Markup("studio.chain.parties_note")
+                </p>
+                @for (var i = 1; i <= 3; i++)
+                {
+                    var idx = i;
+                    var extra = config.ExtraParties.Count >= idx ? config.ExtraParties[idx - 1] : null;
+                    <div style="border:1px dashed var(--st-border,rgba(0,0,0,.14));border-radius:10px;padding:12px;margin-bottom:10px;">
+                        <div class="st-field" style="margin-bottom:8px;">
+                            <label class="st-label">@L.Markup("studio.chain.extra_key") @idx</label>
+                            <input class="st-input" name="@($"party_key_{idx}")" maxlength="32" dir="ltr"
+                                   value="@(extra?.Key)" placeholder="partner_a" />
+                        </div>
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                            <div class="st-field" style="margin-bottom:0;">
+                                <label class="st-label">@L.Markup("studio.chain.extra_label_ar")</label>
+                                <input class="st-input" name="@($"party_label_ar_{idx}")" maxlength="60"
+                                       value="@(extra?.LabelAr)" />
+                            </div>
+                            <div class="st-field" style="margin-bottom:0;">
+                                <label class="st-label">@L.Markup("studio.chain.extra_label_en")</label>
+                                <input class="st-input" name="@($"party_label_en_{idx}")" maxlength="60"
+                                       value="@(extra?.LabelEn)" />
+                            </div>
+                        </div>
+                    </div>
+                }
+
+                <div style="margin-top:14px;">
+                    <button type="submit" class="st-btn st-btn-primary">@L.Markup("studio.chain.save_action")</button>
+                </div>
+            </form>
+
+            <div class="st-section-title">@L.Markup("studio.chain.resolved_title")</div>
+            <div class="st-card" style="margin-bottom:18px;">
+                <p style="margin:0 0 10px;color:var(--st-muted);font-size:13px;line-height:1.8;">
+                    @L.Markup("studio.chain.resolved_note")
+                </p>
+                <div style="display:grid;gap:8px;margin-bottom:14px;">
+                    @foreach (var step in resolved.Steps)
+                    {
+                        <div class="studio-list-body" style="border:1px solid var(--st-border,rgba(0,0,0,.08));border-radius:10px;padding:10px;">
+                            <strong>@(L.Lang == "en" ? step.LabelEn : step.LabelAr)</strong>
+                            @if (step.Kind == DealChainStepKinds.Preview)
+                            {
+                                <span class="st-chip st-chip-info">@L.Markup("studio.chain.step_anonymous")</span>
+                            }
+                            else if (step.Actor is not null)
+                            {
+                                <span class="st-chip">@L[Services.Ux.DealTurnView.ActorLabelKey(step.Actor)]</span>
+                            }
+                        </div>
+                    }
+                </div>
+                <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;">
+                    @foreach (var party in resolved.Parties)
+                    {
+                        <div style="border:1px solid var(--st-border,rgba(0,0,0,.08));border-radius:10px;padding:10px;">
+                            <div class="studio-list-body">
+                                <strong>@(L.Lang == "en" ? party.LabelEn : party.LabelAr)</strong>
+                                <span class="st-chip">@L.Markup(ModeKey(party.Mode))</span>
+                            </div>
+                            @if (party.ProviderSlug is not null)
+                            {
+                                <code style="font-size:11px;direction:ltr;color:var(--st-muted);">@party.ProviderSlug</code>
+                            }
+                        </div>
+                    }
+                </div>
+                @if (resolved.Warnings.Count > 0)
+                {
+                    <div style="margin-top:14px;display:grid;gap:8px;">
+                        @foreach (var warning in resolved.Warnings)
+                        {
+                            <div class="st-chip st-chip-warning" style="display:block;width:100%;">@L.Markup(WarningKey(warning))</div>
+                        }
+                    </div>
+                }
+            </div>
+
+            <div class="st-card">
+                <strong style="display:block;margin-bottom:6px;">@L.Markup("studio.chain.preview_link_title")</strong>
+                <p style="margin:0 0 10px;color:var(--st-muted);font-size:13px;line-height:1.8;">
+                    @L.Markup("studio.chain.preview_link_note")
+                </p>
+                <a class="st-btn st-btn-ghost" href="@($"/studio/apps/{Slug}/providers")">
+                    @L.Markup("studio.chain.providers_link")
+                </a>
+            </div>
+        }
+    </ChildContent>
+</StudioShell>
+
+@code {
+    [Parameter] public string Slug { get; set; } = "";
+    [SupplyParameterFromQuery(Name = "saved")] public string? Saved { get; set; }
+    [SupplyParameterFromQuery(Name = "err")] public string? Err { get; set; }
+
+    Tenant? tenant;
+    DealChainConfigDocument config = new();
+    ResolvedDealChain resolved = DealChainCatalog.Resolve(null, "marketplace", [], null);
+    IReadOnlyList<string> activeShipping = [];
+    IReadOnlyList<DealStage> patternStages = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        Auth.Load();
+        if (!Auth.IsAuthenticated) return;
+        tenant = await Tenants.FindAsync(Slug);
+        if (tenant is not null && tenant.OwnerUserId != Auth.UserId!.Value) { tenant = null; return; }
+        if (tenant is null) return;
+
+        var pattern = MarketplaceTemplateExtensions.PatternFromTenant(tenant);
+        config = await Chains.EffectiveDocumentAsync(Slug, pattern);
+        activeShipping = await Chains.ActiveShippingAsync(Slug);
+        patternStages = DealPatternCatalog.For(config.Pattern).StageOrder;
+        resolved = await Chains.ResolveAsync(Slug, pattern);
+    }
+
+    string ProviderLabel(string slug)
+    {
+        var def = Services.Features.FeatureCatalog.FindProvider(Services.Features.FeatureKeys.Shipping, slug);
+        return def is null ? slug : ACommerce.Platform.Providers.ProviderText.Get(def.Label, L.Lang);
+    }
+
+    static string ModeKey(string mode) => mode switch
+    {
+        DealChainPartyModes.TwoParty => "preview.page.mode_two_party",
+        DealChainPartyModes.Authority => "preview.page.mode_authority",
+        DealChainPartyModes.Single => "preview.page.mode_single",
+        DealChainPartyModes.PerOperation => "preview.page.mode_per_operation",
+        DealChainPartyModes.Fanout => "preview.page.mode_fanout",
+        _ => "preview.page.mode_side"
+    };
+
+    static string WarningKey(string warning) => warning switch
+    {
+        DealChainWarnings.PaymentMissing => "preview.page.warn_payment_missing",
+        DealChainWarnings.ShippingMissing => "preview.page.warn_shipping_missing",
+        DealChainWarnings.ShippingAmbiguous => "preview.page.warn_shipping_ambiguous",
+        _ => warning
+    };
+
+    static string ErrorKey(string code) => code switch
+    {
+        DealChainRefusals.PatternUnknown => "studio.chain.err_pattern",
+        DealChainRefusals.StageNone => "studio.chain.err_stage_none",
+        DealChainRefusals.StageOutsidePattern => "studio.chain.err_stage_outside",
+        DealChainRefusals.StageMissingOffered => "studio.chain.err_offered",
+        DealChainRefusals.ActorUnknown => "studio.chain.err_actor",
+        DealChainRefusals.PartyKeyInvalid => "studio.chain.err_party_key",
+        DealChainRefusals.PartyKeyDuplicate => "studio.chain.err_party_duplicate",
+        DealChainRefusals.PartyLabelMissing => "studio.chain.err_party_label",
+        DealChainRefusals.PartyTooMany => "studio.chain.err_party_many",
+        DealChainRefusals.ShippingProviderNotBound => "studio.chain.err_shipping",
+        _ => "studio.chain.err_generic"
+    };
+}

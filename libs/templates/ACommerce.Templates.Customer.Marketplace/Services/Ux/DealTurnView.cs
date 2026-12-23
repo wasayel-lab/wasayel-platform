@@ -87,7 +87,18 @@ public static class DealTurnView
     /// <summary>مِن الصَفقَةِ نَفسِها — المَوضِعُ الَّذي تَقرَؤُه الشاشَة، فَالنَمَطُ
     /// والمَرحَلَةُ وطَريقَةُ الدَفعِ مِن وَثيقَةٍ واحِدَة.</summary>
     public static DealTurn For(Deal deal, DealSide side)
-        => For(deal.Pattern, deal.Stage, side, DealsPolicy.PayMethodOf(deal));
+    {
+        var next = DealsPolicy.Next(deal);
+        var stage = deal.Stage;
+        var actor = DealsPolicy.RequiredActorToLeave(deal) ?? DealsPolicy.Actor(stage);
+        var mine = next is not null && side switch
+        {
+            DealSide.Initiator    => actor is "initiator" or "either",
+            DealSide.Counterparty => actor is "counterparty" or "either",
+            _                     => false
+        };
+        return new DealTurn(mine, actor, next, next is null);
+    }
 
     // ─── تَسمِيات الفاعِلين — مَفاتيح لا جُمَل ───────────────────────
     //

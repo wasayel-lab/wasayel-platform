@@ -167,6 +167,7 @@ public static class MeterClassification
         NotCounted(typeof(TenantPlanDefinition), Doc, Presence),
         NotCounted(typeof(TenantProviderBinding), Doc, Presence),
         NotCounted(typeof(Services.Features.FeatureConfigDocument), Doc, Presence),
+        NotCounted(typeof(Services.Deals.Chains.DealChainConfigDocument), Doc, Presence),
         NotCounted(typeof(Services.Feedback.PlatformSupportRequest), Doc, Internal),
         NotCounted(typeof(Services.Feedback.PlatformFeatureRequest), Doc, Internal),
         NotCounted(typeof(Services.Api.ApiKeyDocument), Doc, Presence),

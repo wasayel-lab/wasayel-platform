@@ -712,6 +712,12 @@ public class EndpointBodyBleedTests
         // وَسَطرُ التَدقيقِ فِي النُقطَةِ كَما في نُقَطِ المُزَوِّدينَ القائِمَة.
         new("libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Features/FeatureEndpoints.cs", 46),
 
+        // ─── سَلاسِلُ الصَّفَقاتِ المَرِنَة ─────────────────────────────
+        // نُقطَتانِ في **63 سَطراً**: حِفظُ إعدادِ السِلسِلَةِ لِمالِكِ التَّطبيق،
+        // وَبَدءُ صَفقَةٍ مِن مَرحَلَةِ المُعايَنَةِ العامَّة. الحارِسُ وَالقِراءَةُ
+        // وَالنِداءُ داخِلَ الخِدمات، وَالفُحوصُ وَالتَدقيقُ في النُقطَتَين.
+        new("libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Deals/Chains/DealChainEndpoints.cs", 63),
+
         // ─── مِلَفٌّ خامِس — هُوِيَّةُ البِناء (‏ADR-019) ─────────────
         //
         // نُقطَةٌ واحِدَة في **سِتَّةِ أَسطُر**، و**صِفرُ سَطرِ قَرار**:
@@ -1333,7 +1339,9 @@ public class EndpointBodyBleedTests
     // (مِلَفٌّ بِلا `Map…`)، والباقي في النُقطَةِ حارِسٌ وَنِداءٌ واحِدٌ.
     // ‏3268 ← 3314 يَوم ‏2026-12-23: نُقطَتا رَبطِ مَيَزاتِ المَتجَرِ
     // وَسَحبِ مُزَوِّدِها في `FeatureEndpoints.cs` (46 سَطراً).
-    private const int PinnedTotal = 3314;
+    // ‏3314 ← 3377 يَوم ‏2026-12-23: نُقطَتا سِلسِلَةِ الصَّفقَةِ
+    // (`DealChainEndpoints.cs`، 63 سَطراً): حِفظُ السِلسِلَةِ وَالبَدءُ مِنَ المُعايَنَة.
+    private const int PinnedTotal = 3377;
 
     /// <summary>وعَدَد النِقاط نَفسِها — سَقفٌ ثانٍ. فَنَقلُ المَنطِق
     /// إلى مُعالِج يُنقِص الأَسطُر <b>والنِقاط</b> مَعاً، ونُقطَةٌ
@@ -1531,7 +1539,9 @@ public class EndpointBodyBleedTests
     // `PayPalOwnerOrderFlow`.
     // ‏151 ← 153 يَوم ‏2026-12-23: نُقطَتا رَبطِ مَيَزاتِ المَتجَرِ
     // وَسَحبِ مُزَوِّدِها (`FeatureEndpoints.cs`).
-    private const int PinnedEndpointCount = 153;
+    // ‏153 ← 155 يَوم ‏2026-12-23: نُقطَتا سِلسِلَةِ الصَّفقَةِ
+    // (`DealChainEndpoints.cs`).
+    private const int PinnedEndpointCount = 155;
 
     // ─── الفَحص ───────────────────────────────────────────────────────
 
