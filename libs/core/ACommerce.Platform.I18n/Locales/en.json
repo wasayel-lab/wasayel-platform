@@ -185,6 +185,10 @@
   "landing.feature.payments_title": "Payment inside the store",
   "landing.feature.payments_body": "Connect your payment gateway to your store, so the buyer completes their order and pays through an invoice issued inside it.",
   "landing.cta.create": "Create your store →",
+  "landing.composer.label": "Describe your store to the design agent",
+  "landing.composer.placeholder": "For example: a local delivery marketplace that gathers sellers and receives orders in your city",
+  "landing.composer.hint": "Write your idea, then sign in so the design agent can build your store with you.",
+  "landing.composer.submit": "Start with the design agent →",
   "landing.stat.tenants": "Live stores",
   "landing.stat.listings": "Total listings",
   "landing.stat.roles": "Roles / apps",
@@ -377,5 +381,6 @@
   "studio.agent.messages": "messages",
   "studio.agent.works": "actions",
   "studio.agent.edits": "edits",
-  "studio.agent.work_exhausted": "You reached today's agent actions limit."
+  "studio.agent.work_exhausted": "You reached today's agent actions limit.",
+  "admin.incubator.retired": "The analysis agent is disabled across the platform. Create your store by talking to the design agent in Studio."
 }

@@ -444,7 +444,6 @@ try
 
     foreach (var agentName in new[]
     {
-        ACommerce.Templates.Customer.Marketplace.Services.AgentNames.Analysis,
         ACommerce.Templates.Customer.Marketplace.Services.AgentNames.Studio
     })
     {

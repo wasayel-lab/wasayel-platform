@@ -145,16 +145,26 @@ public static class SessionVersionGate
     /// عَلَيها «مُشرِف». نَظيرُ <see cref="StillOpen"/> لِحِسابِ المَتجَر: يُسأَلُ عَلى قِراءَةٍ جَديدَةٍ لا عَلى ما التُقِطَ عِندَ التَصييرِ الأَوَّل.</para>
     /// <para>والحِسابُ الغائِب (<c>null</c>) مُغلَق — لا مُشرِفَ بِلا وَثيقَة.</para>
     /// </summary>
-    public static bool PlatformAdminStillOpen(StudioUser? account, string? token)
+    public static bool StudioStillOpen(StudioUser? account, string? token)
         => account is not null && AuthHandlers.ParseToken(token) is { } parsed && parsed.TenantSlug == StudioAuth.Tenant && parsed.UserId == account.Id
-           && AuthHandlers.SessionVersionOf(token) is int version && !IsRevoked(version, account.SessionVersion)
-           && PlatformAdminGuard.Decide(account) == PlatformAdminOutcome.Allowed;
+           && AuthHandlers.SessionVersionOf(token) is int version && !IsRevoked(version, account.SessionVersion);
+
+    public static bool PlatformAdminStillOpen(StudioUser? account, string? token)
+        => StudioStillOpen(account, token)
+           && PlatformAdminGuard.Decide(account!) == PlatformAdminOutcome.Allowed;
 
     /// <summary>
     /// <para><b>سُؤالُ الدائِرَتَينِ قَبلَ كُلِّ فِعل</b> (‏2026-11-05، G2 · ١): <c>StudioAgent.razor</c> و<c>AgentChatPanel.razor</c> تَلتَقِطانِ رَمزَ الاستوديو عِندَ
     /// تَصييرِهِما الأَوَّل، وتَسأَلانِ هُنا قَبلَ كُلِّ إرسالٍ وتَطبيقٍ ورَفضٍ ومَسح — فَتُقرَأُ وَثيقَةُ <paramref name="userId"/> مِن جَديدٍ (لا مِن الذاكِرَة) ويُجيبُ
     /// <see cref="PlatformAdminStillOpen"/>. والبَوّابَةُ أَوَّلَ كُلِّ طَلَبٍ لا تَبلُغُ نَقرَةً عَبرَ SignalR.</para>
     /// </summary>
+    public static async Task<bool> StudioStillOpenAsync(IDocumentStore store, string? token, Guid userId, CancellationToken ct = default)
+    {
+        if (AuthHandlers.ParseToken(token) is not { } parsed || parsed.UserId != userId) return false;
+        await using var q = store.QuerySession(StudioAuth.Tenant);
+        return StudioStillOpen(await q.LoadAsync<StudioUser>(userId, ct), token);
+    }
+
     public static async Task<bool> PlatformAdminStillOpenAsync(IDocumentStore store, string? token, Guid userId, CancellationToken ct = default)
     {
         if (AuthHandlers.ParseToken(token) is not { } parsed || parsed.UserId != userId) return false;

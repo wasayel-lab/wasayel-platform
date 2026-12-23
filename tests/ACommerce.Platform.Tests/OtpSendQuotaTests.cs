@@ -280,7 +280,9 @@ public class OtpSendQuotaTests(ITestOutputHelper output)
         var email = ext[ext.IndexOf("app.MapPost(\"/{slug}/auth/email/login\"", StringComparison.Ordinal)..];
         Assert.Contains("err=send_failed", email[..email.IndexOf("app.MapPost(", 10, StringComparison.Ordinal)], StringComparison.Ordinal);
         var studio = ext[ext.IndexOf("app.MapPost(\"/studio/auth/login\"", StringComparison.Ordinal)..];
-        Assert.Contains("catch (Exception) { return Results.Redirect(\"/studio/auth?err=send_failed\"); }",
+        // ‏(‏2026-12-23): `next` المَوجَّهُ إِلى وَكيلِ التَّصميمِ يُحفَظُ في رَدِّ الخَطَإِ أَيضاً،
+        // فَيَعودُ الزائِرُ إِلى نَفسِهِ بَعدَ اكتمالِ الدُخولِ لا إِلى اللَوحَة.
+        Assert.Contains("catch (Exception) { return Results.Redirect(\"/studio/auth?err=send_failed\" + suffix); }",
             studio[..studio.IndexOf("app.MapPost(", 10, StringComparison.Ordinal)], StringComparison.Ordinal);
     }
 

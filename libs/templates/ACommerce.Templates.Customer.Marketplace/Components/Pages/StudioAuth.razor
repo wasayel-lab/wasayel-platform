@@ -31,7 +31,7 @@
     }
     @if (redirect)
     {
-        <script>location.replace('/studio');</script>
+        <script>location.replace('@Destination');</script>
     }
     else
     {
@@ -84,6 +84,10 @@
 
                     <form method="post" action="/studio/auth/verify">
                         <input type="hidden" name="method" value="@StudioAuthDoor.Slug(active.Value)" />
+                        @if (!string.IsNullOrEmpty(SafeNext))
+                        {
+                            <input type="hidden" name="next" value="@SafeNext" />
+                        }
                         <input type="hidden" name="@StudioAuthDoor.Slug(active.Value)" value="@subject" />
                         @* ومُعَرِّفُ المُحاوَلَة — بِه تُعادُ مَرحَلَةُ الرَمزِ بَعدَ الخَطَإ، لا بِالمَوضوعِ المَكتوب (‏2026-10-25، مُراجَعَةُ تَيّارِ W8-2). *@
                         @if (!string.IsNullOrEmpty(Attempt))
@@ -100,7 +104,7 @@
                         </button>
                     </form>
                     <p class="auth-alt">
-                        <a class="auth-link" href="@($"/studio/auth?method={StudioAuthDoor.Slug(active.Value)}")">
+                        <a class="auth-link" href="@($"/studio/auth?method={StudioAuthDoor.Slug(active.Value)}{NextSuffix}")">
                             ← @L.Markup(isEmail ? "studio.auth.change_email" : "studio.auth.change_number")
                         </a>
                     </p>
@@ -119,7 +123,7 @@
                         <div class="st-field" style="display:flex;gap:8px;">
                             @foreach (var m in offered)
                             {
-                                <a href="@($"/studio/auth?method={StudioAuthDoor.Slug(m)}")"
+                                <a href="@($"/studio/auth?method={StudioAuthDoor.Slug(m)}{NextSuffix}")"
                                    class="st-btn st-btn-block @(m == active ? "st-btn-primary" : "st-btn-ghost")">
                                     @L.Markup(m == StudioAuthMethod.Email
                                         ? "studio.auth.tab_email" : "studio.auth.tab_phone")
@@ -140,6 +144,10 @@
                     @if (isEmail)
                     {
                         <form method="post" action="/studio/auth/email/login">
+                            @if (!string.IsNullOrEmpty(SafeNext))
+                            {
+                                <input type="hidden" name="next" value="@SafeNext" />
+                            }
                             <div class="st-field">
                                 <label class="st-label">@L.Markup("studio.auth.email_label")</label>
                                 <input name="email" type="email" inputmode="email" required maxlength="254"
@@ -155,6 +163,10 @@
                     else
                     {
                         <form method="post" action="/studio/auth/login">
+                            @if (!string.IsNullOrEmpty(SafeNext))
+                            {
+                                <input type="hidden" name="next" value="@SafeNext" />
+                            }
                             <div class="st-field">
                                 <label class="st-label">@L.Markup("studio.auth.phone_label")</label>
                                 <input name="phone" inputmode="tel" required
@@ -189,6 +201,11 @@
     [SupplyParameterFromQuery] public string? Email { get; set; }
     [SupplyParameterFromQuery] public string? Attempt { get; set; }
     [SupplyParameterFromQuery] public string? Err { get; set; }
+    [SupplyParameterFromQuery] public string? Next { get; set; }
+
+    string SafeNext => Services.LocalRedirect.Resolve(Next, "");
+    string Destination => Services.LocalRedirect.Resolve(Next, "/studio");
+    string NextSuffix => string.IsNullOrEmpty(SafeNext) ? "" : "&next=" + Uri.EscapeDataString(SafeNext);
 
     /// <summary>القَناةُ المُسَجَّلَةُ فِعلاً — و<c>null</c> يَعني «لَم
     /// تُسَجَّل» لا «مُعَطَّلَة»: القَرارُ وَقَعَ في <c>Program.cs</c> عَبر

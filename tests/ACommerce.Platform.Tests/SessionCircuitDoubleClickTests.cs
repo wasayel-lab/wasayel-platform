@@ -137,7 +137,7 @@ public class LiveSessionCircuitDoubleClickProofTests(ITestOutputHelper output)
                 : typeof(ACommerce.Templates.Customer.Marketplace.Components.Pages.Admin.AgentChat);
             var component = await renderer.MountAsync(type, scope.ServiceProvider.GetRequiredService<IHttpContextAccessor>(), first);
             var doorOpen = page == LiveSessionCircuitProofTests.StudioPage
-                ? CircuitProbe.Field<Guid>(component, "_userId") == admin.Id && CircuitProbe.Field<bool>(component, "_platformAdmin")
+                ? CircuitProbe.Field<Guid>(component, "_userId") == admin.Id && CircuitProbe.Field<bool>(component, "_studioSignedIn")
                 : component is ACommerce.Templates.Customer.Marketplace.Components.Pages.Admin.AgentChatPanel { AdminUserId: { } id } && id == admin.Id;
             CircuitProbe.Set(component, "newMessage", "رِسالَةُ مِسبارِ النَقرَتَين");
             object[] args = handler is "ApplyAsync" or "RejectAsync" ? [ToolId] : [];

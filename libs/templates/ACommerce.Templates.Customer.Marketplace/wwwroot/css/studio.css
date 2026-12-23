@@ -241,6 +241,45 @@
 .landing-cta-row .st-btn-primary {
     box-shadow: var(--st-shadow-lg);
 }
+
+.landing-composer {
+    max-width: 680px;
+    margin: 28px auto 0;
+    padding: 18px;
+    background: #fff;
+    border: 1px solid var(--st-line);
+    border-radius: var(--ac-radius-lg);
+    box-shadow: var(--st-shadow);
+    text-align: start;
+}
+.landing-composer-label {
+    display: block;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--st-ink);
+    margin-bottom: 8px;
+}
+.landing-composer-input {
+    width: 100%;
+    resize: vertical;
+    min-height: 88px;
+    line-height: 1.7;
+}
+.landing-composer-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 10px;
+}
+.landing-composer-hint {
+    font-size: 12px;
+    color: var(--st-muted);
+    line-height: 1.6;
+    flex: 1;
+    min-width: 200px;
+}
 .landing-features {
     max-width: 1080px;
     margin: 48px auto;

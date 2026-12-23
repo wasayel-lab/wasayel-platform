@@ -192,7 +192,7 @@ public class StudioStoreBirthCharacterizationTests(ITestOutputHelper output)
     [
         ("tests/ACommerce.Platform.Tests/StudioStorePatternTests.cs", "6f7c6a2afeaac8da389fc24ab0fda03a06f0edce"),
         ("tests/ACommerce.Platform.Tests/StudioBuildRoleFloorTests.cs", "a4947df959c795f88be5fdbb03e8d077e77f4aaf"),
-        ("tests/ACommerce.Platform.Tests/StudioAgentDoorTests.cs", "110fde0c82048ba83ac91795bf294a5808f52670"),
+        ("tests/ACommerce.Platform.Tests/StudioAgentDoorTests.cs", "a209e3503ec7e31d0adfc0f11011558b244e1d7e"),
     ];
 
     [Fact]

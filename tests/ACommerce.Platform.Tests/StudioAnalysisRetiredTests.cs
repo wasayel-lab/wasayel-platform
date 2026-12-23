@@ -231,19 +231,21 @@ public class StudioAnalysisRetiredTests(ITestOutputHelper output)
         Assert.Equal((section, disposition), (row.Entry, row.Disposition));
     }
 
-    // ─── (٧) حاضِنَةُ المُشرِفِ وَحدَها تَحقِنُ خِدمَةَ التَحليل (القاعِدَة ١: مُستَهلِكٌ حَيٌّ واحِد) ──────────────
+    // ─── (٧) وَكيلُ التَحليلِ مُعَطَّلٌ عَن كُلِّ أَقسامِ المَنَصَّة — لا مَدخَلَ حَيّاً يَبلُغُ خِدمَتَه ──────
 
     [Fact]
-    public void Only_the_admin_incubator_reaches_the_analysis_service()
+    public void No_runtime_entry_or_page_injects_the_analysis_service()
     {
         var endpoints = WriteEndpointGuardTests.AllMinimalApiEndpoints().Where(e => e.Body.Contains("FeasibilityAnalysisService", StringComparison.Ordinal)).Select(e => e.Route).Distinct().ToList();
         var pages = Directory.EnumerateFiles(Path.Combine(Root, Template, "Components"), "*.razor", SearchOption.AllDirectories)
             .Where(f => Regex.IsMatch(WriteEndpointGuardTests.StripMarkupComments(File.ReadAllText(f)), @"@inject\s+[\w.]*FeasibilityAnalysisService\b"))
             .Select(Path.GetFileName).ToList();
-        output.WriteLine($"نِقاطٌ تَحقِنُ الخِدمَة: {string.Join("، ", endpoints)} · صَفَحات: {string.Join("، ", pages)}");
-        Assert.NotEmpty(endpoints);
-        Assert.All(endpoints, r => Assert.StartsWith("/admin/", r, StringComparison.Ordinal));
-        Assert.All(pages, p => Assert.Contains(p, new[] { "IncubatorHome.razor", "IncubatorWizard.razor", "IncubatorStudy.razor", "QualityMonitor.razor", "IncubatorFixturesPage.razor" }));
+        var registrations = Sources().Where(s => s.File.EndsWith("/MarketplaceTemplateExtensions.cs", StringComparison.Ordinal)
+            && Regex.IsMatch(s.Code, @"AddScoped<[^>]*FeasibilityAnalysisService")).Select(s => s.File).ToList();
+        output.WriteLine($"نِقاطٌ تَحقِنُ الخِدمَة: {string.Join("، ", endpoints)} · صَفَحات: {string.Join("، ", pages)} · تَسجيلٌ في الحاوِي: {string.Join("، ", registrations)}");
+        Assert.Empty(endpoints);
+        Assert.Empty(pages);
+        Assert.Empty(registrations);
     }
 
     // ─── (٨) ما تَيَتَّمَ — مُثَبَّتٌ بِشَرطِ رَفعِه (القاعِدَة ١) ────────────────────────────────────────────

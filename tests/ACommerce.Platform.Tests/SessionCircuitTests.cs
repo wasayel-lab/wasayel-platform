@@ -168,7 +168,7 @@ public class LiveSessionCircuitProofTests(ITestOutputHelper output)
                 : typeof(ACommerce.Templates.Customer.Marketplace.Components.Pages.Admin.AgentChat);
             var component = await renderer.MountAsync(type, scope.ServiceProvider.GetRequiredService<IHttpContextAccessor>(), first);
             var doorOpen = page == StudioPage
-                ? CircuitProbe.Field<Guid>(component, "_userId") == admin.Id && CircuitProbe.Field<bool>(component, "_platformAdmin")
+                ? CircuitProbe.Field<Guid>(component, "_userId") == admin.Id && CircuitProbe.Field<bool>(component, "_studioSignedIn")
                 : component is ACommerce.Templates.Customer.Marketplace.Components.Pages.Admin.AgentChatPanel { AdminUserId: { } id } && id == admin.Id;
 
             switch (between)

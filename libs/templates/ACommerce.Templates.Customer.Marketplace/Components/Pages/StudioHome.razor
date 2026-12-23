@@ -32,7 +32,7 @@
         @* ‏(‏2026-11-07، W13-1·٦ — ADR-049 §٦) ومِفتاحُ الوَكيلِ أَمامَ بابِه: مُطفَأٌ ⇐ لا رابِط، ولَو فُتِحَ البابُ لِمُشرِفٍ بِمِفتاحِ نَموذَج. *@
         @if (AgentSwitch.Enabled)
         {
-        @if (StudioAgentDoor.Opens(Agent.IsConfigured, isPlatformAdmin))
+        @if (StudioAgentDoor.Opens(Agent.IsConfigured, studioSignedIn))
         {
         <a class="st-btn st-btn-ghost" href="/studio/agent">
             <AcIcon Name="message" Size="14" /> @L.Markup("studio.home.agent_cta")@((MarkupString)"\n        ")
@@ -91,7 +91,7 @@
                 </a>
                 @if (AgentSwitch.Enabled)
                 {
-                @if (StudioAgentDoor.Opens(Agent.IsConfigured, isPlatformAdmin))
+                @if (StudioAgentDoor.Opens(Agent.IsConfigured, studioSignedIn))
                 {
                 @((MarkupString)"\n                ")<a class="studio-list-row" href="/studio/agent" style="align-items:flex-start;">
                     <span class="studio-list-icon ac-chip-info">
@@ -294,9 +294,8 @@
     string? currentTier;
     string? renewsOn;   // ‏(2026-10-29، د15) مَوعِدُ تَجَدُّدِ الحِصَّةِ بِساعَةِ الطَلَب، أَو null
     StudioUser? me;
-    /// <summary>مُدخَلُ <see cref="StudioAgentDoor.Opens"/> — قَرارُ <see cref="Services.PlatformAdminGuard.Decide"/> عَلى صاحِبِ الجَلسَةِ
-    /// الَّذي تُحَمِّلُه الصَفحَةُ أَصلاً (لا قِراءَةَ ثانِيَة، ولا تَعريفَ ثانٍ لِـ«مُشرِف مَنَصَّة»).</summary>
-    bool isPlatformAdmin;
+    /// <summary>مُدخَلُ <see cref="StudioAgentDoor.Opens"/> — صاحِبُ الجَلسَةِ مُسَجَّلاً في الاستوديو.</summary>
+    bool studioSignedIn;
 
     /// <summary>باقاتُ تَطبيقاتي في وَسايِل، ونَصُّ تَعليمات التَحويل.
     /// وبِلا وَثيقَةِ باقَةٍ لا يُصَيَّر شَيء — التَكافُؤُ الصِفريّ.</summary>
@@ -464,7 +463,7 @@
         currentTier = u?.Tier ?? "spark";
         renewsOn = u is not null && Services.Incubator.StudioLimitNextStep.RenewsAt(u.PeriodStart, DateTime.UtcNow) is { } at
             ? Culture.FormatTime(at, "yyyy-MM-dd") : null;
-        isPlatformAdmin = Services.PlatformAdminGuard.Decide(u) == Services.PlatformAdminOutcome.Allowed;
+        studioSignedIn = true;
 
         myPlans = await Billing.AllPlansAsync();
         var payPalPlans = new Dictionary<string, ACommerce.Kit.Subscriptions.PlatformPlanPayPal>(StringComparer.Ordinal);

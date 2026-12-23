@@ -29,24 +29,6 @@
                  Message="@(L.Format("admin.home.doc_fields_body", unfilledDocFields))" />
     }
 
-    @* صَفحَة بِدايَة صاحِب المَتجَر الجَديد: ابدَأ بِتَحليل الفِكرَة قَبل الإنشاء. *@
-    <AcCard Class="acm-incubator-hero">
-        <ChildContent>
-            <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;">
-                <span style="font-size:46px;"><AcIcon Name="search" Size="46" /></span>
-                <div style="flex:1;min-width:220px;">
-                    <h2 style="margin:0 0 4px;">@L.Markup("admin.home.idea_title")</h2>
-                    <p style="margin:0;color:var(--ac-text-muted);font-size:13px;line-height:1.7;">
-                        @((MarkupString)"\n                        ")@L.Markup("admin.home.idea_body")@((MarkupString)"\n                    ")
-                    </p>
-                </div>
-                <a class="ac-btn ac-btn-primary" href="/admin/incubator">
-                    <AcIcon Name="star" Size="18" /> @L.Markup("admin.home.incubator_cta")@((MarkupString)"\n                ")
-                </a>
-            </div>
-        </ChildContent>
-    </AcCard>
-
     <div class="acm-admin-head" style="margin-top:20px;">
         <div>
             <h1 class="acm-wizard-title" style="margin:0;">@L.Markup("admin.home.tenants")</h1>

@@ -106,26 +106,14 @@ public class AnalysisCallBoundTests(ITestOutputHelper output)
         Assert.True(FeasibilityAnalysisService.StaleAfter > live);
     }
 
-    /// <summary><b>قُلِبَ «Today_» بِاسمِه (‏2026-10-24، S15 K)</b>: كُلُّ تَشغيلَةٍ في الخَلفِيَّةِ تَكتُبُ استِثناءَها بِسَطرٍ يُسَمّي بابَها —
-    /// ولا <c>catch { }</c> باقٍ حَولَ <c>RunAnalysisAsync</c>.</summary>
+    /// <summary><b>قُلِبَ «Today_» بِاسمِه (‏2026-12-23)</b>: خَرَجَ التَحليلُ مِن كُلِّ أَقسامِ المَنَصَّة،
+    /// فَلا تَشغيلَةَ خَلفِيَّةً لِـ<c>RunAnalysisAsync</c> تَبقى في النِقاط.</summary>
     [Fact]
-    public void The_three_background_analysis_runs_log_their_exception()
+    public void No_background_analysis_runs_remain_after_retirement()
     {
         var runs = BackgroundRuns(Endpoints(), "bg.RunAnalysisAsync(");
         output.WriteLine($"تَشغيلاتُ تَحليلٍ في الخَلفِيَّة: {runs.Count}");
-        // ‏(‏2026-11-07، الموجَة ١٣ W13-1·٥ — ADR-049؛ يُلحَقُ ولا يُعادُ حَرفٌ فَوقَه) ٣ ← ١: تَشغيلَتا الاستوديو (`studio.analyze` و`studio.resume`)
-        // خَرَجَتا مَعَ التَحليلِ مِن رِحلَةِ رائِدِ الأَعمال، وبَقِيَت تَشغيلَةُ حاضِنَةِ المُشرِفِ بِسَطرِها.
-        Assert.Equal(1, runs.Count);
-        var doors = new List<string>();
-        foreach (var r in runs)
-        {
-            Assert.DoesNotMatch(@"catch\s*\{\s*\}", r);
-            var m = Regex.Match(r,
-                @"catch \(Exception ex\) \{ Services\.Incubator\.FeasibilityAnalysisService\.LogBackgroundFailure\(scope\.ServiceProvider, (id|s\.Id), ""(?<door>[a-z.]+)"", ex\); \}");
-            Assert.True(m.Success, "تَشغيلَةٌ بِلا سَطرِ فَشَل:\n" + r);
-            doors.Add(m.Groups["door"].Value);
-        }
-        Assert.Equal(new[] { "admin.analyze" }, doors.OrderBy(d => d, StringComparer.Ordinal));
+        Assert.Empty(runs);
     }
 
     /// <summary><b>قُلِبَ «Today_» بِاسمِه (‏2026-10-24، مُراجَعَةُ تَيّارِ S15 الجَولَة 1)</b> — كانَ <c>Today_the_background_refine_run_swallows_its_exception</c>
@@ -156,15 +144,15 @@ public class AnalysisCallBoundTests(ITestOutputHelper output)
         Assert.Contains("MaxTokens: 2048", Studio());
     }
 
-    /// <summary><b>ويَبقى بِحَرفِه</b>: لا طَلَبَ يَنتَظِرُ التَحليلَ ولا التَحسين — كِلاهُما في <c>Task.Run</c> والنُقطَةُ تُعيدُ تَحويلاً.</summary>
+    /// <summary><b>قُلِبَ «Today_» بِاسمِه (‏2026-12-23)</b>: لا طَلَبَ يَنتَظِرُ التَحليلَ ولا التَحسين،
+    /// ولا تَشغيلَةَ خَلفِيَّةً لَهُما — خَرَجا مِنَ النِقاطِ كُلِّها.</summary>
     [Fact]
-    public void The_analysis_and_the_refine_run_in_the_background_and_no_request_waits_on_them()
+    public void No_request_awaits_or_backgrounds_analysis_or_refine_any_more()
     {
         var code = Endpoints();
-        // ‏(‏2026-11-07، الموجَة ١٣ W13-1·٥ — ADR-049؛ يُلحَقُ ولا يُعادُ حَرفٌ فَوقَه) ٣ ← ١ تَحليلاً، ولا تَحسين: الباقي تَشغيلَةُ حاضِنَةِ المُشرِفِ في `Task.Run`.
-        Assert.Equal(1, BackgroundRuns(code, "bg.RunAnalysisAsync(").Count);
+        Assert.Empty(BackgroundRuns(code, "bg.RunAnalysisAsync("));
         Assert.Empty(BackgroundRuns(code, "bg.RefineSectionAsync("));
-        Assert.Equal(1, Regex.Matches(code, @"await\s+\w+\.RunAnalysisAsync\(").Count);
+        Assert.Empty(Regex.Matches(code, @"await\s+\w+\.RunAnalysisAsync\("));
         Assert.Empty(Regex.Matches(code, @"await\s+\w+\.RefineSectionAsync\("));
     }
 

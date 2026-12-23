@@ -144,10 +144,9 @@ public class StudioAgentSwitchTests(ITestOutputHelper output)
         var outside = links.Where(l => !l.Inside).Select(l => l.File).ToList();
         output.WriteLine($"صَفَحاتٌ مَفحوصَة {pages.Count} · روابِطُ الوَكيل {links.Count} · خارِجَ المِفتاح {outside.Count} — "
             + string.Join(" · ", links.GroupBy(l => Path.GetFileName(l.File)).Select(g => $"{g.Key}: {g.Count()}")));
-        // ‏(‏2026-12-16) كانَ القاعُ ‏7 (StudioHome ‏2، والإدارَةُ ‏5): أَربَعُ صَفَحاتِ إدارَةٍ تَنسَخُ شَريطَها الجانِبِيَّ بِيَدِها، فَفيها
-        // أَربَعَةُ رَوابِطَ لِلوَكيلِ لا واحِد. وصارَ الشَريطُ واحِداً (`AdminShell.razor`)، فَصارَ رابِطُ الإدارَةِ الجانِبِيُّ واحِداً
-        // ومَعَه رابِطُ لَوحَةِ المُشرِف — والمَقيسُ ‏5. والمَحروسُ لَم يَتَغَيَّر: لا رابِطَ خارِجَ كُتلَةِ المِفتاحِ البَتَّة.
-        Assert.True(links.Count >= 5, $"أَداةٌ عَمياء: {links.Count} رابِطاً — والمَقيسُ 5 (StudioHome ‏2، والإدارَةُ 3).");
+        // ‏(‏2026-12-23) أُزيلَت بِطاقَةُ الحاضِنَةِ مِن `AdminHome` مَعَ تَعطيلِ التَحليل: صارَ المَقيسُ ‏4
+        // (StudioHome ‏2، والإدارَةُ: `AdminShell` ‏1 و`AdminHome` ‏1). والمَحروسُ لَم يَتَغَيَّر: لا رابِطَ خارِجَ كُتلَةِ المِفتاحِ البَتَّة.
+        Assert.True(links.Count >= 4, $"أَداةٌ عَمياء: {links.Count} رابِطاً — والمَقيسُ 4 (StudioHome ‏2، والإدارَةُ 2).");
         Assert.True(outside.Count == 0, "رابِطٌ إلى الوَكيلِ خارِجَ المِفتاح: " + string.Join("، ", outside));
     }
 
@@ -220,11 +219,11 @@ public class StudioAgentSwitchTests(ITestOutputHelper output)
     }
 
     [Theory]
-    [InlineData("    async Task SendAsync()\n    {\n        if (isWorking || !AgentSwitch.Enabled || !StudioAgentDoor.Opens(Agent.IsConfigured, _platformAdmin)) return;\n", true)]
-    [InlineData("    async Task SendAsync()\n    {\n        if (isWorking || !StudioAgentDoor.Opens(Agent.IsConfigured, _platformAdmin)) return;\n", false)]
-    [InlineData("    async Task SendAsync()\n    {\n        if (isWorking || !StudioAgentDoor.Opens(Agent.IsConfigured, _platformAdmin) || !AgentSwitch.Enabled) return;\n", false)]
-    [InlineData("    async Task SendAsync()\n    {\n        if (isWorking && !AgentSwitch.Enabled || !StudioAgentDoor.Opens(Agent.IsConfigured, _platformAdmin)) return;\n", false)]
-    [InlineData("    async Task SendAsync()\n    {\n        if (isWorking || !StudioAgentDoor.Opens(Agent.IsConfigured, _platformAdmin)) return;\n        if (!AgentSwitch.Enabled) return;\n", false)]
+    [InlineData("    async Task SendAsync()\n    {\n        if (isWorking || !AgentSwitch.Enabled || !StudioAgentDoor.Opens(Agent.IsConfigured, _studioSignedIn)) return;\n", true)]
+    [InlineData("    async Task SendAsync()\n    {\n        if (isWorking || !StudioAgentDoor.Opens(Agent.IsConfigured, _studioSignedIn)) return;\n", false)]
+    [InlineData("    async Task SendAsync()\n    {\n        if (isWorking || !StudioAgentDoor.Opens(Agent.IsConfigured, _studioSignedIn) || !AgentSwitch.Enabled) return;\n", false)]
+    [InlineData("    async Task SendAsync()\n    {\n        if (isWorking && !AgentSwitch.Enabled || !StudioAgentDoor.Opens(Agent.IsConfigured, _studioSignedIn)) return;\n", false)]
+    [InlineData("    async Task SendAsync()\n    {\n        if (isWorking || !StudioAgentDoor.Opens(Agent.IsConfigured, _studioSignedIn)) return;\n        if (!AgentSwitch.Enabled) return;\n", false)]
     [InlineData("    async Task SendAsync()\n    {\n        if (!AgentSwitch.Enabled) isWorking = true;\n", false)]
     public void The_handler_switch_scanner_goes_red_on_a_missing_late_or_weakened_switch(string sample, bool asks)
         => Assert.Equal(asks, AsksTheSwitchBeforeTheDoor(sample, "SendAsync"));
@@ -316,7 +315,7 @@ public class StudioAgentSwitchTests(ITestOutputHelper output)
 
     [Theory]
     [InlineData("[01:00:01 INF] [studio] agent_door=hidden", "مَخفِيّ", false)]
-    [InlineData("[01:00:01 INF] [studio] agent_door=open", "مَفتوحٌ لِمُشرِفِ المَنَصَّةِ وَحدَه", false)]
+    [InlineData("[01:00:01 INF] [studio] agent_door=open", "مَفتوحٌ لِكُلِّ صاحِبِ جَلسَةِ استوديو", false)]
     [InlineData("[01:00:01 INF] [studio] agent_door=agent_unavailable", "Agents__Studio__ApiKey", true)]
     [InlineData(null, "لَم يُقَس", true)]
     public void The_boot_gate_says_the_agent_state_and_keeps_its_exit_code(string? line, string says, bool warns)

@@ -815,7 +815,7 @@ public class WriteEndpointGuardTests(Xunit.Abstractions.ITestOutputHelper output
                      // بابَ الإنشاءِ وبابَ الدُخول — في المِلَفِّ نَفسِه وبَعدَ المَوضِعِ نَفسِه.
                      "/studio/apps/create",
                      "/studio/auth/verify",
-                     "/admin/incubator/start",
+                     "/studio/design/start",
                      "/studio/apps/{slug}/roles/save",
                  })
             Assert.Contains(r, routes);

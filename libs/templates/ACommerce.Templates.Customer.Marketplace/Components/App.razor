@@ -279,6 +279,11 @@
             if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'end' });
         };
 
+        window.acClick = function (id) {
+            var el = document.getElementById(id);
+            if (el && !el.disabled) el.click();
+        };
+
         // تَقديم عَرض مَع التِقاط مَوقِع تِلقائيّ. السائِق يَكتُب السِعر
         // فَقَط، الـ JS يَملأ lat/lng ثُمّ يُرسِل الـ form.
         window.acSubmitOffer = function (btn) {

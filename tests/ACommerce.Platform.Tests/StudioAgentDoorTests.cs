@@ -65,7 +65,7 @@ public class StudioAgentDoorTests(ITestOutputHelper output)
     private sealed record SpendCall(string Member, string Spend, bool Gated);
 
     /// <summary>حارِسُ البابِ المُغلَقِ بِحَرفِ مُدخَلَيه — شِقٌّ مِن شُقوقِ <c>||</c> في <c>if (…) return;</c>.</summary>
-    private const string ClosedDoor = "!StudioAgentDoor.Opens(Agent.IsConfigured, _platformAdmin)";
+    private const string ClosedDoor = "!StudioAgentDoor.Opens(Agent.IsConfigured, _studioSignedIn)";
 
     /// <summary>ما يَبلُغُ النَموذَجَ — أَسماءُ <see cref="LanguageModelQuotaGateTests.LlmReachingMethods"/> نَفسُها لا قائِمَةٌ ثانِيَة،
     /// <b>ذِكراً لا نِداءً فَقَط</b>: مَجموعَةُ دالَّةٍ تُمَرَّرُ مُفَوَّضاً (<c>=> Agent.AskAsync;</c>) تُنفِقُ أَيضاً، وبِأَيِّ مُستَقبِلٍ كانَت.</summary>
@@ -262,14 +262,14 @@ public class StudioAgentDoorTests(ITestOutputHelper output)
 
         var init = Body(code, "protected override async Task OnInitializedAsync()");
         var userAt = init.IndexOf("_userId = StudioAuth.UserId!.Value;", StringComparison.Ordinal);
-        var adminAt = init.IndexOf("_platformAdmin = (await Services.PlatformAdminGuard.EvaluateAsync(Store, StudioAuth)).Allowed;", StringComparison.Ordinal);
-        var loadAt = init.IndexOf("if (_userId != Guid.Empty && StudioAgentDoor.Opens(Agent.IsConfigured, _platformAdmin))", StringComparison.Ordinal);
+        var adminAt = init.IndexOf("_studioSignedIn = true;", StringComparison.Ordinal);
+        var loadAt = init.IndexOf("if (_userId != Guid.Empty && StudioAgentDoor.Opens(Agent.IsConfigured, _studioSignedIn))", StringComparison.Ordinal);
         Assert.True(userAt > 0 && adminAt > userAt, "قَرارُ المُشرِفِ لا يُقرَأُ مَعَ المُستَخدِم.");
         Assert.True(loadAt > adminAt && loadAt < init.IndexOf("Agent.LoadSessionAsync(", StringComparison.Ordinal),
             "المُحادَثَةُ تُحَمَّلُ قَبلَ سُؤالِ الباب.");
-        // (‏2026-10-25، مُراجَعَةُ تَيّارِ W8-3 الجَولَة ٢ — ولا يُعادُ حَرفٌ فَوقَ ما سَبَق: كانَ `Assert.Equal(1, Regex.Matches(code, "_platformAdmin = ").Count)` —
-        // حَرفٌ يَفوتُه `_platformAdmin|=` و`_platformAdmin=` والتَفكيكُ؛ صارَ كُلُّ كاتِبٍ يُعَدّ بِـDoorInputWriters، وعَيِّناتُه تُحمِرُّه.)
-        Assert.Single(DoorInputWriters(code, "_platformAdmin"));
+        // (‏2026-10-25، مُراجَعَةُ تَيّارِ W8-3 الجَولَة ٢ — ولا يُعادُ حَرفٌ فَوقَ ما سَبَق: كانَ `Assert.Equal(1, Regex.Matches(code, "_studioSignedIn = ").Count)` —
+        // حَرفٌ يَفوتُه `_studioSignedIn|=` و`_studioSignedIn=` والتَفكيكُ؛ صارَ كُلُّ كاتِبٍ يُعَدّ بِـDoorInputWriters، وعَيِّناتُه تُحمِرُّه.)
+        Assert.Single(DoorInputWriters(code, "_studioSignedIn"));
     }
 
     /// <summary>
@@ -284,31 +284,31 @@ public class StudioAgentDoorTests(ITestOutputHelper output)
 
     /// <summary><b>والعَدّادُ يُقاسُ</b> (القاعِدَة ١٠): كُلُّ شَكلِ كِتابَةٍ يُعَدُّ مَرَّة، والقِراءَةُ والمُقارَنَةُ والتَصريحُ بِلا قيمَةٍ صِفر.</summary>
     [Theory]
-    [InlineData("_platformAdmin = x;", 1)]
-    [InlineData("_platformAdmin=x;", 1)]
-    [InlineData("_platformAdmin |= x;", 1)]
-    [InlineData("_platformAdmin&=x;", 1)]
-    [InlineData("_platformAdmin ??= x;", 1)]
-    [InlineData("(_userId, _platformAdmin) = (a, b);", 1)]
-    [InlineData("Try(out _platformAdmin);", 1)]
-    [InlineData("bool _platformAdmin = true;", 1)]
-    [InlineData("_platformAdmin = a; _platformAdmin = b;", 2)]
-    [InlineData("bool _platformAdmin;", 0)]
-    [InlineData("if (_platformAdmin == x) return;", 0)]
-    [InlineData("if (_platformAdmin != x) return;", 0)]
-    [InlineData("Opens(Agent.IsConfigured, _platformAdmin)", 0)]
-    [InlineData("_platformAdminX = y;", 0)]
+    [InlineData("_studioSignedIn = x;", 1)]
+    [InlineData("_studioSignedIn=x;", 1)]
+    [InlineData("_studioSignedIn |= x;", 1)]
+    [InlineData("_studioSignedIn&=x;", 1)]
+    [InlineData("_studioSignedIn ??= x;", 1)]
+    [InlineData("(_userId, _studioSignedIn) = (a, b);", 1)]
+    [InlineData("Try(out _studioSignedIn);", 1)]
+    [InlineData("bool _studioSignedIn = true;", 1)]
+    [InlineData("_studioSignedIn = a; _studioSignedIn = b;", 2)]
+    [InlineData("bool _studioSignedIn;", 0)]
+    [InlineData("if (_studioSignedIn == x) return;", 0)]
+    [InlineData("if (_studioSignedIn != x) return;", 0)]
+    [InlineData("Opens(Agent.IsConfigured, _studioSignedIn)", 0)]
+    [InlineData("_studioSignedInX = y;", 0)]
     public void The_door_input_writer_counter_counts_every_write_and_no_read(string sample, int writers)
-        => Assert.Equal(writers, DoorInputWriters(sample, "_platformAdmin").Count);
+        => Assert.Equal(writers, DoorInputWriters(sample, "_studioSignedIn").Count);
 
     /// <summary>صَفحَةٌ مَحقونَةٌ بِأَعضاءِ <c>@code</c> وتَرميزٍ اختِيارِيّ — مَصدَرُ صُفوفِ الماسِح.</summary>
     private static string InjectedPage(string members, string markup = "")
         => "@page \"/x\"\n@inject AgentService Agent\n@inject FeasibilityAnalysisService Feasibility\n" + markup + "\n@code {\n"
-         + "    bool isWorking;\n    bool _platformAdmin;\n    Guid _userId = Guid.Empty;\n    string _scopeId = \"s\";\n    AgentSession session = new();\n"
+         + "    bool isWorking;\n    bool _studioSignedIn;\n    Guid _userId = Guid.Empty;\n    string _scopeId = \"s\";\n    AgentSession session = new();\n"
          + members + "\n}\n";
 
     private const string GuardedSend =
-        "    async Task SendAsync()\n    {\n        if (isWorking || _userId == Guid.Empty || !StudioAgentDoor.Opens(Agent.IsConfigured, _platformAdmin)) return;\n"
+        "    async Task SendAsync()\n    {\n        if (isWorking || _userId == Guid.Empty || !StudioAgentDoor.Opens(Agent.IsConfigured, _studioSignedIn)) return;\n"
       + "        session = await Agent.AskAsync(\"m\", _scopeId);\n    }\n";
 
     /// <summary>أَشكالُ الإنفاقِ والحِراسَةِ المَحقونَة — بِاسمِ الصَفّ، وما يَجِبُ أَن يَعُدَّه الماسِحُ نِداءً ومَحروساً.</summary>
@@ -317,10 +317,10 @@ public class StudioAgentDoorTests(ITestOutputHelper output)
         // ─── ما يُقبَل ───
         ["head_guard"] = InjectedPage(GuardedSend),
         ["head_guard_with_a_braced_return"] = InjectedPage(
-            "    async Task RejectAsync(string id)\n    {\n        if (!StudioAgentDoor.Opens(Agent.IsConfigured, _platformAdmin)) { return; }\n"
+            "    async Task RejectAsync(string id)\n    {\n        if (!StudioAgentDoor.Opens(Agent.IsConfigured, _studioSignedIn)) { return; }\n"
           + "        session = await Agent.ContinueAfterToolAsync(_scopeId);\n    }\n"),
         ["two_spends_behind_one_head_guard"] = InjectedPage(
-            "    async Task ApplyAsync(string id)\n    {\n        if (isWorking || !StudioAgentDoor.Opens(Agent.IsConfigured, _platformAdmin)) return;\n"
+            "    async Task ApplyAsync(string id)\n    {\n        if (isWorking || !StudioAgentDoor.Opens(Agent.IsConfigured, _studioSignedIn)) return;\n"
           + "        session = await Agent.AskAsync(\"a\", _scopeId);\n        session = await Agent.ContinueAfterToolAsync(_scopeId);\n    }\n"),
         ["a_brace_in_a_string_does_not_shift_the_members"] = InjectedPage(
             "    string Open() => \"{\";\n    char Semicolon = ';';\n"
@@ -332,37 +332,37 @@ public class StudioAgentDoorTests(ITestOutputHelper output)
         // (‏2026-10-25، مُراجَعَةُ تَيّارِ W8-3 الجَولَة ٢ — ولا يُعادُ حَرفٌ فَوقَه: الحارِسُ في بِدايَةِ عِبارَةٍ عُليا بَعدَ أُخرى ما زالَ قَبلَ النِداء — مَقبول؛
         // وبِه يُقاسُ ما تَقولُه دِقَّةُ مُلَخَّصِ SpendCallsIn.)
         ["head_guard_after_a_first_statement"] = InjectedPage(
-            "    async Task SendAsync()\n    {\n        var started = DateTime.UtcNow;\n        if (isWorking || !StudioAgentDoor.Opens(Agent.IsConfigured, _platformAdmin)) return;\n"
+            "    async Task SendAsync()\n    {\n        var started = DateTime.UtcNow;\n        if (isWorking || !StudioAgentDoor.Opens(Agent.IsConfigured, _studioSignedIn)) return;\n"
           + "        session = await Agent.AskAsync(\"m\", _scopeId);\n    }\n"),
         ["door_after_the_spend"] = InjectedPage(
             "    async Task SendAsync()\n    {\n        session = await Agent.AskAsync(\"m\", _scopeId);\n"
-          + "        if (!StudioAgentDoor.Opens(Agent.IsConfigured, _platformAdmin)) return;\n    }\n"),
+          + "        if (!StudioAgentDoor.Opens(Agent.IsConfigured, _studioSignedIn)) return;\n    }\n"),
         ["door_inside_a_branch"] = InjectedPage(
-            "    async Task SendAsync()\n    {\n        if (isWorking) { if (!StudioAgentDoor.Opens(Agent.IsConfigured, _platformAdmin)) return; }\n"
+            "    async Task SendAsync()\n    {\n        if (isWorking) { if (!StudioAgentDoor.Opens(Agent.IsConfigured, _studioSignedIn)) return; }\n"
           + "        session = await Agent.AskAsync(\"m\", _scopeId);\n    }\n"),
         ["door_under_an_unbraced_if"] = InjectedPage(
-            "    async Task SendAsync()\n    {\n        if (isWorking)\n            if (!StudioAgentDoor.Opens(Agent.IsConfigured, _platformAdmin)) return;\n"
+            "    async Task SendAsync()\n    {\n        if (isWorking)\n            if (!StudioAgentDoor.Opens(Agent.IsConfigured, _studioSignedIn)) return;\n"
           + "        session = await Agent.AskAsync(\"m\", _scopeId);\n    }\n"),
         ["door_in_an_else"] = InjectedPage(
-            "    async Task SendAsync()\n    {\n        if (isWorking) isWorking = false;\n        else if (!StudioAgentDoor.Opens(Agent.IsConfigured, _platformAdmin)) return;\n"
+            "    async Task SendAsync()\n    {\n        if (isWorking) isWorking = false;\n        else if (!StudioAgentDoor.Opens(Agent.IsConfigured, _studioSignedIn)) return;\n"
           + "        session = await Agent.AskAsync(\"m\", _scopeId);\n    }\n"),
         ["door_anded"] = InjectedPage(
-            "    async Task SendAsync()\n    {\n        if (isWorking && !StudioAgentDoor.Opens(Agent.IsConfigured, _platformAdmin)) return;\n"
+            "    async Task SendAsync()\n    {\n        if (isWorking && !StudioAgentDoor.Opens(Agent.IsConfigured, _studioSignedIn)) return;\n"
           + "        session = await Agent.AskAsync(\"m\", _scopeId);\n    }\n"),
         ["door_swallowed_by_a_conditional"] = InjectedPage(
-            "    async Task SendAsync()\n    {\n        if (isWorking ? false : isWorking || !StudioAgentDoor.Opens(Agent.IsConfigured, _platformAdmin)) return;\n"
+            "    async Task SendAsync()\n    {\n        if (isWorking ? false : isWorking || !StudioAgentDoor.Opens(Agent.IsConfigured, _studioSignedIn)) return;\n"
           + "        session = await Agent.AskAsync(\"m\", _scopeId);\n    }\n"),
         ["door_that_does_not_return"] = InjectedPage(
-            "    async Task SendAsync()\n    {\n        if (!StudioAgentDoor.Opens(Agent.IsConfigured, _platformAdmin)) isWorking = true;\n"
+            "    async Task SendAsync()\n    {\n        if (!StudioAgentDoor.Opens(Agent.IsConfigured, _studioSignedIn)) isWorking = true;\n"
           + "        session = await Agent.AskAsync(\"m\", _scopeId);\n    }\n"),
         ["door_with_other_inputs"] = InjectedPage(
             "    async Task SendAsync()\n    {\n        if (!StudioAgentDoor.Opens(true, true)) return;\n"
           + "        session = await Agent.AskAsync(\"m\", _scopeId);\n    }\n"),
         ["door_in_a_comment"] = InjectedPage(
-            "    async Task SendAsync()\n    {\n        // if (!StudioAgentDoor.Opens(Agent.IsConfigured, _platformAdmin)) return;\n"
+            "    async Task SendAsync()\n    {\n        // if (!StudioAgentDoor.Opens(Agent.IsConfigured, _studioSignedIn)) return;\n"
           + "        session = await Agent.AskAsync(\"m\", _scopeId);\n    }\n"),
         ["door_in_a_string"] = InjectedPage(
-            "    async Task SendAsync()\n    {\n        var s = \"x; if (!StudioAgentDoor.Opens(Agent.IsConfigured, _platformAdmin)) return;\";\n"
+            "    async Task SendAsync()\n    {\n        var s = \"x; if (!StudioAgentDoor.Opens(Agent.IsConfigured, _studioSignedIn)) return;\";\n"
           + "        session = await Agent.AskAsync(\"m\", _scopeId);\n    }\n"),
         ["a_lifecycle_method"] = InjectedPage(
             "    protected override async Task OnAfterRenderAsync(bool firstRender)\n    {\n"
@@ -375,7 +375,7 @@ public class StudioAgentDoorTests(ITestOutputHelper output)
             "<button @onclick=\"@(async () => session = await Agent.AskAsync(\"m\", _scopeId))\">x</button>\n"),
         ["another_receiver_and_the_analysis_spends"] = InjectedPage(
             "    async Task AnalyzeAsync() { await Feasibility.RunAnalysisAsync(_scopeId); }\n"
-          + "    async Task RefineAsync()\n    {\n        if (!StudioAgentDoor.Opens(Agent.IsConfigured, _platformAdmin)) return;\n"
+          + "    async Task RefineAsync()\n    {\n        if (!StudioAgentDoor.Opens(Agent.IsConfigured, _studioSignedIn)) return;\n"
           + "        await Feasibility.RefineSectionAsync(_scopeId);\n    }\n"),
     };
 
@@ -548,39 +548,39 @@ public class StudioAgentDoorTests(ITestOutputHelper output)
 
     /// <summary><c>StudioHome</c> تَسأَلُ البابَ بِقَرارِ الحارِسِ الواحِدِ عَلى صاحِبِ الجَلسَةِ الَّذي تُحَمِّلُه — لا تَعريفَ ثانٍ لِـ«مُشرِف مَنَصَّة».</summary>
     [Fact]
-    public void The_home_page_feeds_the_agent_door_from_the_one_admin_decision()
+    public void The_home_page_feeds_the_agent_door_from_the_studio_session()
     {
         var code = Code(HomePage);
-        var feeds = Regex.Matches(code, Regex.Escape("isPlatformAdmin = Services.PlatformAdminGuard.Decide(u) == Services.PlatformAdminOutcome.Allowed;")).Count;
-        var asks = Regex.Matches(code, Regex.Escape("@if (StudioAgentDoor.Opens(Agent.IsConfigured, isPlatformAdmin))")).Count;
+        var feeds = Regex.Matches(code, Regex.Escape("studioSignedIn = true;")).Count;
+        var asks = Regex.Matches(code, Regex.Escape("@if (StudioAgentDoor.Opens(Agent.IsConfigured, studioSignedIn))")).Count;
         var ownDefinition = Regex.Matches(code, Regex.Escape("IsPlatformAdmin")).Count;
-        output.WriteLine($"StudioHome: يُغَذّي البابَ مِن Decide: {feeds} · كُتَلُ البابِ: {asks} · قِراءَةُ IsPlatformAdmin مُباشَرَةً: {ownDefinition}");
+        output.WriteLine($"StudioHome: يُغَذّي البابَ مِن الجَلسَة: {feeds} · كُتَلُ البابِ: {asks} · قِراءَةُ IsPlatformAdmin مُباشَرَةً: {ownDefinition}");
 
         Assert.Equal(1, feeds);
         Assert.Equal(2, asks);
         Assert.Equal(0, ownDefinition);
-        // (‏2026-10-25، مُراجَعَةُ تَيّارِ W8-3 الجَولَتانِ ١ و٢ — ولا يُعادُ حَرفٌ فَوقَه: والسَطرُ المُغَذّي هُوَ الكاتِبُ الوَحيدُ لِـisPlatformAdmin —
+        // (‏2026-10-25، مُراجَعَةُ تَيّارِ W8-3 الجَولَتانِ ١ و٢ — ولا يُعادُ حَرفٌ فَوقَه: والسَطرُ المُغَذّي هُوَ الكاتِبُ الوَحيدُ لِـstudioSignedIn —
         // كاتِبٌ ثانٍ كانَ يَمُرّ والصَفُّ يَعُدُّ حَرفَ الأَوَّلِ وَحدَه.)
-        Assert.Single(DoorInputWriters(code, "isPlatformAdmin"));
+        Assert.Single(DoorInputWriters(code, "studioSignedIn"));
     }
 
     // ─── البابُ نَفسُه: دالَّةٌ نَقِيَّة ───────────────────────────────────────────────────────────
 
     /// <summary>‏(‏2026-10-25، <c>lens-dead-doors-1</c>) البابُ بِمُدخَلَين: مِفتاحُ وَكيلِ <c>Studio</c> وقَرارُ المُشرِف — يُفتَحُ بِهِما مَعاً وَحدَهُما.</summary>
     [Fact]
-    public void The_agent_door_opens_for_the_platform_admin()
-        => Assert.True(ACommerce.Templates.Customer.Marketplace.Services.Incubator.StudioAgentDoor.Opens(agentBackendConfigured: true, platformAdmin: true));
+    public void The_agent_door_opens_for_a_signed_in_studio_customer()
+        => Assert.True(ACommerce.Templates.Customer.Marketplace.Services.Incubator.StudioAgentDoor.Opens(agentBackendConfigured: true, studioSignedIn: true));
 
     [Theory]
     [InlineData(true, false)]
     [InlineData(false, false)]
-    public void The_agent_door_stays_closed_for_every_other_studio_user(bool configured, bool admin)
-        => Assert.False(ACommerce.Templates.Customer.Marketplace.Services.Incubator.StudioAgentDoor.Opens(configured, admin));
+    public void The_agent_door_stays_closed_for_signed_out_or_unconfigured(bool configured, bool signedIn)
+        => Assert.False(ACommerce.Templates.Customer.Marketplace.Services.Incubator.StudioAgentDoor.Opens(configured, signedIn));
 
     /// <summary>وبِلا مِفتاحِ وَكيلِ <c>Studio</c> يُغلَقُ ولَو لِلمُشرِف — كانَ يُفتَحُ عَلى مُحَرِّرٍ مُعَطَّل (القاعِدَة ١٢).</summary>
     [Fact]
-    public void The_agent_door_stays_closed_without_a_configured_studio_backend_even_for_the_admin()
-        => Assert.False(ACommerce.Templates.Customer.Marketplace.Services.Incubator.StudioAgentDoor.Opens(agentBackendConfigured: false, platformAdmin: true));
+    public void The_agent_door_stays_closed_without_a_configured_studio_backend_even_for_a_signed_in_user()
+        => Assert.False(ACommerce.Templates.Customer.Marketplace.Services.Incubator.StudioAgentDoor.Opens(agentBackendConfigured: false, studioSignedIn: true));
 
     /// <summary>كُلُّ مَن يَسأَلُ البابَ يُعطيه مُدخَلَيه بِحَرفِهِما — مِفتاحَ الخَلفِيَّةِ مِن <c>AgentService.IsConfigured</c> وقَرارَ المُشرِفِ القائِم —
     /// لا ثابِتاً ولا مُدخَلاً واحِداً؛ ويَعُدُّ ويَفشَلُ عَلى ما دونَ المَقيس (القاعِدَة ١٠).</summary>
@@ -599,7 +599,7 @@ public class StudioAgentDoorTests(ITestOutputHelper output)
         output.WriteLine($"نِداءاتُ StudioAgentDoor.Opens: {calls.Count} — " + string.Join(" · ", calls.GroupBy(c => (Path.GetFileName(c.File), c.Args)).Select(g => $"{g.Key.Item1}({g.Key.Args})×{g.Count()}")));
 
         Assert.True(calls.Count >= 8, $"أَداةٌ عَمياء: {calls.Count} نِداءً — والمَقيسُ 8 (صَفحَةُ الوَكيلِ 6، ولَوحَتي 2).");
-        Assert.All(calls, c => Assert.Contains(c.Args, new[] { "Agent.IsConfigured, _platformAdmin", "Agent.IsConfigured, isPlatformAdmin" }));
+        Assert.All(calls, c => Assert.Contains(c.Args, new[] { "Agent.IsConfigured, _studioSignedIn", "Agent.IsConfigured, studioSignedIn" }));
     }
 
     /// <summary>المُحادَثَةُ والمُحَرِّرُ داخِلَ فَرعِ <c>else if (StudioAgentDoor.Opens(…))</c>، و<c>else</c>ـه يَرسُمُ مِفتاحَ القامُوسِ بِلا مُحَرِّرٍ ولا زِرّ.</summary>
@@ -659,7 +659,7 @@ public class StudioAgentDoorTests(ITestOutputHelper output)
         Assert.Equal(0, setting);
         Assert.Equal(0, missing);
         Assert.Equal(0, notConfigured);
-        const string open = "else if (StudioAgentDoor.Opens(Agent.IsConfigured, _platformAdmin))";
+        const string open = "else if (StudioAgentDoor.Opens(Agent.IsConfigured, _studioSignedIn))";
         var openAt = code.IndexOf(open, StringComparison.Ordinal);
         Assert.True(openAt > 0, "الفَرعُ المَفتوحُ لا يَسأَلُ المِفتاح.");
         var block = Body(code[openAt..], open);

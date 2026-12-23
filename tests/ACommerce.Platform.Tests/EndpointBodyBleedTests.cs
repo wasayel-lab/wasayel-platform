@@ -493,7 +493,13 @@ public class EndpointBodyBleedTests
         // الجِسمُ بَوابَةٌ وحارِسٌ وتَدقيقٌ ونِداءٌ واحِدٌ إِلى `CustomDomainSaveService`،
         // فَالمَنطِقُ كُلُّه خارِجَ أَجسامِ النِقاط. طَبَعَ «‏2769 → 2806» و«‏3131 → 3168»
         // و«‏145 → 147».
-        new("libs/templates/ACommerce.Templates.Customer.Marketplace/MarketplaceTemplateExtensions.cs", 2806),
+        // ‏2806 ← 2894 يَوم ‏2026-12-23: بابُ الهُبوطِ `POST /studio/design/start`
+        // (حِفظُ نَصِّ الزائِرِ ثُمَّ تَوجيهُه إِلى الدُخولِ/المُوافَقَةِ/مُحادَثَةِ
+        // وَكيلِ التَّصميم) وَحِفظُ `next` في رَدِّ خَطَإِ بابَي دُخولِ الاستوديو،
+        // مَعَ خُروجِ أَبوابِ التَحليلِ الأَربَعَةِ (‏-58 سَطراً). والباقي
+        // دَينٌ قائِمٌ في HEAD مِن نُقَطِ الدَعمِ والميزاتِ الَّتي سُجِّلَت بِلا
+        // رَفعِ السِجِلّ.
+        new("libs/templates/ACommerce.Templates.Customer.Marketplace/MarketplaceTemplateExtensions.cs", 2894),
 
         // ─── مِلَفٌّ ثانٍ يَحمِل نِقاطاً — الأَوَّلُ مُنذُ نَشأَةِ
         //     هذا العَدّاد، ويُقال لِماذا ────────────────────────────
@@ -1309,7 +1315,11 @@ public class EndpointBodyBleedTests
     /// <c>POST /admin/tenants/{slug}/domain/save</c> و<c>POST /studio/apps/{slug}/domain/save</c> —
     /// حارِسٌ وبَوّابَةٌ وتَدقيقٌ ونِداءٌ واحِدٌ إِلى <c>CustomDomainSaveService</c>؛
     /// التَفصيلُ عِندَ سَقفِ المِلَفّ. وعَدَدُ النِقاطِ ‏145 ← 147.</remarks>
-    private const int PinnedTotal = 3168;
+    // ‏3168 ← 3256 يَوم ‏2026-12-23: الرَقَمُ يَشهَدُ الواقِعَ بَعدَ إضافةِ
+    // `POST /studio/design/start` وَحِفظِ `next`، وَبَعدَ سِتِّ نُقَطِ دَعمٍ/ميزاتٍ
+    // في HEAD لَم يَلحَقها رَفعُ السَقف. والخُروجُ مِن أَبوابِ التَحليلِ الأَربَعَةِ
+    // أَنقَصَ الجَميعَ بِـ58 سَطراً.
+    private const int PinnedTotal = 3256;
 
     /// <summary>وعَدَد النِقاط نَفسِها — سَقفٌ ثانٍ. فَنَقلُ المَنطِق
     /// إلى مُعالِج يُنقِص الأَسطُر <b>والنِقاط</b> مَعاً، ونُقطَةٌ
@@ -1499,7 +1509,10 @@ public class EndpointBodyBleedTests
     /// رابِطَ اشتِراكٍ خاصّاً بِمَتجَرِه؛ حارِسُ المَتجَرِ قَبلَ أَيِّ نِداءٍ أَو كِتابَة، والمَنطِقُ في <c>PayPalOwnerLinkFlow</c>.</para>
     /// <para>‏145 ← <b>147</b> يَومَ ‏2026-12-22: <c>POST /admin/tenants/{slug}/domain/save</c> و<c>POST /studio/apps/{slug}/domain/save</c> —
     /// حِفظُ رِباطِ نِطاقٍ مُخَصَّصٍ أَو تَحَديثُهُ أَو إِزالَتُه؛ الحارِسُ وَالبَوّابَةُ في النُقطَةِ وَالمَنطِقُ في <c>CustomDomainSaveService</c>.</para>
-    private const int PinnedEndpointCount = 147;
+    // ‏147 ← 150 يَوم ‏2026-12-23: خَرَجَت أَربَعَةُ أَبوابِ تَحليلٍ وأُضيفَ
+    // `POST /studio/design/start` (‏-3)، ثُمَّ سِتَّةُ أَبوابٍ لِلدَعمِ والميزاتِ
+    // في HEAD لَم تُحَدَّث في السِجِلّ (‏153 ← 150).
+    private const int PinnedEndpointCount = 150;
 
     // ─── الفَحص ───────────────────────────────────────────────────────
 

@@ -201,11 +201,6 @@ internal static class PinnedRoutes
         "/studio/apps/{slug}/plans/save",
 
 
-        "/admin/incubator/start",
-        "/admin/incubator/{id:guid}/answer",
-        "/admin/incubator/{id:guid}/analyze",
-        "/admin/incubator/restart",
-
         // ─── مَوجَةُ سَطح الـAPI: سَطرانِ يُضافانِ بِقَرارٍ مَرئيّ ─────
         //
         // نُقطَتا إصدارِ مِفتاح الـAPI وإبطالِه مِن الاستوديو.

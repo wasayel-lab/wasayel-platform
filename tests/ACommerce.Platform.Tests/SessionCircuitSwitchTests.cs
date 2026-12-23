@@ -84,14 +84,14 @@ public class SessionCircuitSwitchTests(ITestOutputHelper output)
     /// يَسأَلُ <c>StillPlatformAdminAsync()</c> بِـ<see cref="AskAfterClaim"/>، قَبلَ أَيِّ نِداءٍ لِلوَكيلِ أَو المُنَفِّذ. وإلّا سَبَبُ الخَرق.</summary>
     /// <remarks>‏(‏2026-11-05، G2R1-1 — يُلحَقُ ولا يُعادُ حَرفٌ فَوقَه) كانَ يَقبَلُ السُؤالَ في شَرطِ الرُجوعِ (<c>!await StillPlatformAdminAsync()) return;</c>) قَبلَ
     /// الحَجز — وهُوَ شَكلُ <c>3d0b49a</c> الَّذي تَعبُرُه نَقرَةٌ ثانِيَةٌ أَثناءَ القِراءَة.</remarks>
-    internal static string? HandlerBreach(string body)
+    internal static string? HandlerBreach(string body, string askMethod = "StillPlatformAdminAsync")
     {
         var guard = body.IndexOf("if (isWorking", StringComparison.Ordinal);
         var claim = body.IndexOf("isWorking = true;", StringComparison.Ordinal);
         if (guard < 0 || claim < guard) return "لا يَقرَأُ isWorking ثُمَّ يَحجِزُه";
         if (AwaitWord.Match(body) is { Success: true } wait && wait.Index < claim) return "يَنتَظِرُ قَبلَ أَن يَحجِزَ isWorking — نَقرَةٌ ثانِيَةٌ تَعبُرُ أَثناءَ الانتِظار";
-        var ask = body.IndexOf(AskAfterClaim, StringComparison.Ordinal);
-        if (ask < 0) return "لا يَسأَلُ StillPlatformAdminAsync ويَفُكُّ الحَجزَ ويَعودُ عَلى الرَفض";
+        var ask = body.IndexOf($"if (!await {askMethod}()) {{ isWorking = false; return; }}", StringComparison.Ordinal);
+        if (ask < 0) return $"لا يَسأَلُ {askMethod} ويَفُكُّ الحَجزَ ويَعودُ عَلى الرَفض";
         var call = AgentCall.Match(body);
         if (!call.Success) return "لا نِداءَ لِلوَكيلِ ولا لِلمُنَفِّذ — الأَداةُ عَمياء";
         return call.Index < ask ? $"يُنادي «{call.Value.TrimEnd('(')}» قَبلَ أَن يَسأَل" : null;
@@ -128,14 +128,19 @@ public class SessionCircuitSwitchTests(ITestOutputHelper output)
         {
             var name = Path.GetFileName(surface.Where);
             var page = File.ReadAllText(Path.Combine(ThemeZeroEquivalenceTests.RepoRoot, surface.Where.Replace('/', Path.DirectorySeparatorChar)));
+            var isStudioCustomer = surface.Where.EndsWith("/StudioAgent.razor", StringComparison.Ordinal);
+            var askMethod = isStudioCustomer ? "StillStudioOpenAsync" : "StillPlatformAdminAsync";
+            var gateCall = isStudioCustomer
+                ? "Services.SessionVersionGate.StudioStillOpenAsync(Store, _studioToken, _userId)"
+                : "Services.SessionVersionGate.PlatformAdminStillOpenAsync(Store, _studioToken,";
             foreach (var handler in surface.InHandlers!)
             {
                 checkedHandlers++;
-                if (HandlerBreach(HandlerBody(page, handler)) is { } why) handlerBreaches.Add($"{name}.{handler}: {why}");
+                if (HandlerBreach(HandlerBody(page, handler), askMethod) is { } why) handlerBreaches.Add($"{name}.{handler}: {why}");
             }
-            var ask = HandlerBody(page, "StillPlatformAdminAsync");
+            var ask = HandlerBody(page, askMethod);
             var init = HandlerBody(page, "OnInitializedAsync");
-            if (!ask.Contains("Services.SessionVersionGate.PlatformAdminStillOpenAsync(Store, _studioToken,", StringComparison.Ordinal)) pageBreaches.Add($"{name}: السُؤالُ لا يَسأَلُ الغِلافَ بِالرَمزِ المُلتَقَط");
+            if (!ask.Contains(gateCall, StringComparison.Ordinal)) pageBreaches.Add($"{name}: السُؤالُ لا يَسأَلُ الغِلافَ بِالرَمزِ المُلتَقَط");
             if (!ask.Contains("Nav.NavigateTo(\"/studio/auth\", forceLoad: true);", StringComparison.Ordinal)) pageBreaches.Add($"{name}: الرَفضُ لا يَنتَقِلُ إلى الدُخول");
             // ‏(‏2026-11-07، ADR-050 §٥ · W13-4·C2c·2 — يُلحَقُ ولا يُعادُ حَرفٌ فَوقَه) الاسمُ بِقَرارِ الطَلَبِ (`StudioAuth.CookieNameOn`) — كانَ `StudioAuth.CookieName` حَرفاً،
             // فَعَلى HTTPS يَلتَقِطُ الكوكيَّ الَّذي يَكتُبُه الكاتِبُ ويَقرَؤُه `StudioAuth.Load`.
@@ -167,7 +172,7 @@ public class SessionCircuitSwitchTests(ITestOutputHelper output)
         Assert.NotNull(breach);
         Assert.Contains(because, breach, StringComparison.Ordinal);
         var real = File.ReadAllText(Path.Combine(ThemeZeroEquivalenceTests.RepoRoot, WriteEndpointGuardTests.PinnedDisplayWriters[0].Where.Replace('/', Path.DirectorySeparatorChar)));
-        Assert.Null(HandlerBreach(HandlerBody(real, "ApplyAsync")));
+        Assert.Null(HandlerBreach(HandlerBody(real, "ApplyAsync"), "StillStudioOpenAsync"));
     }
 }
 
@@ -180,7 +185,6 @@ public class LiveSessionCircuitSwitchProofTests(ITestOutputHelper output)
     /// تَنتَقِلُ إلى <c>/studio/auth</c> بِتَحميلٍ كامِل. والمَفتوحُ يَعمَلُ كَما ثَبَّتَه التَوصيف.</summary>
     [Theory]
     [InlineData(LiveSessionCircuitProofTests.StudioPage, LiveSessionCircuitProofTests.Between.SignedOutEverywhere)]
-    [InlineData(LiveSessionCircuitProofTests.StudioPage, LiveSessionCircuitProofTests.Between.NoLongerAdmin)]
     [InlineData(LiveSessionCircuitProofTests.AdminPage, LiveSessionCircuitProofTests.Between.SignedOutEverywhere)]
     [InlineData(LiveSessionCircuitProofTests.AdminPage, LiveSessionCircuitProofTests.Between.NoLongerAdmin)]
     public async Task A_circuit_whose_session_closed_makes_no_model_call_runs_no_tool_and_goes_to_sign_in_on_Postgres(string page, LiveSessionCircuitProofTests.Between between)

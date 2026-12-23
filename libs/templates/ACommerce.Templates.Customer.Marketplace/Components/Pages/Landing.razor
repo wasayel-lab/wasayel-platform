@@ -71,6 +71,19 @@
             <a class="st-btn st-btn-ghost st-btn-lg" href="/pricing">@L.Markup("landing.nav.pricing")</a>
         </div>
 
+        <form class="landing-composer" method="post" action="/studio/design/start">
+            <label class="landing-composer-label" for="landing-design-prompt">@L.Markup("landing.composer.label")</label>
+            <textarea id="landing-design-prompt" name="prompt" rows="3" required maxlength="1500"
+                      class="st-input landing-composer-input"
+                      placeholder="@L["landing.composer.placeholder"]"></textarea>
+            <div class="landing-composer-row">
+                <span class="landing-composer-hint">@L.Markup("landing.composer.hint")</span>
+                <button type="submit" class="st-btn st-btn-primary">
+                    <AcIcon Name="message" Size="16" /> @L.Markup("landing.composer.submit")
+                </button>
+            </div>
+        </form>
+
         @* ‏(‏2026-11-07، الموجَة ١٣ W13-1·٥ — ADR-049 §٢) خَرَجَت مِن هُنا استِمارَةُ الفِكرَةِ وأَمثِلَتُها ونَصُّ بابِ التَحليلِ المُغلَق: لا تَحليلَ في رِحلَةِ
            رائِدِ الأَعمال، والدَعوَةُ أَعلاه تَقودُ إلى استِمارَةِ الإنشاء. *@
     </section>

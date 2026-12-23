@@ -16,7 +16,7 @@
     @{ Auth.Load(); }
     @if (!Auth.IsAuthenticated)
     {
-        <script>location.replace('/studio/auth');</script>
+        <script>location.replace('@AuthUrl');</script>
     }
     else if (alreadyConsented)
     {
@@ -73,6 +73,7 @@
     // و`https://…` يَقذِفُ إلى مُضيفٍ آخَر. والسُقوطُ `/studio` كَما كانَ لِلغِياب، ونُقطَةُ القَبولِ تَسأَلُ القَرارَ نَفسَه.
     // مَحروسٌ في `LocalRedirectTests.Every_query_bound_return_url_in_a_razor_page_passes_through_LocalRedirect`.
     string Destination => Services.LocalRedirect.Resolve(ReturnUrl, "/studio");
+    string AuthUrl => "/studio/auth?next=" + Uri.EscapeDataString(Destination);
 
     protected override async Task OnInitializedAsync()
     {

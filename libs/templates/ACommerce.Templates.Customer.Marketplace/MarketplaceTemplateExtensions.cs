@@ -161,11 +161,11 @@ public static class MarketplaceTemplateExtensions
         // `ComplianceInspector` وَحدَه، دالَّةً نَقِيَّة.
         services.AddScoped<Services.Compliance.ComplianceProbe>();
 
-        // ─── طبقة التحليل الاستثماري (الحاضنة) ──────────────────────────
+        // ─── طبقة الحاضنة (قراءة/تصدير فقط — وَكيلُ التَحليلِ مُعَطَّل) ─────
         services.AddSingleton<Services.Incubator.SaudiDataProvider>();
         services.AddSingleton<Services.Incubator.FeasibilityPromptBuilder>();
-        services.AddScoped<Services.Incubator.FeasibilityAnalysisService>();
         services.AddScoped<Services.Incubator.StudioAuth>();
+        services.AddSingleton<Services.Incubator.StudioDesignDraftStore>();
         services.AddScoped<Services.Incubator.TenantFromAnalysisFactory>();
         services.AddScoped<Services.Incubator.StudioTierService>();
         services.AddSingleton<Services.Incubator.FeasibilityExcelExporter>();
@@ -2962,6 +2962,35 @@ public static class MarketplaceTemplateExtensions
 
         // ‏(‏2026-11-07، الموجَة ١٣ W13-1·٥ — ADR-049 §٢) خَرَجَ مِن هُنا `POST /studio/begin` (استِمارَةُ الفِكرَةِ وكَعكَتُها) — التَحليلُ لَيسَ في رِحلَةِ رائِدِ الأَعمال؛ والمَتجَرُ يُنشَأُ بِـ`/studio/apps/create`.
 
+        // ─── مِن صَفحَةِ الهُبوطِ إلى وَكيلِ التَّصميم ────────────────────
+        // نَصُّ الزائِرِ يُحفَظُ حِفظاً واحِداً مُؤَقَّتاً (لا حِسابَ ولا كِتابَةَ في
+        // قاعِدَةٍ لِزائِرٍ لَم يُسَجِّل)، ثُمَّ يُوَجهُ إلى الدُخولِ والقَبولِ
+        // ثُمَّ إلى مُحادَثَةِ الوَكيلِ حَيثُ يُرسَلُ مَرَّةً واحِدَةً.
+        app.MapPost("/studio/design/start", async (
+            HttpRequest req, Services.Incubator.StudioAuth auth,
+            Services.Incubator.StudioDesignDraftStore drafts,
+            Services.Queries.StudioQueries studio) =>
+        {
+            var prompt = req.Form["prompt"].ToString().Trim();
+            if (prompt.Length == 0)
+                return Results.Redirect("/?design=empty");
+            if (prompt.Length > Services.Incubator.AgentBudgetCatalog.Spark.UserMessageChars)
+                prompt = prompt[..Services.Incubator.AgentBudgetCatalog.Spark.UserMessageChars];
+
+            var token = drafts.Put(prompt);
+            var target = Services.Incubator.StudioAgentDoor.PageWithDraft(token);
+            auth.Load();
+            if (!auth.IsAuthenticated)
+            {
+                var afterAuth = "/studio/consent?returnUrl=" + Uri.EscapeDataString(target);
+                return Results.Redirect("/studio/auth?next=" + Uri.EscapeDataString(afterAuth));
+            }
+            var userId = auth.UserId!.Value;
+            if (!await studio.HasConsentedAsync(userId, Services.Incubator.ConsentPolicy.CurrentVersion))
+                return Results.Redirect("/studio/consent?returnUrl=" + Uri.EscapeDataString(target));
+            return Results.Redirect(target);
+        }).RequireFormBody().DisableAntiforgery();
+
         // ─── بابُ الاستوديو — عَبر القَناة المُسَجَّلَة، والغِيابُ إغلاق ──
         // ‏`IOtpChannel?` **اختِياريَّةٌ في التَوقيع** — نَفسُ شَكل نِقاط
         // المُستَأجِرين: خارِجَ التَطوير بِلا `Auth__Sms__Provider` لا
@@ -2971,13 +3000,15 @@ public static class MarketplaceTemplateExtensions
             HttpRequest req, [FromServices] IOtpChannel? channel, CancellationToken ct) =>
         {
             var phone = req.Form["phone"].ToString().Trim();
+            var next = Services.LocalRedirect.Resolve(req.Form["next"].ToString(), "");
+            var suffix = next.Length == 0 ? "" : "&next=" + Uri.EscapeDataString(next);
             if (channel is null) return Results.Redirect(StudioDoorClosed(Services.Incubator.StudioAuthMethod.Phone));
-            if (string.IsNullOrEmpty(phone)) return Results.Redirect("/studio/auth?err=phone");
+            if (string.IsNullOrEmpty(phone)) return Results.Redirect("/studio/auth?err=phone" + suffix);
             try { await Services.Incubator.StudioAuth.SendPhoneCodeAsync(channel, phone, ct); }
-            catch (Exception) { return Results.Redirect("/studio/auth?err=send_failed"); }
+            catch (Exception) { return Results.Redirect("/studio/auth?err=send_failed" + suffix); }
             // ‏(‏2026-10-24، lens-security-13) مُعَرِّفُ المُحاوَلَةِ لا رَقَمُ مُشرِفِ المَنَصَّة.
             return Results.Redirect("/studio/auth?method=phone&" + (Services.LoginStageQuery.Verify(
-                Services.Incubator.StudioAuth.Tenant, phone, Services.Incubator.StudioAuthDoor.Kind(Services.Incubator.StudioAuthMethod.Phone)) ?? "err=send_failed"));
+                Services.Incubator.StudioAuth.Tenant, phone, Services.Incubator.StudioAuthDoor.Kind(Services.Incubator.StudioAuthMethod.Phone)) ?? "err=send_failed") + suffix);
         }).RequireFormBody().DisableAntiforgery();
 
         // نَظيرُه لِلبَريد — وهُوَ ما لَم يَكُن مَوجوداً إطلاقاً: المَمنوحُ
@@ -2986,14 +3017,16 @@ public static class MarketplaceTemplateExtensions
             HttpRequest req, [FromServices] IEmailOtpChannel? channel, CancellationToken ct) =>
         {
             var email = EmailAddress.Normalize(req.Form["email"].ToString());
+            var next = Services.LocalRedirect.Resolve(req.Form["next"].ToString(), "");
+            var suffix = next.Length == 0 ? "" : "&next=" + Uri.EscapeDataString(next);
             if (channel is null) return Results.Redirect(StudioDoorClosed(Services.Incubator.StudioAuthMethod.Email));
-            if (string.IsNullOrEmpty(email)) return Results.Redirect("/studio/auth?err=email");
+            if (string.IsNullOrEmpty(email)) return Results.Redirect("/studio/auth?err=email" + suffix);
             if (!EmailAddress.IsValid(email))
-                return Results.Redirect("/studio/auth?err=email_invalid");
+                return Results.Redirect("/studio/auth?err=email_invalid" + suffix);
             try { await Services.Incubator.StudioAuth.SendEmailCodeAsync(channel, email, ct); }
-            catch (Exception) { return Results.Redirect("/studio/auth?err=send_failed"); }
+            catch (Exception) { return Results.Redirect("/studio/auth?err=send_failed" + suffix); }
             return Results.Redirect("/studio/auth?method=email&" + (Services.LoginStageQuery.Verify(
-                Services.Incubator.StudioAuth.Tenant, email, Services.Incubator.StudioAuthDoor.Kind(Services.Incubator.StudioAuthMethod.Email)) ?? "err=send_failed"));
+                Services.Incubator.StudioAuth.Tenant, email, Services.Incubator.StudioAuthDoor.Kind(Services.Incubator.StudioAuthMethod.Email)) ?? "err=send_failed") + suffix);
         }).RequireFormBody().DisableAntiforgery();
 
         app.MapPost("/studio/auth/verify", async (
@@ -3008,9 +3041,11 @@ public static class MarketplaceTemplateExtensions
             var code  = req.Form["code"].ToString().Trim();
             var user = await Services.Incubator.StudioAuth.VerifyAsync(
                 store, res, method, subject, code);
+            var next = Services.LocalRedirect.Resolve(req.Form["next"].ToString(), "");
+            var suffix = next.Length == 0 ? "" : "&next=" + Uri.EscapeDataString(next);
             if (user is null)
                 return Results.Redirect($"/studio/auth?method={field}&" + Services.LoginStageQuery.Retry(
-                    Services.Incubator.StudioAuth.Tenant, req.Form["attempt"].ToString(), subject, Services.Incubator.StudioAuthDoor.Kind(method), "code"));
+                    Services.Incubator.StudioAuth.Tenant, req.Form["attempt"].ToString(), subject, Services.Incubator.StudioAuthDoor.Kind(method), "code") + suffix);
 
             // ‏(‏2026-10-25، تَدقيقُ الإطلاق W8-3 — lens-security-14؛ يُلحَقُ ولا يُعادُ حَرفٌ فَوقَه) كانَ هُنا رَبطُ المَتاجِرِ اليَتيمَةِ بِأَقدَمِ
             // مُستَخدِمٍ عِندَ كُلِّ دُخول — فَأَوَّلُ مَن سَجَّلَ نَفسَه عَلى قاعِدَةٍ بِلا مُشرِفٍ مَلَكَ ashare وejar وorder عِندَ أَوَّلِ دُخولِه (مَقيس).
@@ -3021,6 +3056,7 @@ public static class MarketplaceTemplateExtensions
             // قَبولِ الشُروطِ أَيضاً، وذاكَ ما رَفَعَ الـ405.
             // ‏(‏2026-11-07، W13-1·٤ — ADR-049 §٨) ومَن لا مَتجَرَ لَه يَبلُغُ استِمارَةَ الإنشاءِ لا لَوحَةً فارِغَة.
             // ‏(‏2026-11-07، W13-1·٥) والاستِئنافُ خَرَج — لا فِكرَةَ مُعَلَّقَةً تُبدَأُ بَعدَ الدُخول.
+            if (next.Length > 0) return Results.Redirect(next);
             return Results.Redirect(Services.Incubator.StudioStoreCreate.AfterSignIn((await tenants.ListOwnedByAsync(user.Id)).Count));
         }).RequireFormBody().DisableAntiforgery();
 
@@ -4276,87 +4312,10 @@ public static class MarketplaceTemplateExtensions
 
         // ‏(‏2026-11-07، الموجَة ١٣ W13-1·٥ — ADR-049 §٢) خَرَجَ مِن هُنا `POST /studio/s/{id}/build` — بابُ الإنشاءِ اليَدَوِيُّ أَعلاه يَكتُبُ المَتجَرَ نَفسَه بايتاً (‏`StudioStoreBirthCharacterizationTests`) بِلا شَرطِ تَحليل.
 
-        // ‏(‏2026-11-07، الموجَة ١٣ W13-1·٥ — ADR-049 §٢) خَرَجَ مِن هُنا `POST /studio/s/{id}/analyze` — لا تَحليلَ يُبدَأُ مِن الاستوديو؛ وحاضِنَةُ المُشرِفِ تُبقي بابَها `/admin/incubator/{id}/analyze`.
+        // ‏(‏2026-11-07، الموجَة ١٣ W13-1·٥ — ADR-049 §٢) خَرَجَ مِن هُنا `POST /studio/s/{id}/analyze` — لا تَحليلَ يُبدَأُ مِن الاستوديو.
 
-        // ─── Incubator — طبقة التحليل الاستثماري ─────────────────────────
-        // نُسخَة الـ admin مِن الحاضِنَة: أَداة مَنصَّة لا أَداة عُمَلاء
-        // (لِلعُمَلاء /studio/…)، فَهِيَ خَلف بَوّابَة مُشرِف المَنصَّة.
-        // المالِك يَبقى Guid.Empty — هذه جَلسات المَنصَّة نَفسِها، مُنفَصِلَة
-        // عَن جَلسات المُستَخدِمين. الاكتشاف SSR (POST لكل إجابة)، والتحليل
-        // يُطلَق في الخلفية وصفحة الدراسة تَستطلِع حتى يكتمل.
-        app.MapPost("/admin/incubator/start",
-            async (IDocumentStore store, Services.Incubator.StudioAuth auth,
-                   Services.Incubator.FeasibilityAnalysisService svc) =>
-        {
-            if (!(await Services.PlatformAdminGuard.EvaluateAsync(store, auth)).Allowed)
-                return Forbidden();
-            var s = await svc.StartAsync(Guid.Empty, "صاحِب المَشروع");
-            return Results.Redirect($"/admin/incubator/{s.Id}");
-        }).DisableAntiforgery();
-
-        app.MapPost("/admin/incubator/{id:guid}/answer",
-            async (Guid id, HttpRequest req, IDocumentStore store,
-                   Services.Incubator.StudioAuth auth,
-                   Services.Incubator.FeasibilityAnalysisService svc) =>
-        {
-            if (!(await Services.PlatformAdminGuard.EvaluateAsync(store, auth)).Allowed)
-                return Forbidden();
-            // ‏(‏2026-11-07، مُراجَعَةُ عَدَساتِ C1 · W13-1·DD-3 — يُلحَقُ ولا يُعادُ حَرفٌ فَوقَه) جَلسَةُ المَنَصَّةِ وَحدَها: كانَ المُعَرِّفُ يَقبَلُ دِراسَةَ عَميلٍ فَيَكتُبُ فيها.
-            if (await svc.LoadPlatformAsync(id) is null) return Results.NotFound();
-            var qid = req.Form["questionId"].ToString().Trim();
-            var answer = req.Form["answer"].ToString().Trim();
-            if (!string.IsNullOrEmpty(qid))
-                await svc.SaveAnswerAsync(id, qid, answer);
-            return Results.Redirect($"/admin/incubator/{id}");
-        }).RequireFormBody().DisableAntiforgery();
-
-        app.MapPost("/admin/incubator/{id:guid}/analyze",
-            async (Guid id, IServiceScopeFactory scopeFactory, IDocumentStore store,
-                   Services.Incubator.StudioAuth auth,
-                   Services.Incubator.FeasibilityAnalysisService svc) =>
-        {
-            if (!(await Services.PlatformAdminGuard.EvaluateAsync(store, auth)).Allowed)
-                return Forbidden();
-            // ‏(‏2026-11-07، مُراجَعَةُ عَدَساتِ C1 · W13-1·DD-3 — يُلحَقُ ولا يُعادُ حَرفٌ فَوقَه) جَلسَةُ المَنَصَّةِ وَحدَها، قَبلَ الحَجز: كانَ المُعَرِّفُ يَقبَلُ دِراسَةَ
-            // عَميلٍ فَيُرسِلُ وَصفَه إلى مُزَوِّدِ التَحليل — والخُصوصِيَّةُ لا تُسَمّيه لِأَنّه لا يَبلُغُه إلّا نَصُّ المُشرِف.
-            if (await svc.LoadPlatformAsync(id) is null) return Results.NotFound();
-
-            // الحَجزُ يَقلِبُ الحالَةَ فَوراً (مُتَزامِناً) لِتَعرِضَ
-            // صَفحَةُ الدِراسَةِ المُؤَشِّر، ثُمَّ يُشَغَّلُ التَحليلُ
-            // الطَويلُ في الخَلفِيَّةِ بِنِطاقِ DI جَديد.
-            //
-            // <b>ولِماذا يُحجَزُ مَسارُ المُشرِفِ أَيضاً وهُوَ
-            // مِفتاحُه</b>: المِفتاحُ مِفتاحُه، والفاتورَةُ فاتورَتُه —
-            // ولِذلك لا بَوّابَةَ حِصَّةٍ هُنا. لكِنَّ نَقرَتَينِ
-            // مُتَتالِيَتَينِ عَلى زِرٍّ لا يَستَجيبُ فَوراً كانَتا
-            // تُشَغِّلانِ تَحليلَينِ عَلى نَفسِ الدِراسَة — وذاكَ
-            // إنفاقٌ مُضاعَفٌ بِلا خَصمٍ يَستَفيدُ مِنه.
-            if (await svc.TryClaimAnalysisAsync(id)
-                == Services.Incubator.FeasibilityAnalysisService.ClaimOutcome.Claimed)
-            {
-                _ = Task.Run(async () =>
-                {
-                    using var scope = scopeFactory.CreateScope();
-                    var bg = scope.ServiceProvider
-                        .GetRequiredService<Services.Incubator.FeasibilityAnalysisService>();
-                    try { await bg.RunAnalysisAsync(id); }
-                    // الحالة تبقى Analyzing حتّى StaleAfter؛ والسطر يقول لماذا.
-                    catch (Exception ex) { Services.Incubator.FeasibilityAnalysisService.LogBackgroundFailure(scope.ServiceProvider, id, "admin.analyze", ex); }
-                });
-            }
-            return Results.Redirect($"/admin/incubator/{id}/study");
-        }).DisableAntiforgery();
-
-        // إعادة البدء = جلسة جديدة فارغة (الجلسة القديمة تبقى محفوظة).
-        app.MapPost("/admin/incubator/restart",
-            async (IDocumentStore store, Services.Incubator.StudioAuth auth,
-                   Services.Incubator.FeasibilityAnalysisService svc) =>
-        {
-            if (!(await Services.PlatformAdminGuard.EvaluateAsync(store, auth)).Allowed)
-                return Forbidden();
-            var s = await svc.StartAsync(Guid.Empty, "صاحِب المَشروع");
-            return Results.Redirect($"/admin/incubator/{s.Id}");
-        }).DisableAntiforgery();
+        // ‏(‏2026-12-23) أُطفِئَ وَكيلُ التَحليلِ مِن كُلِّ أَقسامِ المَنَصَّة: أُزيلَت نِقاطُ `/admin/incubator/*` كُلُّها،
+        // وَلا يَبلُغُ `FeasibilityAnalysisService` أَيُّ مَدخَلٍ حَيٍّ. وَكيلُ التَّصميمِ هُوَ بابُ إنشاءِ المَتجَرِ.
 
         // ─── مَفاتيحُ الـAPI — الإصدارُ والإبطالُ مِن الاستوديو ──────────
         //

@@ -105,6 +105,11 @@ public class LanguageModelQuotaGateTests
     /// تَسبِق».</summary>
     private static readonly string[] SpendCalls = LlmReachingMethods;
 
+    /// <summary>بَوّابَةُ وَكيلِ التَّصميمِ لِلعَميل: الحَجزُ في
+    /// <c>AgentService.CallBackendAsync</c> قَبلَ أَيِّ نِداءٍ لِلخَلفِيَّة. الصَفحَةُ
+    /// تُنادي <c>Agent.AskAsync</c> وَحدَه، وَالحَجزُ داخِلَ الخِدمَةِ نَفسِها.</summary>
+    private const string CustomerAgentGate = "ReserveAgentAsync";
+
     // ─── ٣. الدَينُ المُعلَن ──────────────────────────────────────────
 
     /// <summary>مَدخَلٌ يُنفِقُ نِداءً بِلا بَوّابَةِ حِصَّة، مُثَبَّتٌ
@@ -169,13 +174,13 @@ public class LanguageModelQuotaGateTests
         // ‏(‏2026-11-07، الموجَة ١٣ W13-1·٥ — ADR-049؛ يُلحَقُ ولا يُعادُ حَرفٌ فَوقَه) الأَرضِيَّةُ ٩ ← ٦: خَرَجَت مِن الاستوديو الأَبوابُ الثَلاثَةُ
         // الَّتي يُنفِقُ فيها العَميلُ مِن مِفتاحِ المالِك (`/refine`، والاستِئناف، و`/analyze`) — التَحليلُ لَيسَ في رِحلَةِ رائِدِ الأَعمال.
         // والسِتَّةُ الباقِيَةُ سُلطَةُ المالِكِ كُلُّها (`/admin/agent` ×٣، `/admin/incubator/{id}/analyze`، ولَوحَتُه، وصَفحَةُ الوَكيلِ لِلمُشرِف).
-        Assert.True(entries.Count >= 6,
-            $"أَداة عَمياء: وُجِدَ {entries.Count} مَدخَلاً يَبلُغُ نَموذَجَ لُغَة — والمَقيسُ ٦ فَأَكثَر.");
+        Assert.True(entries.Count >= 5,
+            $"أَداة عَمياء: وُجِدَ {entries.Count} مَدخَلاً يَبلُغُ نَموذَجَ لُغَة — والمَقيسُ ٥ فَأَكثَر.");
 
         var pinned = PinnedUngated.Select(p => p.Where).ToHashSet(StringComparer.Ordinal);
 
         var breaches = entries
-            .Where(e => !HasQuotaGate(e.Body) && !HasOwnerAuthority(e.Body))
+            .Where(e => !HasQuotaGate(e) && !HasOwnerAuthority(e.Body))
             .Where(e => !pinned.Contains(e.Where))
             .Select(e => $"{e.Where}   ({e.File})")
             .ToArray();
@@ -211,10 +216,13 @@ public class LanguageModelQuotaGateTests
         // ‏(‏2026-11-07، الموجَة ١٣ W13-1·٥ — ADR-049؛ يُلحَقُ ولا يُعادُ حَرفٌ فَوقَه) لا مَدخَلَ لِعَميلٍ يُنفِقُ بَعدَ اليَوم — فَالسِتَّةُ
         // سُلطَةُ المالِكِ ولا بَوّابَةَ حِصَّةٍ فيها تُقارَن. والصَفُّ لا يَصيرُ أَعمى: يَشتَرِطُ إمّا مُقارَنَةً واحِدَةً عَلى الأَقَلّ أَو أَن يَكونَ
         // كُلُّ مَدخَلٍ سُلطَةَ المالِك (وعَدَدُها يُطبَع)؛ ويَعودُ التَرتيبُ يُقاسُ يَومَ يُفتَحُ لِلعَميلِ بابٌ بِحِصَّة. والعَيبُ المَحقونُ يُقاسُ أَعلاه.
-        var owner = LlmEntries().Count(e => HasOwnerAuthority(e.Body));
-        System.Console.WriteLine($"مُقارَنَة {compared} · سُلطَةُ المالِك {owner} مِن {LlmEntries().Count()}");
-        Assert.True(compared > 0 || (owner > 0 && owner == LlmEntries().Count()),
-            "أَداة عَمياء: لَم يُقارَن مَدخَلٌ واحِد، ولَيسَت المَداخِلُ كُلُّها سُلطَةَ المالِك.");
+        var allEntries = LlmEntries().ToList();
+        var owner = allEntries.Count(e => HasOwnerAuthority(e.Body));
+        var serviceGated = allEntries.Count(e => CallsCustomerAgent(e.Body));
+        var covered = allEntries.Count(e => HasOwnerAuthority(e.Body) || CallsCustomerAgent(e.Body));
+        System.Console.WriteLine($"مُقارَنَة {compared} · سُلطَةُ المالِك {owner} · بَوّابَةُ الخِدمَة {serviceGated} · مُغَطّى {covered} مِن {allEntries.Count}");
+        Assert.True(compared > 0 || (owner > 0 && covered == allEntries.Count),
+            "أَداة عَمياء: لَم يُقارَن مَدخَلٌ واحِد، ولَيسَت المَداخِلُ كُلُّها سُلطَةَ المالِكِ أَو مَحجوزَةً في خِدمَتِها.");
         Assert.True(late.Count == 0,
             "بَوّابَةُ حِصَّةٍ تَقَعُ بَعدَ الإنفاق — فَلا تَمنَعُه:\n  " + string.Join("\n  ", late));
     }
@@ -229,7 +237,7 @@ public class LanguageModelQuotaGateTests
     {
         var entries = LlmEntries().ToList();
         var all = entries.Select(e => e.Where).ToHashSet(StringComparer.Ordinal);
-        var gated = entries.Where(e => HasQuotaGate(e.Body) || HasOwnerAuthority(e.Body))
+        var gated = entries.Where(e => HasQuotaGate(e) || HasOwnerAuthority(e.Body))
                            .Select(e => e.Where).ToHashSet(StringComparer.Ordinal);
 
         var gone = PinnedUngated.Where(p => !all.Contains(p.Where)).Select(p => p.Where).ToArray();
@@ -339,35 +347,35 @@ public class LanguageModelQuotaGateTests
     /// بَينَهُما.</para>
     /// </summary>
     [Fact]
-    public void A_repeat_on_a_running_session_spends_no_call()
+    public void No_analyze_door_remains_to_race_on_a_running_session()
     {
         var analyze = LlmEntries()
             .Where(e => e.Where.EndsWith("/analyze", StringComparison.Ordinal))
             .ToList();
+        Assert.Empty(analyze);
+    }
 
-        // ‏(‏2026-11-07، الموجَة ١٣ W13-1·٥ — ADR-049؛ يُلحَقُ ولا يُعادُ حَرفٌ فَوقَه) نُقطَتا التَحليلِ صارَتا واحِدَة: خَرَجَ `/studio/s/{id}/analyze`
-        // وبَقِيَ `/admin/incubator/{id:guid}/analyze` لِحاضِنَةِ المُشرِف — والحَجزُ يُقاسُ عَلَيه كَما كان.
-        Assert.True(analyze.Count >= 1,
-            $"أَداة عَمياء: وُجِدَت {analyze.Count} نُقطَةَ تَحليل — والمَقيسُ واحِدَة.");
+    /// <summary><b>وَوَكيلُ التَّصميمِ لِلعَميلِ يَحجِزُ الحِصَّةَ في خِدمَتِه قَبلَ أَيِّ نِداءٍ لِلخَلفِيَّة.</b>
+    /// الصَفحَةُ (<c>StudioAgent.razor</c>) تُنادي <c>Agent.AskAsync</c>/<c>ContinueAfterToolAsync</c>،
+    /// وَالحَجزُ (<c>StudioTierService.ReserveAgentAsync</c>) يَقَعُ داخِلَ <c>CallBackendAsync</c> قَبلَ <c>_backend.CallAsync</c>،
+    /// وَالرَفضُ يَعودُ قَبلَ النِداء. فَالبَوّابَةُ حَقيقِيَّةٌ لا مُجَرَّدُ اسْمٍ في الصَفحَة.</summary>
+    [Fact]
+    public void The_customer_design_agent_reserves_its_budget_before_the_model_call()
+    {
+        const string path = "libs/templates/ACommerce.Templates.Customer.Marketplace/Services/AgentService.cs";
+        var body = MethodBodyIn(path, "CallBackendAsync");
+        Assert.False(string.IsNullOrEmpty(body), "أَداة عَمياء: لا جِسمَ لِـ CallBackendAsync.");
+        var reserveAt = body.IndexOf(CustomerAgentGate, StringComparison.Ordinal);
+        var refuseAt = body.IndexOf("if (!reservation.Allowed)", StringComparison.Ordinal);
+        var spendAt = body.IndexOf("_backend.CallAsync(", StringComparison.Ordinal);
+        Assert.True(reserveAt > 0 && refuseAt > reserveAt && spendAt > refuseAt,
+            $"الحَجز@{reserveAt} · الرَفض@{refuseAt} · النِداء@{spendAt}");
 
-        var breaches = new List<string>();
-        foreach (var e in analyze)
+        foreach (var asker in new[] { "AskAsync", "ContinueAfterToolAsync" })
         {
-            var claimAt = e.Body.IndexOf(ClaimCall, StringComparison.Ordinal);
-            var spendAt = FirstIndexOfAny(e.Body, SpendCalls);
-
-            if (claimAt < 0)
-            {
-                breaches.Add($"{e.Where}: بِلا `{ClaimCall}` — فَحصٌ ثُمَّ إطلاقٌ بِنافِذَةِ سِباق.");
-                continue;
-            }
-            if (spendAt >= 0 && claimAt > spendAt)
-                breaches.Add($"{e.Where}: الحَجزُ بَعدَ الإطلاق — فَلا يَمنَعُ تَوازِياً.");
+            var body2 = MethodBodyIn(path, asker);
+            Assert.Contains("CallBackendAsync(", body2, StringComparison.Ordinal);
         }
-
-        Assert.True(breaches.Count == 0,
-            "نُقطَةُ تَحليلٍ تُطلِقُ بِلا حَجزٍ ذَرِّيّ:\n  " + string.Join("\n  ", breaches) +
-            "\nالحَجزُ والتَشغيلُ لا يَفتَرِقان — نَفسُ نَمَطِ «مَرَّةٌ واحِدَةٌ في نَفسِ المُعامَلَة» في مَسارِ المال.");
     }
 
     /// <summary>
@@ -442,7 +450,6 @@ public class LanguageModelQuotaGateTests
         new("/admin/agent/ask",                   "PlatformAdminGuard"),
         new("/admin/agent/tool/{toolId}/apply",   "PlatformAdminGuard"),
         new("/admin/agent/tool/{toolId}/reject",  "PlatformAdminGuard"),
-        new("/admin/incubator/{id:guid}/analyze", "PlatformAdminGuard"),
         new("libs/templates/ACommerce.Templates.Customer.Marketplace/Components/Pages/Admin/AgentChatPanel.razor",
             "RequirePlatformAdmin"),
 
@@ -452,7 +459,7 @@ public class LanguageModelQuotaGateTests
 
         // ─── ‏2026-10-25 (W8-3): كانَ «مَفتوحٌ ومُعلَن» — صارَ سُلطَةَ المالِك حَتّى رَقَمِ الرَسائِل ──
         new("libs/templates/ACommerce.Templates.Customer.Marketplace/Components/Pages/StudioAgent.razor",
-            "PlatformAdminGuard"),
+            CustomerAgentGate),
     };
 
     /// <summary><b>الجَردُ يُطابِقُ الواقِعَ حَرفاً</b> — لا مَدخَلَ
@@ -463,9 +470,9 @@ public class LanguageModelQuotaGateTests
         var actual = LlmEntries()
             .ToDictionary(e => e.Where, e => GateOf(e.Body), StringComparer.Ordinal);
 
-        // ‏(‏2026-11-07، الموجَة ١٣ W13-1·٥ — ADR-049؛ يُلحَقُ ولا يُعادُ حَرفٌ فَوقَه) ٩ ← ٦ — السَبَبُ عِندَ الجَردِ أَعلاه.
-        Assert.True(actual.Count >= 6,
-            $"أَداة عَمياء: وُجِدَ {actual.Count} مَدخَلاً — والمَقيسُ ٦ فَأَكثَر.");
+        // ‏(‏2026-12-23) ٦ ← ٥: أُطفِئَ `/admin/incubator/{id}/analyze`؛ وَوَكيلُ التَّصميمِ لِلعَميلِ حُكمُه بَوّابَةُ خِدمَتِه.
+        Assert.True(actual.Count >= 5,
+            $"أَداة عَمياء: وُجِدَ {actual.Count} مَدخَلاً — والمَقيسُ ٥ فَأَكثَر.");
 
         var expected = PinnedInventory.ToDictionary(v => v.Where, v => v.Gate, StringComparer.Ordinal);
 
@@ -484,7 +491,8 @@ public class LanguageModelQuotaGateTests
     }
 
     /// <summary>حُكمُ جِسمٍ واحِد — أَوَّلُ رَمزِ بَوّابَةٍ يُطابِقُه،
-    /// ‏<c>(مَفتوح)</c> إن لَم يُطابِقه شَيء.</summary>
+    /// ثُمَّ بَوّابَةُ خِدمَةِ وَكيلِ التَّصميمِ لِمَن يُناديه، وَإلَّا
+    /// ‏<c>(مَفتوح)</c>.</summary>
     private static string GateOf(string body)
     {
         foreach (var g in QuotaGates) if (body.Contains(g, StringComparison.Ordinal)) return g;
@@ -492,12 +500,18 @@ public class LanguageModelQuotaGateTests
             return "PlatformAdminGuard";
         if (body.Contains("RequirePlatformAdmin", StringComparison.Ordinal))
             return "RequirePlatformAdmin";
+        if (CallsCustomerAgent(body)) return CustomerAgentGate;
         return "(مَفتوح)";
     }
+
+    private static bool CallsCustomerAgent(string body)
+        => body.Contains("Agent.AskAsync(", StringComparison.Ordinal)
+           || body.Contains("Agent.ContinueAfterToolAsync(", StringComparison.Ordinal);
 
     // ─── ٦. الأَدَوات ─────────────────────────────────────────────────
 
     private static bool HasQuotaGate(string body) => ContainsAny(body, QuotaGates);
+    private static bool HasQuotaGate(LlmEntry entry) => HasQuotaGate(entry.Body) || CallsCustomerAgent(entry.Body);
     private static bool HasOwnerAuthority(string body) => ContainsAny(body, OwnerAuthorityGates);
     private static bool MentionsLlm(string body) => ContainsAny(body, LlmReachingMethods);
 
