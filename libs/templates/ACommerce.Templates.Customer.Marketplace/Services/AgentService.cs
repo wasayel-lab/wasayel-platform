@@ -124,6 +124,8 @@ public sealed class AgentService
                         LocaleCatalog.Text(LocaleCatalog.Arabic, "studio.agent.err_message_too_long"),
                         limits.UserMessageChars)
                 });
+                refusedSession.Turns = Services.Incubator.AgentBudgetPolicy.CompactTurns(
+                    refusedSession.Turns, limits.HistoryTurns, limits.HistoryChars);
                 refusedSession.UpdatedAt = DateTime.UtcNow;
                 await using var refusedStore = _store.LightweightSession(AdminTenant);
                 refusedStore.Store(refusedSession);
@@ -212,6 +214,8 @@ public sealed class AgentService
             }
         }
 
+        session.Turns = Services.Incubator.AgentBudgetPolicy.CompactTurns(
+            session.Turns, budgetLimits.HistoryTurns, budgetLimits.HistoryChars);
         var snapshot = await BuildTenantSnapshotAsync(ownerId, ct);
         var basePrompt = BuildSystemPrompt("");
         var snapshotCap = Math.Max(0, budgetLimits.SystemPromptChars - basePrompt.Length - 2);
@@ -223,7 +227,7 @@ public sealed class AgentService
         var inputBudget = Math.Max(512,
             budgetLimits.InputTokens - Services.Incubator.AgentBudgetPolicy.EstimateTokens(system));
         var messages = Services.Incubator.AgentBudgetPolicy.TrimMessages(
-            BuildAbstractMessages(session), inputBudget);
+            BuildAbstractMessages(session, budgetLimits), inputBudget);
         var tools    = BuildAbstractTools();
         var request  = new AgentRequest(system, messages, tools, _model, MaxTokens: 2048);
         if (budgetLimits.OutputTokens < request.MaxTokens)
@@ -261,6 +265,8 @@ public sealed class AgentService
                 Role = "assistant",
                 Text = "⚠️ " + resp.Error
             });
+            session.Turns = Services.Incubator.AgentBudgetPolicy.CompactTurns(
+                session.Turns, budgetLimits.HistoryTurns, budgetLimits.HistoryChars);
             return;
         }
 
@@ -277,6 +283,8 @@ public sealed class AgentService
             Text = resp.Text,
             Tool = tool
         });
+        session.Turns = Services.Incubator.AgentBudgetPolicy.CompactTurns(
+            session.Turns, budgetLimits.HistoryTurns, budgetLimits.HistoryChars);
     }
 
     private async Task<string> BuildTenantSnapshotAsync(Guid? ownerId, CancellationToken ct)
@@ -374,10 +382,12 @@ public sealed class AgentService
 """;
 
     // ─── تَحويل turns إلى AgentMessage مُحَايِدَة ─────────────────────
-    private static List<AgentMessage> BuildAbstractMessages(AgentSession session)
+    private static List<AgentMessage> BuildAbstractMessages(
+        AgentSession session, Services.Incubator.AgentBudgetLimits limits)
     {
         var list = new List<AgentMessage>();
         AgentTurn? pending = null;
+        var toolChars = limits.ToolChars;
 
         foreach (var t in session.Turns)
         {
@@ -388,7 +398,8 @@ public sealed class AgentService
                     list.Add(new AgentMessage(
                         "user", t.Text, null,
                         new AgentToolResult(pending.Tool.Id, pending.Tool.Name,
-                                            ToolResultText(pending.Tool))));
+                            Services.Incubator.AgentBudgetPolicy.TrimText(
+                                ToolResultText(pending.Tool), toolChars))));
                     pending = null;
                 }
                 else
@@ -401,7 +412,10 @@ public sealed class AgentService
                 list.Add(new AgentMessage(
                     "assistant", t.Text,
                     t.Tool is null ? null
-                        : new AgentToolCallOut(t.Tool.Id, t.Tool.Name, t.Tool.InputJson),
+                        : new AgentToolCallOut(
+                            t.Tool.Id, t.Tool.Name,
+                            Services.Incubator.AgentBudgetPolicy.CompactToolInput(
+                                t.Tool.InputJson, toolChars)),
                     null));
                 pending = t.Tool is not null ? t : null;
             }
@@ -414,7 +428,8 @@ public sealed class AgentService
             list.Add(new AgentMessage(
                 "user", null, null,
                 new AgentToolResult(pending.Tool.Id, pending.Tool.Name,
-                                    ToolResultText(pending.Tool))));
+                    Services.Incubator.AgentBudgetPolicy.TrimText(
+                        ToolResultText(pending.Tool), toolChars))));
         }
 
         return list;

@@ -20,7 +20,8 @@ public sealed record AgentBudgetLimits(
     int EditChars,
     int MessagesPerDay, int MessagesPerWeek, int MessagesPerMonth,
     int WorksPerDay, int WorksPerWeek, int WorksPerMonth,
-    int EditsPerDay, int EditsPerWeek, int EditsPerMonth);
+    int EditsPerDay, int EditsPerWeek, int EditsPerMonth,
+    int HistoryTurns, int HistoryChars, int ToolChars);
 
 /// <summary>سَبَبُ رَفضِ الإنفاق: أَيُّ عَدّادٍ وأَيُّ نافِذَةٍ وَما استُهلِكَ مِن حَدِّها.</summary>
 public sealed record AgentBudgetRefusal(AgentBudgetMeter Meter, string Window, int Used, int Limit);
@@ -37,35 +38,39 @@ public static class AgentBudgetCatalog
     // صَغيرَةٍ مِن سِعرِ كُلِّ باقَةٍ حَتّى لَو استَهلَكَ المُستَخدِمُ كُلَّ حُدودِها.
     public static readonly AgentBudgetLimits Spark = new(
         "spark",
-        SystemPromptChars: 12000, InputTokens: 6000, OutputTokens: 512,
-        UserMessageChars: 2000, EditChars: 50000,
+        SystemPromptChars: 8000, InputTokens: 3000, OutputTokens: 512,
+        UserMessageChars: 1500, EditChars: 50000,
         MessagesPerDay: 20, MessagesPerWeek: 80, MessagesPerMonth: 240,
         WorksPerDay: 30, WorksPerWeek: 120, WorksPerMonth: 360,
-        EditsPerDay: 12, EditsPerWeek: 48, EditsPerMonth: 150);
+        EditsPerDay: 12, EditsPerWeek: 48, EditsPerMonth: 150,
+        HistoryTurns: 8, HistoryChars: 6000, ToolChars: 700);
 
     public static readonly AgentBudgetLimits Lite = new(
         "lite",
-        SystemPromptChars: 16000, InputTokens: 10000, OutputTokens: 1024,
-        UserMessageChars: 4000, EditChars: 120000,
+        SystemPromptChars: 11000, InputTokens: 4500, OutputTokens: 768,
+        UserMessageChars: 3000, EditChars: 120000,
         MessagesPerDay: 60, MessagesPerWeek: 240, MessagesPerMonth: 800,
         WorksPerDay: 60, WorksPerWeek: 240, WorksPerMonth: 720,
-        EditsPerDay: 25, EditsPerWeek: 100, EditsPerMonth: 300);
+        EditsPerDay: 25, EditsPerWeek: 100, EditsPerMonth: 300,
+        HistoryTurns: 12, HistoryChars: 10000, ToolChars: 1000);
 
     public static readonly AgentBudgetLimits Growth = new(
         "growth",
-        SystemPromptChars: 20000, InputTokens: 16000, OutputTokens: 1536,
-        UserMessageChars: 8000, EditChars: 220000,
+        SystemPromptChars: 14000, InputTokens: 6500, OutputTokens: 1024,
+        UserMessageChars: 5000, EditChars: 220000,
         MessagesPerDay: 120, MessagesPerWeek: 480, MessagesPerMonth: 1600,
         WorksPerDay: 120, WorksPerWeek: 480, WorksPerMonth: 1440,
-        EditsPerDay: 50, EditsPerWeek: 200, EditsPerMonth: 600);
+        EditsPerDay: 50, EditsPerWeek: 200, EditsPerMonth: 600,
+        HistoryTurns: 16, HistoryChars: 16000, ToolChars: 1400);
 
     public static readonly AgentBudgetLimits Scale = new(
         "scale",
-        SystemPromptChars: 24000, InputTokens: 24000, OutputTokens: 2048,
-        UserMessageChars: 16000, EditChars: 360000,
+        SystemPromptChars: 18000, InputTokens: 9000, OutputTokens: 1536,
+        UserMessageChars: 8000, EditChars: 360000,
         MessagesPerDay: 240, MessagesPerWeek: 960, MessagesPerMonth: 3200,
         WorksPerDay: 240, WorksPerWeek: 960, WorksPerMonth: 2880,
-        EditsPerDay: 100, EditsPerWeek: 400, EditsPerMonth: 1200);
+        EditsPerDay: 100, EditsPerWeek: 400, EditsPerMonth: 1200,
+        HistoryTurns: 24, HistoryChars: 24000, ToolChars: 2000);
 
     public static readonly IReadOnlyDictionary<string, AgentBudgetLimits> All =
         new Dictionary<string, AgentBudgetLimits>(StringComparer.OrdinalIgnoreCase)
@@ -244,6 +249,62 @@ public static class AgentBudgetPolicy
         return maxChars <= ellipsis.Length
             ? text[..maxChars]
             : text[..(maxChars - ellipsis.Length)] + ellipsis;
+    }
+
+    /// <summary>يُقلِّصُ حُمولَةَ نِداءِ أَداةٍ قَديمَةٍ إِلى JSON مُختَصَرٍ صالِحٍ إِن تَجاوَزَتِ الحَدّ.</summary>
+    public static string CompactToolInput(string? json, int maxChars)
+    {
+        if (string.IsNullOrEmpty(json)) return "{}";
+        if (maxChars <= 0 || json.Length <= maxChars) return json;
+        return "{\"_compacted\":true}";
+    }
+
+    /// <summary>
+    /// يُبقي أَحدَثَ مُبادَلاتِ الجَلسَةِ وَلا يَقطَعُ مُبادَلَةً في نِصفِها:
+    /// البِدايَةُ دائِماً رِسالَةُ <c>user</c> لَم يَسبِقها نِداءُ أَداة.
+    /// </summary>
+    public static List<AgentTurn> CompactTurns(
+        IReadOnlyList<AgentTurn> turns, int maxTurns, int maxChars)
+    {
+        if (turns.Count == 0) return [];
+        maxTurns = Math.Max(2, maxTurns);
+        maxChars = Math.Max(512, maxChars);
+
+        var start = Math.Max(0, turns.Count - maxTurns);
+        while (start > 0 && !IsCleanBoundary(turns, start)) start--;
+        while (start < turns.Count - 1 && TurnChars(turns, start) > maxChars)
+        {
+            var next = NextBoundary(turns, start + 1);
+            if (next >= turns.Count) break;
+            start = next;
+        }
+        return turns.Skip(start).ToList();
+    }
+
+    private static bool IsCleanBoundary(IReadOnlyList<AgentTurn> turns, int index)
+    {
+        if (turns[index].Role != "user") return false;
+        return index == 0 || turns[index - 1].Tool is null;
+    }
+
+    private static int NextBoundary(IReadOnlyList<AgentTurn> turns, int from)
+    {
+        for (var i = from; i < turns.Count; i++)
+            if (IsCleanBoundary(turns, i)) return i;
+        return turns.Count;
+    }
+
+    private static int TurnChars(IReadOnlyList<AgentTurn> turns, int start)
+    {
+        var total = 0;
+        for (var i = start; i < turns.Count; i++)
+        {
+            var t = turns[i];
+            total += t.Text?.Length ?? 0;
+            if (t.Tool is { } tool)
+                total += tool.Name.Length + tool.InputJson.Length + (tool.Result?.Length ?? 0);
+        }
+        return total;
     }
 
     /// <summary>

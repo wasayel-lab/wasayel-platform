@@ -20,7 +20,8 @@ public class AgentBudgetPolicyTests
                 tier.UserMessageChars, tier.EditChars,
                 tier.MessagesPerDay, tier.MessagesPerWeek, tier.MessagesPerMonth,
                 tier.WorksPerDay, tier.WorksPerWeek, tier.WorksPerMonth,
-                tier.EditsPerDay, tier.EditsPerWeek, tier.EditsPerMonth
+                tier.EditsPerDay, tier.EditsPerWeek, tier.EditsPerMonth,
+                tier.HistoryTurns, tier.HistoryChars, tier.ToolChars
             })
             {
                 Assert.True(value > 0);
@@ -46,6 +47,9 @@ public class AgentBudgetPolicyTests
             Assert.True(lower.MessagesPerDay <= upper.MessagesPerDay);
             Assert.True(lower.WorksPerDay <= upper.WorksPerDay);
             Assert.True(lower.EditsPerDay <= upper.EditsPerDay);
+            Assert.True(lower.HistoryTurns <= upper.HistoryTurns);
+            Assert.True(lower.HistoryChars <= upper.HistoryChars);
+            Assert.True(lower.ToolChars <= upper.ToolChars);
         }
 
         Assert.Equal("spark", AgentBudgetCatalog.For("missing").Tier);
@@ -198,6 +202,52 @@ public class AgentBudgetPolicyTests
         Assert.Null(trimmed[0].ToolResult);
         Assert.Equal("done", trimmed[^1].Text);
         Assert.True(trimmed.Sum(AgentBudgetPolicy.EstimateTokens) <= 45);
+    }
+
+
+    [Fact]
+    public void Session_compaction_drops_old_exchanges_and_starts_at_a_user_boundary()
+    {
+        var turns = new List<AgentTurn>
+        {
+            new() { Role = "user", Text = "u1" },
+            new() { Role = "assistant", Text = "a1" },
+            new() { Role = "user", Text = "u2" },
+            new() { Role = "assistant", Tool = new AgentToolCall { Id = "1", Name = "set_categories", InputJson = "{}" } },
+            new() { Role = "assistant", Text = "done2" },
+            new() { Role = "user", Text = "u3" },
+            new() { Role = "assistant", Text = "a3" },
+        };
+
+        var compact = AgentBudgetPolicy.CompactTurns(turns, maxTurns: 3, maxChars: 10000);
+
+        Assert.Equal("user", compact[0].Role);
+        Assert.Equal("u2", compact[0].Text);
+        Assert.Equal("a3", compact[^1].Text);
+        Assert.DoesNotContain(compact, t => t.Text == "u1");
+
+        var longTurns = new List<AgentTurn>
+        {
+            new() { Role = "user", Text = "u1" + new string('x', 200) },
+            new() { Role = "assistant", Text = "a1" + new string('x', 200) },
+            new() { Role = "user", Text = "u2" + new string('x', 200) },
+            new() { Role = "assistant", Text = "a2" + new string('x', 200) },
+            new() { Role = "user", Text = "u3" + new string('x', 200) },
+            new() { Role = "assistant", Text = "a3" + new string('x', 200) },
+        };
+
+        var byChars = AgentBudgetPolicy.CompactTurns(longTurns, maxTurns: 100, maxChars: 512);
+        Assert.Equal("user", byChars[0].Role);
+        Assert.StartsWith("u3", byChars[0].Text);
+        Assert.Equal(2, byChars.Count);
+    }
+
+    [Fact]
+    public void Tool_payloads_are_compacted_without_breaking_json()
+    {
+        Assert.Equal("{\"slug\":\"x\"}", AgentBudgetPolicy.CompactToolInput("{\"slug\":\"x\"}", 100));
+        Assert.Equal("{\"_compacted\":true}", AgentBudgetPolicy.CompactToolInput(new string('x', 100), 10));
+        Assert.Equal("{}", AgentBudgetPolicy.CompactToolInput(null, 10));
     }
 
     [Fact]
