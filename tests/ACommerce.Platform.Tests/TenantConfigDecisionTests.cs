@@ -288,6 +288,21 @@ public class TenantConfigDecisionTests
         Assert.Equal(new[] { "0", "1" }, citiesOut.Select(c => c.Data["SortOrder"]!.ToString()));
     }
 
+    [Fact]
+    public void The_agent_region_writer_uses_the_single_canonical_builder()
+    {
+        var path = Path.Combine(ThemeZeroEquivalenceTests.RepoRoot,
+            "libs", "templates", "ACommerce.Templates.Customer.Marketplace", "Services", "AgentService.cs");
+        var text = File.ReadAllText(path);
+        var start = text.IndexOf("private async Task<(bool, string)> SetRegionsAsync(", StringComparison.Ordinal);
+        var end = text.IndexOf("private async Task<(bool, string)> SetPwaAsync(", start, StringComparison.Ordinal);
+        Assert.True(start >= 0 && end > start, "لَم يُقرَأ جِسمُ SetRegionsAsync.");
+        var method = text[start..end];
+
+        Assert.Contains("RegionsSaveService.ToRecords(", method, StringComparison.Ordinal);
+        Assert.DoesNotContain("new ImportedRecord", method, StringComparison.Ordinal);
+    }
+
     // ─── أَيقونات PWA ──────────────────────────────────────────────
 
     private static UploadedIcon Icon(string type, long length) =>
