@@ -1441,7 +1441,9 @@ public class DealShipTests(ITestOutputHelper output)
         // OTO يَحمِلُه: سَبعَةُ مُعامِلاتٍ بِلا `shipment:`، فَالحامِلانِ أَدناه كَما كانا.
         // **وعادَت سِتَّة** (‏2026-10-29، قَرارُ المالِك د4 «ب» — ولا يُعادُ حَرفٌ فَوقَ ما سَبَق): `GatewayPayments.VerifyAsync` لا يُنادي `AdvanceAsync` بِالمُشتَري
         // بَعدَ اليَوم — تَدخُلُ المَنصَّةُ «دَفع» بِكاتِبِها `EnterPaidOnRecordAsync` (بِلا جَوابِ OTO ولا فاعِلٍ مُستَعار). والحامِلانِ أَدناه كَما كانا.
-        Assert.True(calls.Count == 6, line);
+        // **وسابِعٌ لِلشَحنِ المُكَوَّن** (‏2026-12-24): `DealShipping.ShipViaFeatureAsync` (7) — بَعدَ أَن يُنشِئ الناقِلُ المُختارُ مِن ميزاتِ المَتجَرِ شُحنَةً
+        // ويُسَجَّلَ رابِطُها، يُدخِلُ «شَحن» بِالفاعِلِ نَفسِه. لا جَوابَ OTO يَحمِلُه (7 مُعامِلاتٍ بِلا `shipment:`)، فَالحامِلانِ أَدناه كَما كانا.
+        Assert.True(calls.Count == 7, line);
         var carrying = calls.Where(c => c.Args >= 8 || c.Named).ToList();
         Assert.True(carrying.Count == 2 && carrying.All(c => c.File == "DealShipping.cs"), line);
     }

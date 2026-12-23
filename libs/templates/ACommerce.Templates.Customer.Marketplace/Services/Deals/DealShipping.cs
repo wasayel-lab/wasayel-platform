@@ -2,6 +2,7 @@ using ACommerce.Kit.Delivery;
 using ACommerce.Platform.Providers;
 using ACommerce.Platform.I18n;
 using ACommerce.Platform.Shared.Metering;
+using ACommerce.Templates.Customer.Marketplace.Services.Features;
 using ACommerce.Templates.Customer.Marketplace.Services.Shipping;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -261,6 +262,9 @@ public sealed class DealShipping
     /// <summary>رابِطُ تَتَبُّعِ الشُحنَة (<c>trackingUrl</c>) — يُعرَضُ لِلطَرَفَين.</summary>
     public const string TrackingRef = "oto_tracking_url";
 
+    public const string ShippingProviderRef = "shipping_provider";
+    public const string TrackingNumberRef = "shipping_tracking_number";
+
     /// <summary>
     /// <para><b>حالُ طَلَبٍ أَغلَقَته OTO</b> — كَلِمَةُ الحالِ النِهائِيِّ (<see cref="OtoClient.TerminalStatuses"/>) كَما أَجابَت بِها «Order
     /// Tracking» حينَ سُئِلَت في <see cref="ShipAsync"/> (مُراجَعَةُ المَوجَة 3a، تَيّارُ S8، ‏2026-10-12). يَقرَؤُه <see cref="ClosedAtOto"/>
@@ -337,6 +341,8 @@ public sealed class DealShipping
     private readonly TimeProvider _clock;
     private readonly DealNotices? _notices;
     private readonly L? _l;
+    private readonly TenantFeatureService? _features;
+    private readonly FeatureShippingService? _featureShipping;
 
     /// <summary><paramref name="log"/> اختِيارِيٌّ (مُراجَعَةُ المَوجَة 3a، ‏2026-10-12): سَطرُ الرَفضِ بَعدَ سُؤالِ OTO يَحمِلُ كَلِمَةَ حالِها
     /// وَحدَها — لا رَمزاً ولا جِسماً — فَيُقرَأُ في اللوغِ لِماذا لا تَتَقَدَّمُ صَفقَة. والحاوِيَةُ تُعطيه، والاختِباراتُ تُنشِئُ الخِدمَةَ بِلاه.
@@ -347,7 +353,8 @@ public sealed class DealShipping
     /// (القاعِدَة ٨) يُخبِرُ بِه الوارِدُ البائِعَ وصاحِبَ المَتجَرِ بِشُحنَةٍ تَحتاجُ تَدَخُّلاً — والحاوِيَةُ تُعطيهِما، وبِدونِهِما تُكتَبُ العَلامَةُ ولا إشعار.</para></summary>
     public DealShipping(DealsService deals, OtoClient oto, IOptions<OtoOptions> opts, ILogger<DealShipping>? log = null,
         TenantProviderService? providers = null, ProviderVault? vault = null, TimeProvider? clock = null,
-        DealNotices? notices = null, L? l = null)
+        DealNotices? notices = null, L? l = null,
+        TenantFeatureService? features = null, FeatureShippingService? featureShipping = null)
     {
         _deals = deals;
         _oto = oto;
@@ -358,6 +365,8 @@ public sealed class DealShipping
         _clock = clock ?? TimeProvider.System;
         _notices = notices;
         _l = l;
+        _features = features;
+        _featureShipping = featureShipping;
     }
 
     /// <summary>
@@ -388,13 +397,46 @@ public sealed class DealShipping
     /// «إنشاء بوليصَة» ولا يُسأَلُ الاحتِياط. كانَ العُطلُ يُجابُ <c>null</c> فَيَسقُطُ إلى رَمزِ التَهيئَة (تَوصيفُه <c>bd48a66</c>).</remarks>
     public async Task<bool> CarrierReadyForAsync(string tenantSlug, Deal? deal, CancellationToken ct = default)
     {
-        if (deal is null || !OtoEnvironment.IsOpen(_opts.Environment)) return false;
+        if (deal is null) return false;
+        var feature = await FeatureCarrierAsync(tenantSlug, deal, ct);
+        if (feature.Selected)
+            return _featureShipping is not null && feature.Entry is not null
+                   && FeatureShippingService.IsReady(feature.Entry, _vault, tenantSlug);
+        if (!OtoEnvironment.IsOpen(_opts.Environment)) return false;
         var read = await VendorEntryOfAsync(tenantSlug, deal, ct);
         if (read.Failed) return false;
         if (read.Entry is { } entry)
             return entry.IsActive && _vault is { IsAvailable: true }
                    && VendorShippingSurface.RefreshField is { } f && entry.Values.TryGetValue(f, out var v) && v.IsSealed;
         return VendorTokenFor(_opts, tenantSlug) is not null;
+    }
+
+    private static string? SelectedShippingSlug(Deal deal)
+    {
+        if (!string.IsNullOrWhiteSpace(deal.ChainShippingProvider)) return deal.ChainShippingProvider.Trim();
+        return deal.Attributes.TryGetValue("shipping_provider", out var value) && !string.IsNullOrWhiteSpace(value)
+            ? value.Trim()
+            : null;
+    }
+
+    private async Task<(bool Selected, FeatureBindingEntry? Entry)> FeatureCarrierAsync(
+        string tenantSlug, Deal? deal, CancellationToken ct)
+    {
+        if (deal is null || _features is null) return (false, null);
+        var slug = SelectedShippingSlug(deal);
+        if (!string.IsNullOrWhiteSpace(slug))
+        {
+            var explicitResolution = await _features.ResolveShippingAsync(tenantSlug, slug, ct);
+            return (true, explicitResolution.Entry);
+        }
+
+        var automatic = await _features.ResolveShippingAsync(tenantSlug, null, ct);
+        return automatic.Status switch
+        {
+            ShippingResolutionStatus.Ok => (true, automatic.Entry),
+            ShippingResolutionStatus.Ambiguous => (true, null),
+            _ => (false, null)
+        };
     }
 
     /// <summary>
@@ -420,6 +462,13 @@ public sealed class DealShipping
     /// </summary>
     public async Task<bool> CarrierReadyForViewerAsync(string tenantSlug, Deal? deal, DealShipper viewer, CancellationToken ct = default)
     {
+        if (deal is not null)
+        {
+            var feature = await FeatureCarrierAsync(tenantSlug, deal, ct);
+            if (feature.Selected)
+                return _featureShipping is not null && feature.Entry is not null
+                       && FeatureShippingService.IsReady(feature.Entry, _vault, tenantSlug);
+        }
         var ready = await CarrierReadyForAsync(tenantSlug, deal, ct);
         if (!ready || DealShipAuthorization.Validate(deal, viewer, carrierReady: true) is not null) return ready;
         return (await ResolveCarrierAsync(tenantSlug, deal!, ct)).Carrier is { } carrier && OpensForView(tenantSlug, carrier);
@@ -708,6 +757,9 @@ public sealed class DealShipping
         if (!IsPlaced(deal!)
             && DealShipAuthorization.ValidateGroup(DealShipAuthorization.WaitingSiblings(await SiblingsOfAsync(tenantSlug, deal!, ct), by)) is { } waiting)
             return DealShipResult.Refused(waiting.Code, deal);
+        var featureCarrier = await FeatureCarrierAsync(tenantSlug, deal!, ct);
+        if (featureCarrier.Selected)
+            return await ShipViaFeatureAsync(tenantSlug, deal!, by, city, featureCarrier.Entry, ct);
         if (await CarrierForAsync(tenantSlug, deal!, ct) is not { } carrier)
             return DealShipResult.Refused(DealShipAuthorization.CarrierUnavailable, deal);
         var token = carrier.RefreshToken;
@@ -817,6 +869,39 @@ public sealed class DealShipping
     /// <para>(‏2026-10-29، مُراجَعَةُ تَيّارِ S4 الأولى — يُلحَقُ ولا يُعادُ حَرفٌ فَوقَه): <b>ولا تُترَكُ أُختٌ تَنتَظِرُ تَأكيدَ البائِع</b> — <see cref="ShipAsync"/> يَرُدُّ قَبلَها
     /// بِـ<see cref="DealShipAuthorization.SiblingsNotReady"/>، فَما يُترَكُ هُنا المُلغاةُ والمَشحونَةُ مِن قَبلُ وَحدَهُما.</para>
     /// </summary>
+    private async Task<DealShipResult> ShipViaFeatureAsync(
+        string tenantSlug, Deal deal, DealShipper by, string? city, FeatureBindingEntry? entry, CancellationToken ct)
+    {
+        if (entry is null || _featureShipping is null)
+            return DealShipResult.Refused(DealShipAuthorization.CarrierUnavailable, deal);
+
+        var noCity = DealShipAuthorization.ValidateCity(city);
+        if (noCity is not null) return DealShipResult.Refused(noCity.Code, deal);
+
+        var seen = deal.Stage;
+        var shipment = await _featureShipping.ShipAsync(tenantSlug, deal, entry, city!, ct);
+        if (!shipment.Ok)
+            return Logged(tenantSlug, DealShipResult.Refused(DealShipAuthorization.CarrierUnavailable, deal));
+
+        var current = await _deals.AttachRefAsync(
+            tenantSlug, deal.Id, ShippingProviderRef, entry.ProviderSlug, CancellationToken.None) ?? deal;
+        if (!string.IsNullOrWhiteSpace(shipment.TrackingNumber))
+            current = await _deals.AttachRefAsync(
+                tenantSlug, deal.Id, TrackingNumberRef, shipment.TrackingNumber!, CancellationToken.None) ?? current;
+        if (IsHttps(shipment.TrackingUrl))
+            current = await _deals.AttachRefAsync(
+                tenantSlug, deal.Id, TrackingRef, shipment.TrackingUrl!, CancellationToken.None) ?? current;
+        if (IsHttps(shipment.LabelUrl))
+            current = await _deals.AttachRefAsync(
+                tenantSlug, deal.Id, LabelRef, shipment.LabelUrl!, CancellationToken.None) ?? current;
+
+        var advanced = await _deals.AdvanceAsync(
+            tenantSlug, deal.Id, by.ActorId, by.ActorName, null, CancellationToken.None, seen);
+        if (!advanced.Ok)
+            return DealShipResult.Refused(DealsService.ChangedMeanwhile, advanced.Deal ?? current);
+        return DealShipResult.Shipped(advanced.Deal!);
+    }
+
     private async Task<IReadOnlyList<Deal>> ShipTogetherAsync(string tenantSlug, Deal deal, DealShipper by, CancellationToken ct)
     {
         var ids = DealShipGroup.MembersOf(deal);

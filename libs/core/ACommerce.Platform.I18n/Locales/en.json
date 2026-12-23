@@ -386,6 +386,7 @@
 
   "studio.features.heading": "App features and providers",
   "studio.features.intro": "Each feature runs one or more providers according to its nature: notifications and messages fan out to several providers together, shipping configures several carriers while each shipment uses one carrier, and payments use exactly one provider. Keys are entered here and stored sealed.",
+  "studio.features.docs_link": "Provider setup documentation",
   "studio.features.none_bound": "No provider selected for this feature yet.",
   "studio.features.payment_managed_note": "Payments use exactly one provider and are managed from the payment provider section above on this page.",
   "studio.features.payment_open_canonical": "Open payment provider settings",

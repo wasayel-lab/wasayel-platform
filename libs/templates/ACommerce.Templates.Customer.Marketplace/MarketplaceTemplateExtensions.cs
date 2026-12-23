@@ -116,6 +116,7 @@ public static class MarketplaceTemplateExtensions
         // تُشغِّلُ مُزَوِّداً أَو أَكثَرَ بِحَسَبِ عَدَدِها (مُزَوِّدٌ واحِدٌ
         // لِلدَفعِ، واحِدٌ لِكُلِّ عَمَلِيَّةِ شَحنٍ، وَعِدَّةٌ مَعاً لِلرَسائِلِ).
         services.AddSingleton<ACommerce.Templates.Customer.Marketplace.Services.Features.TenantFeatureService>();
+        ACommerce.Platform.Shared.Metering.ProviderHttpExtensions.AddProviderHttp<ACommerce.Templates.Customer.Marketplace.Services.Features.FeatureDispatchService>(services);
         services.AddSingleton<ACommerce.Templates.Customer.Marketplace.Services.Features.FeatureDispatchService>();
         ACommerce.Platform.Shared.Metering.ProviderHttpExtensions.AddProviderHttp<ACommerce.Kit.Auth.Providers.Twilio.TwilioSmsChannel>(services);
         ACommerce.Platform.Shared.Metering.ProviderHttpExtensions.AddProviderHttp<ACommerce.Kit.Auth.Providers.Brevo.BrevoEmailChannel>(services);
@@ -195,6 +196,8 @@ public static class MarketplaceTemplateExtensions
         // شَحنُ الصَفَقاتِ عَبرَ OTO (‏ADR-033 الخُطوَة 3) — عَلى خِدمَةِ الصَفَقاتِ القائِمَةِ وعَميلِ OTO
         // الَّذي يُسَجِّلُه المُضيف (`AddOtoShipping`)، فَلا أُنبوبَ ثانِيَ لِلانتِقال.
         services.AddScoped<Services.Deals.DealShipping>();
+        ACommerce.Platform.Shared.Metering.ProviderHttpExtensions.AddProviderHttp<Services.Deals.FeatureShippingService>(services);
+        services.AddScoped<Services.Deals.FeatureShippingService>();
         // حِسابُ الشَحنِ لِلبائِعِ داخِلَ المَتجَر (‏ADR-033 الخُطوَة 7، تَيّارُ S8، ‏2026-10-12) — عَلى خِدمَةِ المُزَوِّدينَ والخِزانَةِ
         // وعَميلِ OTO القائِمَة؛ والمَدخَلُ وَثيقَةُ الرَبطِ نَفسُها بِمُعَرِّفٍ مُرَكَّب، فَلا خِزانَةَ ثانِيَةَ ولا وَثيقَةَ ثانِيَة.
         services.AddScoped<Services.Shipping.VendorShippingService>();

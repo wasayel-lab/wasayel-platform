@@ -15,6 +15,18 @@ public static class ProviderNames
     /// <summary>‏(‏2026-11-12، W13-6·١٢) قَناةُ البَريدِ عَبرَ خادِمِ SMTP المَضبوط (MailKit).</summary>
     public const string Smtp = "smtp";
 
+    public const string Unifonic = "unifonic";
+    public const string Msegat = "msegat";
+    public const string Vonage = "vonage";
+    public const string Infobip = "infobip";
+    public const string SendGrid = "sendgrid";
+    public const string Mailgun = "mailgun";
+    public const string Resend = "resend";
+    public const string Postmark = "postmark";
+    public const string Aramex = "aramex";
+    public const string Bosta = "bosta";
+    public const string Dhl = "dhl";
+
     /// <summary>‏(‏2026-11-12، W13-6·١٣) قَناةُ نَفاذ (يَقين) — بَدءُ التَحَقُّق.</summary>
     public const string Nafath = "nafath";
 

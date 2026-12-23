@@ -58,6 +58,7 @@ public sealed class DealNotices
     private readonly WebPushService _push;
     private readonly IEmailOtpChannel? _email;
     private readonly ILogger<DealNotices>? _log;
+    private readonly Features.FeatureDispatchService? _dispatch;
 
     /// <param name="email">(‏2026-10-30، تَدقيقُ الموجَة ١١ CO3 — ولا يُعادُ حَرفٌ فَوقَه) قَناةُ البَريدِ إن سُجِّلَت — بَريدُ صاحِبِ المَتجَرِ بِما عَلَيه
     /// (<see cref="NotifyStoreOwnerAsync(string, Deal, OwnerAction, L, CancellationToken)"/>)؛ وغِيابُها لا يُغَيِّرُ شَيئاً مِمّا سِواه.</param>
@@ -67,13 +68,15 @@ public sealed class DealNotices
         IHubContext<ACommerce.Kit.Realtime.Server.RealtimeHub> hub,
         WebPushService push,
         IEmailOtpChannel? email = null,
-        ILogger<DealNotices>? log = null)
+        ILogger<DealNotices>? log = null,
+        Features.FeatureDispatchService? dispatch = null)
     {
         _store = store;
         _hub = hub;
         _push = push;
         _email = email;
         _log = log;
+        _dispatch = dispatch;
     }
 
     // ─── التَركيب — نَقِيٌّ ───────────────────────────────────────────────
@@ -653,6 +656,7 @@ public sealed class DealNotices
         {
             await MarketplaceTemplateExtensions.NudgeAsync(_hub, slug, userId);
             await _push.SendAsync(_store, slug, userId, n.Id, n.Title, pushBody, url: n.RelatedUrl, tag: $"deal-{dealId}", ct: ct);
+            await DispatchNoticeAsync(slug, userId, n.Title, n.Body, ct);
         }
         return sent.Count;
     }
@@ -670,6 +674,7 @@ public sealed class DealNotices
         await MarketplaceTemplateExtensions.NudgeAsync(_hub, slug, deal.InitiatorId);
         await _push.SendAsync(_store, slug, deal.InitiatorId, n.Id, n.Title, AcceptedPushBody(deal, acceptorName, l),
             url: n.RelatedUrl, tag: $"deal-{deal.Id}", ct: ct);
+        await DispatchNoticeAsync(slug, deal.InitiatorId, n.Title, n.Body, ct);
     }
 
     /// <summary>بَعدَ إلغاءٍ ناجِحٍ في <c>/cancel</c>: إشعارٌ لِلمُشتَري بِاسمِ المُلغي إن لَم يَكُن هُوَ
@@ -692,6 +697,7 @@ public sealed class DealNotices
         await MarketplaceTemplateExtensions.NudgeAsync(_hub, slug, deal.InitiatorId);
         await _push.SendAsync(_store, slug, deal.InitiatorId, n.Id, n.Title, CancelledPushBody(deal, cancellerName, l),
             url: n.RelatedUrl, tag: $"deal-{deal.Id}", ct: ct);
+        await DispatchNoticeAsync(slug, deal.InitiatorId, n.Title, n.Body, ct);
         return true;
     }
 
@@ -716,6 +722,7 @@ public sealed class DealNotices
         await MarketplaceTemplateExtensions.NudgeAsync(_hub, slug, deal.InitiatorId);
         await _push.SendAsync(_store, slug, deal.InitiatorId, n.Id, n.Title, CancelledByStorePushBody(deal, l),
             url: n.RelatedUrl, tag: $"deal-{deal.Id}", ct: ct);
+        await DispatchNoticeAsync(slug, deal.InitiatorId, n.Title, n.Body, ct);
         return true;
     }
 
@@ -737,6 +744,7 @@ public sealed class DealNotices
         await MarketplaceTemplateExtensions.NudgeAsync(_hub, slug, deal.InitiatorId);
         await _push.SendAsync(_store, slug, deal.InitiatorId, n.Id, n.Title, ClosedByErasurePushBody(deal, l),
             url: n.RelatedUrl, tag: $"deal-{deal.Id}", ct: ct);
+        await DispatchNoticeAsync(slug, deal.InitiatorId, n.Title, n.Body, ct);
         return true;
     }
 
@@ -756,6 +764,7 @@ public sealed class DealNotices
         await MarketplaceTemplateExtensions.NudgeAsync(_hub, slug, deal.InitiatorId);
         await _push.SendAsync(_store, slug, deal.InitiatorId, n.Id, n.Title, AcceptedByStorePushBody(deal, l),
             url: n.RelatedUrl, tag: $"deal-{deal.Id}", ct: ct);
+        await DispatchNoticeAsync(slug, deal.InitiatorId, n.Title, n.Body, ct);
         return true;
     }
 
@@ -789,6 +798,7 @@ public sealed class DealNotices
         {
             await MarketplaceTemplateExtensions.NudgeAsync(_hub, slug, userId);
             await _push.SendAsync(_store, slug, userId, n.Id, n.Title, pushBody, url: n.RelatedUrl, tag: $"deal-{dealId}", ct: ct);
+            await DispatchNoticeAsync(slug, userId, n.Title, n.Body, ct);
         }
         foreach (var deal in owed) await NotifyStoreOwnerAsync(slug, deal, l, ct);
         return sent.Count;
@@ -829,6 +839,7 @@ public sealed class DealNotices
             await MarketplaceTemplateExtensions.NudgeAsync(_hub, slug, deal.InitiatorId);
             await _push.SendAsync(_store, slug, deal.InitiatorId, n.Id, n.Title, PaymentExpiredPushBody(deal, l),
                 url: n.RelatedUrl, tag: $"deal-{deal.Id}", ct: ct);
+            await DispatchNoticeAsync(slug, deal.InitiatorId, n.Title, n.Body, ct);
             buyers++;
             if (told is not null) await told(id);
         }
@@ -867,6 +878,7 @@ public sealed class DealNotices
         await MarketplaceTemplateExtensions.NudgeAsync(_hub, slug, vendorId);
         await _push.SendAsync(_store, slug, vendorId, n.Id, n.Title, CancelledToVendorPushBody(deal, l),
             url: n.RelatedUrl, tag: $"deal-{deal.Id}", ct: ct);
+        await DispatchNoticeAsync(slug, vendorId, n.Title, n.Body, ct);
         return true;
     }
 
@@ -892,6 +904,7 @@ public sealed class DealNotices
         {
             await MarketplaceTemplateExtensions.NudgeAsync(_hub, slug, n.UserId);
             await _push.SendAsync(_store, slug, n.UserId, n.Id, n.Title, n.Body, url: n.RelatedUrl, tag: $"deal-{deal.Id}", ct: ct);
+            await DispatchNoticeAsync(slug, n.UserId, n.Title, n.Body, ct);
         }
         return sent.Count;
     }
@@ -918,6 +931,7 @@ public sealed class DealNotices
         {
             await MarketplaceTemplateExtensions.NudgeAsync(_hub, slug, n.UserId);
             await _push.SendAsync(_store, slug, n.UserId, n.Id, n.Title, DisputeResolvedPushBody(deal, outcome, l), url: n.RelatedUrl, tag: $"deal-{deal.Id}", ct: ct);
+            await DispatchNoticeAsync(slug, n.UserId, n.Title, n.Body, ct);
         }
         if (cancelled) await NotifyStoreOwnerAsync(slug, deal, l, ct);
         // (‏2026-10-30، تَدقيقُ الموجَة ١١ C-PAY-3 — يُلحَقُ ولا يُعادُ حَرفٌ فَوقَه): **واستِئنافُ صَفقَةٍ دُفِعَت أَثناءَ نِزاعِها يُخبِرُ بائِعَها بِالدَفعِ مَرَّةً** بِالأُنبوبِ
@@ -961,6 +975,7 @@ public sealed class DealNotices
         await MarketplaceTemplateExtensions.NudgeAsync(_hub, slug, vendorId);
         await _push.SendAsync(_store, slug, vendorId, n.Id, n.Title, l.Format("notifications.deal_return_requested.push_body", deal.ListingTitle),
             url: n.RelatedUrl, tag: $"deal-{deal.Id}", ct: ct);
+        await DispatchNoticeAsync(slug, vendorId, n.Title, n.Body, ct);
         return true;
     }
 
@@ -1001,6 +1016,7 @@ public sealed class DealNotices
         await MarketplaceTemplateExtensions.NudgeAsync(_hub, slug, n.UserId);
         await _push.SendAsync(_store, slug, n.UserId, n.Id, n.Title, n.Body, url: n.RelatedUrl, tag: $"deal-{deal.Id}", ct: ct);
         await MailStoreOwnerAsync(slug, storeName, deal, n, l, ct);   // ‏2026-10-30، تَدقيقُ الموجَة ١١ CO3
+        await DispatchNoticeAsync(slug, n.UserId, n.Title, n.Body, ct);
         return true;
     }
 
@@ -1030,6 +1046,41 @@ public sealed class DealNotices
         {
             _log?.LogWarning(e, "تَعَذَّرَ بَريدُ صاحِبِ المَتجَرِ {Slug} عَن الصَفقَة {DealId} — الإشعارُ مَكتوبٌ في الاستوديو", slug, deal.Id);
             return false;
+        }
+    }
+
+    private async Task DispatchNoticeAsync(string slug, Guid userId, string title, string body, CancellationToken ct)
+    {
+        if (_dispatch is null) return;
+        try
+        {
+            string? phone = null;
+            string? email = null;
+            await using (var q = _store.QuerySession(slug))
+            {
+                var user = await q.LoadAsync<ACommerce.Kit.Auth.User>(userId, ct);
+                if (user is not null)
+                {
+                    phone = user.Phone;
+                    email = user.Email;
+                }
+            }
+            if (string.IsNullOrWhiteSpace(phone) && string.IsNullOrWhiteSpace(email))
+            {
+                await using var q = _store.QuerySession(StudioAuth.Tenant);
+                var studio = await q.LoadAsync<StudioUser>(userId, ct);
+                if (studio is not null)
+                {
+                    phone = studio.Phone;
+                    email = studio.Email;
+                }
+            }
+            if (string.IsNullOrWhiteSpace(phone) && string.IsNullOrWhiteSpace(email)) return;
+            await _dispatch.SendDealNoticeAsync(slug, phone, email, title, body, ct);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            _log?.LogWarning(e, "تَعَذَّرَ إرسالُ إشعارِ الميزات لِلمَتجَر {Slug}", slug);
         }
     }
 }

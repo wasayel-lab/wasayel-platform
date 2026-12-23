@@ -75,7 +75,11 @@ public class FeatureLayerTests
         var sms = FeatureCatalog.Find(FeatureKeys.Sms)!;
         var vault = Vault();
 
-        Assert.Equal(shipping.Providers.Count, FeatureBindSurface.Offered(shipping, null).Count);
+        var shippableWithoutVault = shipping.Providers.Where(p => !FeatureBindSurface.NeedsVault(p)).ToList();
+        Assert.NotEmpty(shippableWithoutVault);
+        Assert.True(shippableWithoutVault.Count < shipping.Providers.Count);
+        Assert.Equal(shippableWithoutVault.Count, FeatureBindSurface.Offered(shipping, null).Count);
+        Assert.Equal(shipping.Providers.Count, FeatureBindSurface.Offered(shipping, vault).Count);
         Assert.Empty(FeatureBindSurface.Offered(sms, null));
         Assert.Equal(sms.Providers.Count, FeatureBindSurface.Offered(sms, vault).Count);
     }

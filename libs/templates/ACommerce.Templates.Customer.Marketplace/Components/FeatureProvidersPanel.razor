@@ -94,6 +94,11 @@ else if (noticeKey is not null)
                     <input type="hidden" name="provider" value="@def.Slug" />
                     <strong style="display:block;margin-bottom:4px;">@ProviderText.Get(def.Label, L.Lang)</strong>
                     <p style="color:var(--st-muted);font-size:13px;margin:0 0 8px;line-height:1.7;">@ProviderText.Get(def.Description, L.Lang)</p>
+                    @if (!string.IsNullOrWhiteSpace(def.DocsUrl))
+                    {
+                        <a href="@def.DocsUrl" target="_blank" rel="noopener noreferrer"
+                           style="display:inline-block;font-size:12px;margin:0 0 8px;">@L.Markup("studio.features.docs_link")</a>
+                    }
 
                     @if (def.Fields.Count > 0)
                     {
