@@ -68,7 +68,7 @@ public sealed class TenantFeatureService
             ? e
             : null;
 
-    public async Task<FeatureBindResult> BindAsync(
+    public async Task<FeatureBindResult> BindProviderAsync(
         string tenantSlug,
         FeatureBindSurface.Read read,
         string by,

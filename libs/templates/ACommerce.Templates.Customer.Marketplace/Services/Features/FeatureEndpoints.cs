@@ -28,7 +28,7 @@ public static class FeatureEndpoints
 
             var before = FeatureBindSurface.AuditLine(
                 TenantFeatureService.FindEntry(await features.ReadAsync(slug), read.FeatureKey, read.ProviderSlug));
-            var result = await features.BindAsync(slug, read, auth.UserId?.ToString() ?? "",
+            var result = await features.BindProviderAsync(slug, read, auth.UserId?.ToString() ?? "",
                 ct: req.HttpContext.RequestAborted);
             if (!result.Ok)
                 return Results.Redirect($"/studio/apps/{slug}/providers?ferr={result.RefusalCode}");
