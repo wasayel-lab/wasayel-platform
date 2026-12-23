@@ -15,7 +15,63 @@
     "listing.create",
     "chat.start"
   ],
-  "fields": [],
+  "fields": [
+    {
+      "code": "full_name",
+      "label": {
+        "ar": "الاسم الكامل",
+        "en": null
+      },
+      "type": "Text",
+      "isRequired": true,
+      "options": []
+    },
+    {
+      "code": "contact_phone",
+      "label": {
+        "ar": "رَقم الجَوّال",
+        "en": null
+      },
+      "type": "Text",
+      "isRequired": true,
+      "options": []
+    },
+    {
+      "code": "city",
+      "label": {
+        "ar": "المَدينَة",
+        "en": null
+      },
+      "type": "Text",
+      "isRequired": false,
+      "options": []
+    },
+    {
+      "code": "preferred_payment",
+      "label": {
+        "ar": "طَريقَة الدَّفع",
+        "en": null
+      },
+      "type": "SingleSelect",
+      "isRequired": false,
+      "options": [
+        {
+          "value": "cash",
+          "label": {
+            "ar": "نَقداً",
+            "en": null
+          }
+        },
+        {
+          "value": "card",
+          "label": {
+            "ar": "بِالبِطاقَة",
+            "en": null
+          }
+        }
+      ]
+    }
+  ],
   "composition": {
     "home": "riderHome",
     "createListing": "riderCreateRequest",

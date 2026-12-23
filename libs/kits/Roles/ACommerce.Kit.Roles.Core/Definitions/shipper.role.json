@@ -35,6 +35,75 @@
       "type": "Number",
       "isRequired": false,
       "options": []
+    },
+    {
+      "code": "contact_phone",
+      "label": {
+        "ar": "رَقم الجَوّال",
+        "en": null
+      },
+      "type": "Text",
+      "isRequired": true,
+      "options": []
+    },
+    {
+      "code": "service_city",
+      "label": {
+        "ar": "مَدينَة الخِدمَة",
+        "en": null
+      },
+      "type": "Text",
+      "isRequired": true,
+      "options": []
+    },
+    {
+      "code": "commercial_registration",
+      "label": {
+        "ar": "رَقم السِجل التِجاريّ",
+        "en": null
+      },
+      "type": "Text",
+      "isRequired": false,
+      "options": []
+    },
+    {
+      "code": "vehicle_types",
+      "label": {
+        "ar": "أَنواع المَركابات",
+        "en": null
+      },
+      "type": "MultiSelect",
+      "isRequired": false,
+      "options": [
+        {
+          "value": "small_truck",
+          "label": {
+            "ar": "شاحِنَة صَغيرَة",
+            "en": null
+          }
+        },
+        {
+          "value": "medium_truck",
+          "label": {
+            "ar": "شاحِنَة مُتَوَسِّطَة",
+            "en": null
+          }
+        },
+        {
+          "value": "large_truck",
+          "label": {
+            "ar": "شاحِنَة كَبيرَة",
+            "en": null
+          }
+        },
+        {
+          "value": "refrigerator",
+          "label": {
+            "ar": "شاحِنَة مُبَرَّدَة",
+            "en": null
+          }
+        }
+      ]
     }
   ],
   "composition": {

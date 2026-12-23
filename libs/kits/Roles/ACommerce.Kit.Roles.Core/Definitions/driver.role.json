@@ -74,6 +74,66 @@
       "type": "Text",
       "isRequired": true,
       "options": []
+    },
+    {
+      "code": "driver_name",
+      "label": {
+        "ar": "اسم السائِق",
+        "en": null
+      },
+      "type": "Text",
+      "isRequired": true,
+      "options": []
+    },
+    {
+      "code": "contact_phone",
+      "label": {
+        "ar": "رَقم الجَوّال",
+        "en": null
+      },
+      "type": "Text",
+      "isRequired": true,
+      "options": []
+    },
+    {
+      "code": "vehicle_model",
+      "label": {
+        "ar": "طِراز المَركَبَة",
+        "en": null
+      },
+      "type": "Text",
+      "isRequired": true,
+      "options": []
+    },
+    {
+      "code": "vehicle_color",
+      "label": {
+        "ar": "لَون المَركَبَة",
+        "en": null
+      },
+      "type": "Text",
+      "isRequired": false,
+      "options": []
+    },
+    {
+      "code": "working_city",
+      "label": {
+        "ar": "مَدينَة العَمَل",
+        "en": null
+      },
+      "type": "Text",
+      "isRequired": true,
+      "options": []
+    },
+    {
+      "code": "license_expiry",
+      "label": {
+        "ar": "تاريخِ انتهاءِ الرُخصَة",
+        "en": null
+      },
+      "type": "Date",
+      "isRequired": false,
+      "options": []
     }
   ],
   "composition": {

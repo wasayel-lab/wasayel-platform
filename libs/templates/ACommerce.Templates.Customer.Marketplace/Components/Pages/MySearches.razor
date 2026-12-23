@@ -107,7 +107,7 @@
                                 </form>
                             </div>
                         </div>
-                        <p style="margin:6px 0 0;font-size:13px;color:var(--ac-text-muted);">@ss.Summary()</p>
+                        <p style="margin:6px 0 0;font-size:13px;color:var(--ac-text-muted);">@SummaryOf(ss)</p>
                     </div>
                 }
             </div>
@@ -128,4 +128,28 @@
         tenant   = await Tenants.FindAsync(Slug);
         searches = await Accounts.SavedSearchesAsync(Slug, Auth.UserId!.Value);
     }
+
+    string SummaryOf(ACommerce.Kit.SavedSearches.SavedSearch ss)
+    {
+        var parts = new List<string>();
+        if (!string.IsNullOrEmpty(ss.CategorySlug))
+        {
+            var cat = tenant?.Categories.FirstOrDefault(c => c.Slug == ss.CategorySlug);
+            parts.Add(cat?.Label ?? KindOrSlug(ss.CategorySlug));
+        }
+        if (!string.IsNullOrEmpty(ss.City)) parts.Add(ss.City);
+        if (!string.IsNullOrEmpty(ss.District)) parts.Add(ss.District);
+        if (ss.MinPrice.HasValue) parts.Add($"≥ {ss.MinPrice:N0}");
+        if (ss.MaxPrice.HasValue) parts.Add($"≤ {ss.MaxPrice:N0}");
+        foreach (var (code, value) in ss.Criteria)
+        {
+            var field = tenant?.Roles.SelectMany(r => r.Fields).FirstOrDefault(f => f.Code == code);
+            var option = field?.Options.FirstOrDefault(o => o.Value == value);
+            parts.Add($"{field?.Label ?? code}: {option?.Label ?? value}");
+        }
+        return parts.Count == 0 ? L["searches.list.empty"] : string.Join(" · ", parts);
+    }
+
+    string KindOrSlug(string slug)
+        => tenant?.Categories.FirstOrDefault(c => c.Kind == slug)?.Label ?? slug;
 }

@@ -216,13 +216,22 @@
             .GroupBy(id => id)
             .ToDictionary(grp => grp.Key, grp => grp.Count());
 
-        // scopes = فِئات tenant + Profile sentinel.
+        Services.TenantRoleService.MergeCatalogFields(tenant);
+
+        // scopes = فِئات tenant + بَيانات كُلّ دَور + Profile sentinel.
         foreach (var c in tenant.Categories.OrderBy(c => c.SortOrder))
         {
             var sid = DeriveListingScope(Slug, c.Slug);
             scopes.Add(new ScopeInfo(
                 Id: sid.ToString(), Label: c.Label, Icon: IconName(c.Icon),
                 DefCount: defCountByScope.GetValueOrDefault(sid, 0)));
+        }
+        foreach (var r in tenant.Roles.OrderBy(r => r.SortOrder))
+        {
+            var rid = ACommerce.Kit.Roles.RoleScopes.DeriveProfileScope(Slug, r.Slug);
+            scopes.Add(new ScopeInfo(
+                Id: rid.ToString(), Label: r.Label, Icon: "user",
+                DefCount: defCountByScope.GetValueOrDefault(rid, 0)));
         }
         scopes.Add(new ScopeInfo(
             Id: ProfileScopeId.ToString(), Label: L["studio.app_attrs.scope_profile"], Icon: "user",
@@ -248,6 +257,19 @@
                 .OrderBy(m => GetInt(m, "SortOrder"))
                 .ToList();
             var lines = new List<string>();
+            if (scopeMappings.Count == 0)
+            {
+                var role = tenant.Roles.FirstOrDefault(r =>
+                    ACommerce.Kit.Roles.RoleScopes.DeriveProfileScope(Slug, r.Slug) == scopeGuid);
+                foreach (var f in role?.Fields ?? new List<ACommerce.Kit.Roles.RoleField>())
+                {
+                    var req = f.IsRequired ? "req" : "opt";
+                    var opts = f.Options.Select(o => $"{o.Value}={o.Label}").ToList();
+                    var optsStr = opts.Count > 0 ? string.Join(",", opts) : "";
+                    lines.Add($"{f.Code} | {f.Label} | {f.Type} | {req}" + (string.IsNullOrEmpty(optsStr) ? "" : $" | {optsStr}"));
+                    fields.Add(new FieldRow(f.Code, f.Label, f.Type, f.IsRequired, opts));
+                }
+            }
             foreach (var m in scopeMappings)
             {
                 var defId = GetGuid(m, "AttributeDefinitionId");

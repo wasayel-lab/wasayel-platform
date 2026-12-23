@@ -20,7 +20,48 @@
     "tenant.manage",
     "listing.browse"
   ],
-  "fields": [],
+  "fields": [
+    {
+      "code": "full_name",
+      "label": {
+        "ar": "الاسم الكامل",
+        "en": null
+      },
+      "type": "Text",
+      "isRequired": true,
+      "options": []
+    },
+    {
+      "code": "contact_phone",
+      "label": {
+        "ar": "رَقم الجَوّال",
+        "en": null
+      },
+      "type": "Text",
+      "isRequired": true,
+      "options": []
+    },
+    {
+      "code": "department",
+      "label": {
+        "ar": "القِسم",
+        "en": null
+      },
+      "type": "Text",
+      "isRequired": false,
+      "options": []
+    },
+    {
+      "code": "job_title",
+      "label": {
+        "ar": "المُسَمّى الوَظيفيّ",
+        "en": null
+      },
+      "type": "Text",
+      "isRequired": false,
+      "options": []
+    }
+  ],
   "composition": {
     "home": "defaultHome",
     "createListing": "defaultCreateForm",

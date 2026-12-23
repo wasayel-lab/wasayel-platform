@@ -35,6 +35,56 @@
       "type": "Text",
       "isRequired": false,
       "options": []
+    },
+    {
+      "code": "mover_name",
+      "label": {
+        "ar": "الاسم الكامل",
+        "en": null
+      },
+      "type": "Text",
+      "isRequired": true,
+      "options": []
+    },
+    {
+      "code": "contact_phone",
+      "label": {
+        "ar": "رَقم الجَوّال",
+        "en": null
+      },
+      "type": "Text",
+      "isRequired": true,
+      "options": []
+    },
+    {
+      "code": "service_city",
+      "label": {
+        "ar": "مَدينَة الخِدمَة",
+        "en": null
+      },
+      "type": "Text",
+      "isRequired": true,
+      "options": []
+    },
+    {
+      "code": "driver_count",
+      "label": {
+        "ar": "عَدَد السَوّاقين",
+        "en": null
+      },
+      "type": "Number",
+      "isRequired": false,
+      "options": []
+    },
+    {
+      "code": "has_helpers",
+      "label": {
+        "ar": "مَعَ عُمّال تَحميل",
+        "en": null
+      },
+      "type": "Boolean",
+      "isRequired": false,
+      "options": []
     }
   ],
   "composition": {

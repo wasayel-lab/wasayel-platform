@@ -66,6 +66,46 @@
       "type": "Text",
       "isRequired": false,
       "options": []
+    },
+    {
+      "code": "organizer_name",
+      "label": {
+        "ar": "الاسم الكامل",
+        "en": null
+      },
+      "type": "Text",
+      "isRequired": true,
+      "options": []
+    },
+    {
+      "code": "contact_phone",
+      "label": {
+        "ar": "رَقم الجَوّال",
+        "en": null
+      },
+      "type": "Text",
+      "isRequired": true,
+      "options": []
+    },
+    {
+      "code": "service_city",
+      "label": {
+        "ar": "مَدينَة الخِدمَة",
+        "en": null
+      },
+      "type": "Text",
+      "isRequired": true,
+      "options": []
+    },
+    {
+      "code": "event_capacity",
+      "label": {
+        "ar": "سَعَة الحُضور",
+        "en": null
+      },
+      "type": "Number",
+      "isRequired": false,
+      "options": []
     }
   ],
   "composition": {

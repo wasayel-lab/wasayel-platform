@@ -151,6 +151,7 @@ public sealed class TenantRoleService : TenantDefinitionService<TenantRoleDefini
         if (tenant is null) return new TenantWithRoles(null, TenantRoleSet.Platform);
 
         var set = await ForAsync(slug, ct);
+        MergeCatalogFields(tenant);
         var merged = set.Materialize(tenant.Roles);
         // الوَثيقَة مُحَمَّلَة مِن جَلسَة قِراءَة لا تَحفَظ — التَجسيد
         // يَعيش في الذاكِرَة لِهذا الطَلَب ولا يُكتَب أَبَداً. وهذا
@@ -159,5 +160,27 @@ public sealed class TenantRoleService : TenantDefinitionService<TenantRoleDefini
         if (!ReferenceEquals(merged, tenant.Roles)) tenant.Roles = merged.ToList();
 
         return new TenantWithRoles(tenant, set);
+    }
+
+    /// <summary>يُحدِّث حُقول الأَدوار المَنسوخَة مِن الكاتالوج في الذاكِرَة (يُبقي الحُقول المُخصَّصة الزائِدَة)،
+    /// فَالمَتاجِرُ القائِمَةُ تَرى الحُقولَ الجَديدَةَ بِلا تَرحيلٍ يَكتُبُ القاعِدَة.</summary>
+    public static void MergeCatalogFields(Tenant tenant)
+    {
+        foreach (var role in tenant.Roles)
+        {
+            if (string.IsNullOrEmpty(role.CatalogSlug)) continue;
+            var tmpl = RoleCatalog.Find(role.CatalogSlug);
+            if (tmpl is null) continue;
+            var catalogFields = tmpl.Fields.Select(f => new RoleField
+            {
+                Code = f.Code, Label = f.Label, Type = f.Type,
+                IsRequired = f.IsRequired,
+                Options = f.Options.Select(o => new RoleFieldOption { Value = o.Value, Label = o.Label }).ToList()
+            }).ToList();
+            var catalogCodes = catalogFields.Select(f => f.Code).ToHashSet(StringComparer.Ordinal);
+            role.Fields = catalogFields
+                .Concat(role.Fields.Where(f => !catalogCodes.Contains(f.Code)))
+                .ToList();
+        }
     }
 }

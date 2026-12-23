@@ -263,7 +263,8 @@ else
     string SearchLabel()
     {
         var parts = new List<string>();
-        if (!string.IsNullOrEmpty(Category)) parts.Add(Category);
+        if (!string.IsNullOrEmpty(Category))
+            parts.Add(tenant?.Categories.FirstOrDefault(c => c.Slug == Category)?.Label ?? Category);
         if (!string.IsNullOrEmpty(District)) parts.Add(District);
         if (MinPrice.HasValue || MaxPrice.HasValue)
             parts.Add($"{MinPrice?.ToString("N0") ?? "0"}-{MaxPrice?.ToString("N0") ?? "∞"}");

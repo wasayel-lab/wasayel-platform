@@ -41,6 +41,13 @@
                 <p>@L.Markup("studio.providers.intro")</p>
             </div>
 
+            <div class="st-card" style="margin-bottom:18px;">
+                <strong style="display:block;margin-bottom:6px;">@L.Markup("studio.providers.scope_title")</strong>
+                <p style="margin:0 0 6px;font-size:13px;color:var(--st-muted);line-height:1.8;">@L.Markup("studio.providers.scope_store")</p>
+                <p style="margin:0 0 6px;font-size:13px;color:var(--st-muted);line-height:1.8;">@L.Markup("studio.providers.scope_platform")</p>
+                <p style="margin:0;font-size:13px;color:var(--st-muted);line-height:1.8;">@L.Markup("studio.providers.scope_shipping")</p>
+            </div>
+
             @if (errorKey is not null)
             {
                 <div class="st-chip st-chip-danger" style="margin-bottom:14px;">@L.Markup(errorKey)</div>
@@ -123,6 +130,8 @@
                         {
                             <p class="st-chip st-chip-warning" style="margin:0 0 10px;">@L.Markup("studio.providers.physical_only")</p>
                         }
+
+                        <p style="font-size:13px;font-weight:600;margin:0 0 2px;">@L.Markup("studio.providers.required_keys_note")</p>
 
                         @* حَقلٌ تُصدِرُه وَسايِل لا يَملَؤُه صاحِبُ المَتجَر (‏2026-10-29، قَرارُ المالِك د5 (٢)) — الدالَّةُ الَّتي يَسأَلُها القارِئُ نَفسُها. *@
                         @foreach (var f in def.Credential.Fields.Where(Services.Providers.ProviderBindSurface.IsFilledByOwner))

@@ -64,7 +64,7 @@ public class DefinitionFingerprintCharacterizationTests(ITestOutputHelper output
         output.WriteLine($"[fingerprint] RoleCatalog.All: قَوالِب {RoleCatalog.All.Count} · تَعريفات {RoleCatalog.Definitions.Count} · {fingerprint}");
         Assert.Equal(10, RoleCatalog.All.Count);
         Assert.Equal(10, RoleCatalog.Definitions.Count);
-        Assert.Equal("60107FDD2430AFAF", fingerprint);
+        Assert.Equal("AE358FCE10E2A3F5", fingerprint);
     }
 
     [Fact]
@@ -74,7 +74,7 @@ public class DefinitionFingerprintCharacterizationTests(ITestOutputHelper output
         var fingerprint = Fingerprint(roles);
         output.WriteLine($"[fingerprint] InstantiateRole ×{roles.Count}: {fingerprint}");
         Assert.Equal(10, roles.Count);
-        Assert.Equal("34E8C9352BD85474", fingerprint);
+        Assert.Equal("76C8B280EBDF299A", fingerprint);
     }
 
     [Fact]
@@ -98,7 +98,7 @@ public class DefinitionFingerprintCharacterizationTests(ITestOutputHelper output
         Assert.Equal(2, materialised.Count);
         Assert.Empty(writeDoor);
         Assert.Empty(readBelt);
-        Assert.Equal("A2CD5A5254EAA12F", fingerprint);
+        Assert.Equal("5978D5372F0C7770", fingerprint);
         // والتَكافُؤُ الصِفرِيُّ بِالمَرجِع: مَتجَرٌ بِلا وَثيقَةٍ يَقرَأُ الكاتالوجَ نَفسَه.
         Assert.Same(RoleCatalog.Definitions, TenantRoleSet.FromDocuments("x", Array.Empty<TenantRoleDefinition>()).Definitions);
     }
@@ -127,7 +127,7 @@ public class DefinitionFingerprintCharacterizationTests(ITestOutputHelper output
         var shifted = Fingerprint(ProviderDisplay(touched));
         output.WriteLine($"[fingerprint] الحَقن: وَصفٌ بِحَرفٍ زائِد {shifted} · قَوالِبُ مَعكوسَة {reordered} · تَرتيبُ تَجسيدٍ مُزاح {extra}");
         Assert.NotEqual("802A9F21D2611019", shifted);
-        Assert.NotEqual("60107FDD2430AFAF", reordered);
-        Assert.NotEqual("34E8C9352BD85474", extra);
+        Assert.NotEqual("AE358FCE10E2A3F5", reordered);
+        Assert.NotEqual("76C8B280EBDF299A", extra);
     }
 }

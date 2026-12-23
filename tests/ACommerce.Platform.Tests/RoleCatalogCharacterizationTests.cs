@@ -85,30 +85,49 @@ icon        = 🛒
 description = مُشتَري عامّ — يَتَصَفَّح ويَتَواصَل ويَشتَري. لا يَنشُر إعلانات.
 homeRoute   = []
 permissions = listing.browse,offer.submit,chat.start
-fields      = 0
+fields      = 4
+  field full_name | الاسم الكامل | Text | required=True | options=0
+  field contact_phone | رَقم الجَوّال | Text | required=True | options=0
+  field city | المَدينَة | Text | required=False | options=0
+  field preferred_contact | طَريقَة التَواصُل | SingleSelect | required=False | options=3
+    option chat = المُحادَثَة
+    option phone = الاتِّصال الهاتِفيّ
+    option email = البَريد الإلكترونيّ
 --- rider
 label       = راكِب
 icon        = 🧍
 description = يَنشُر طَلَب مِشوار + يَختار مِن عُروض السائِقين (نَموذَج إنجيز).
 homeRoute   = [/me/listings]
 permissions = listing.browse,listing.create,chat.start
-fields      = 0
+fields      = 4
+  field full_name | الاسم الكامل | Text | required=True | options=0
+  field contact_phone | رَقم الجَوّال | Text | required=True | options=0
+  field city | المَدينَة | Text | required=False | options=0
+  field preferred_payment | طَريقَة الدَّفع | SingleSelect | required=False | options=2
+    option cash = نَقداً
+    option card = بِالبِطاقَة
 --- vendor
 label       = تاجِر
 icon        = 🏪
 description = صاحِب نَشاط تِجاريّ — يَنشُر إعلانات وَ يَرُدّ عَلى الاستِفسارات.
 homeRoute   = [/me/listings]
 permissions = listing.create,listing.edit,listing.delete,chat.respond
-fields      = 2
+fields      = 8
   field business_name | اسم النَّشاط | Text | required=True | options=0
   field business_type | نَوع النَّشاط | Text | required=False | options=0
+  field contact_phone | هاتِف التَواصُل | Text | required=True | options=0
+  field city | المَدينَة | Text | required=True | options=0
+  field address | العُنوان | Text | required=False | options=0
+  field commercial_registration | رَقم السِجِل التِجاريّ | Text | required=False | options=0
+  field vat_number | الرَقم الضَريبيّ | Text | required=False | options=0
+  field store_description | وَصف النَّشاط | LongText | required=False | options=0
 --- driver
 label       = سائِق
 icon        = 🚗
 description = سائِق مَركَبَة يُقَدِّم عُروضاً عَلى مَشاوير العُمَلاء.
 homeRoute   = [/explore]
 permissions = listing.browse,offer.submit,chat.respond
-fields      = 3
+fields      = 9
   field vehicle_type | نَوع المَركَبَة | SingleSelect | required=True | options=4
     option economy = اقتِصاديّ
     option comfort = مُريح
@@ -116,61 +135,103 @@ fields      = 3
     option family = عائِليّ
   field vehicle_plate | لَوحَة المَركَبَة | Text | required=True | options=0
   field license_number | رَقم رُخصَة القِيادَة | Text | required=True | options=0
+  field driver_name | اسم السائِق | Text | required=True | options=0
+  field contact_phone | رَقم الجَوّال | Text | required=True | options=0
+  field vehicle_model | طِراز المَركَبَة | Text | required=True | options=0
+  field vehicle_color | لَون المَركَبَة | Text | required=False | options=0
+  field working_city | مَدينَة العَمَل | Text | required=True | options=0
+  field license_expiry | تاريخِ انتهاءِ الرُخصَة | Date | required=False | options=0
 --- host
 label       = مالِك سَكَن
 icon        = 🏠
 description = مالِك عَقار يَنشُر إعلان سَكَن لِلإيجار أَو المُشارَكَة.
 homeRoute   = [/me/listings]
 permissions = listing.create,listing.edit,listing.delete,chat.respond
-fields      = 1
+fields      = 5
   field contact_phone | هاتِف تَواصُل بَديل | Text | required=False | options=0
+  field host_name | الاسم الكامل | Text | required=True | options=0
+  field managed_city | مَدينَة العَقار | Text | required=True | options=0
+  field property_count | عَدَد العَقارات | Number | required=False | options=0
+  field preferred_contact | طَريقَة التَواصُل | SingleSelect | required=False | options=3
+    option chat = المُحادَثَة
+    option phone = الاتِّصال الهاتِفيّ
+    option email = البَريد الإلكترونيّ
 --- shipper
 label       = شَركَة شَحن
 icon        = 📦
 description = شَركَة تُقَدِّم خَدَمات نَقل بَضائِع.
 homeRoute   = [/explore]
 permissions = listing.browse,offer.submit,chat.respond
-fields      = 2
+fields      = 6
   field company_name | اسم الشَركَة | Text | required=True | options=0
   field fleet_size | حَجم الأُسطول | Number | required=False | options=0
+  field contact_phone | رَقم الجَوّال | Text | required=True | options=0
+  field service_city | مَدينَة الخِدمَة | Text | required=True | options=0
+  field commercial_registration | رَقم السِجل التِجاريّ | Text | required=False | options=0
+  field vehicle_types | أَنواع المَركابات | MultiSelect | required=False | options=4
+    option small_truck = شاحِنَة صَغيرَة
+    option medium_truck = شاحِنَة مُتَوَسِّطَة
+    option large_truck = شاحِنَة كَبيرَة
+    option refrigerator = شاحِنَة مُبَرَّدَة
 --- tenant_admin
 label       = إداريّ المَتجَر
 icon        = 👔
 description = إداريّ يُدير مُحتَوى وَ مُستَخدِمي المَتجَر بِالكامِل.
 homeRoute   = [/manage]
 permissions = listing.create,listing.edit,listing.delete,offer.submit,chat.respond,chat.start,tenant.manage,listing.browse
-fields      = 0
+fields      = 4
+  field full_name | الاسم الكامل | Text | required=True | options=0
+  field contact_phone | رَقم الجَوّال | Text | required=True | options=0
+  field department | القِسم | Text | required=False | options=0
+  field job_title | المُسَمّى الوَظيفيّ | Text | required=False | options=0
 --- broker
 label       = وَسيط
 icon        = 💼
 description = وَسيط مُرَخَّص يَعرِض عَقارات مُوَكِّليه وَيَرُدّ عَلى استِفسارات الرَّاغِبين. لا يَحذِف إعلاناً — المِلكِيَّة لِلمُوَكِّل.
 homeRoute   = [/me/listings]
 permissions = listing.browse,listing.create,listing.edit,chat.respond
-fields      = 2
+fields      = 6
   field license_number | رَقم الرُّخصَة | Text | required=True | options=0
   field office_name | اسم المَكتَب | Text | required=False | options=0
+  field broker_name | الاسم الكامل | Text | required=True | options=0
+  field contact_phone | رَقم الجَوّال | Text | required=True | options=0
+  field license_expiry | تاريخِ انتهاءِ الرُخصَة | Date | required=False | options=0
+  field specialty | تَخَصُّص العَمَل | SingleSelect | required=False | options=4
+    option sale = البَيع
+    option rent = الإيجار
+    option residential = سَكَنيّ
+    option commercial = تِجاريّ
 --- mover
 label       = ناقِل أَثاث
 icon        = 🚚
 description = يَنقُل الأَثاث وَالعَفش — يَتَصَفَّح طَلَبات النَّقل وَيُقَدِّم عُروضَه عَلَيها.
 homeRoute   = [/explore]
 permissions = listing.browse,offer.submit,chat.respond
-fields      = 2
+fields      = 7
   field truck_type | نَوع الشاحِنَة | Text | required=False | options=0
   field load_capacity | سَعَة الحُمولَة | Text | required=False | options=0
+  field mover_name | الاسم الكامل | Text | required=True | options=0
+  field contact_phone | رَقم الجَوّال | Text | required=True | options=0
+  field service_city | مَدينَة الخِدمَة | Text | required=True | options=0
+  field driver_count | عَدَد السَوّاقين | Number | required=False | options=0
+  field has_helpers | مَعَ عُمّال تَحميل | Boolean | required=False | options=0
 --- organizer
 label       = مُنَظِّم فَعالِيّات
 icon        = 🎉
 description = يُنَظِّم الفَعالِيّات وَالمَعارِض — يَنشُر الفَعالِيَّة، وَيَبدَأ التَّواصُل مَع مُزَوِّدي الخِدمَة، وَيَرُدّ عَلى استِفسارات الحُضور.
 homeRoute   = [/me/listings]
 permissions = listing.browse,listing.create,listing.edit,chat.start,chat.respond
-fields      = 2
+fields      = 6
   field event_type | نَوع الفَعالِيَّة | SingleSelect | required=True | options=4
     option conference = مُؤتَمَر
     option exhibition = مَعرِض
     option wedding = حَفل زَواج
     option workshop = وَرشَة عَمَل
   field organizer_license | رَقم تَصريح التَّنظيم | Text | required=False | options=0
+  field organizer_name | الاسم الكامل | Text | required=True | options=0
+  field contact_phone | رَقم الجَوّال | Text | required=True | options=0
+  field service_city | مَدينَة الخِدمَة | Text | required=True | options=0
+  field event_capacity | سَعَة الحُضور | Number | required=False | options=0
 
 [find]
 find(customer) -> customer
@@ -199,6 +260,13 @@ homeRoute    = []
 permissions  = listing.browse,offer.submit,chat.start
 pwaIcon      = (null)
 pwaName      = (null)
+  field full_name | الاسم الكامل | Text | required=True | options=0
+  field contact_phone | رَقم الجَوّال | Text | required=True | options=0
+  field city | المَدينَة | Text | required=False | options=0
+  field preferred_contact | طَريقَة التَواصُل | SingleSelect | required=False | options=3
+    option chat = المُحادَثَة
+    option phone = الاتِّصال الهاتِفيّ
+    option email = البَريد الإلكترونيّ
 --- rider
 label        = راكِب
 icon         = 🧍
@@ -210,6 +278,12 @@ homeRoute    = [/me/listings]
 permissions  = listing.browse,listing.create,chat.start
 pwaIcon      = (null)
 pwaName      = (null)
+  field full_name | الاسم الكامل | Text | required=True | options=0
+  field contact_phone | رَقم الجَوّال | Text | required=True | options=0
+  field city | المَدينَة | Text | required=False | options=0
+  field preferred_payment | طَريقَة الدَّفع | SingleSelect | required=False | options=2
+    option cash = نَقداً
+    option card = بِالبِطاقَة
 --- vendor
 label        = تاجِر
 icon         = 🏪
@@ -223,6 +297,12 @@ pwaIcon      = (null)
 pwaName      = (null)
   field business_name | اسم النَّشاط | Text | required=True | options=0
   field business_type | نَوع النَّشاط | Text | required=False | options=0
+  field contact_phone | هاتِف التَواصُل | Text | required=True | options=0
+  field city | المَدينَة | Text | required=True | options=0
+  field address | العُنوان | Text | required=False | options=0
+  field commercial_registration | رَقم السِجِل التِجاريّ | Text | required=False | options=0
+  field vat_number | الرَقم الضَريبيّ | Text | required=False | options=0
+  field store_description | وَصف النَّشاط | LongText | required=False | options=0
 --- driver
 label        = سائِق
 icon         = 🚗
@@ -241,6 +321,12 @@ pwaName      = (null)
     option family = عائِليّ
   field vehicle_plate | لَوحَة المَركَبَة | Text | required=True | options=0
   field license_number | رَقم رُخصَة القِيادَة | Text | required=True | options=0
+  field driver_name | اسم السائِق | Text | required=True | options=0
+  field contact_phone | رَقم الجَوّال | Text | required=True | options=0
+  field vehicle_model | طِراز المَركَبَة | Text | required=True | options=0
+  field vehicle_color | لَون المَركَبَة | Text | required=False | options=0
+  field working_city | مَدينَة العَمَل | Text | required=True | options=0
+  field license_expiry | تاريخِ انتهاءِ الرُخصَة | Date | required=False | options=0
 --- host
 label        = مالِك سَكَن
 icon         = 🏠
@@ -253,6 +339,13 @@ permissions  = listing.create,listing.edit,listing.delete,chat.respond
 pwaIcon      = (null)
 pwaName      = (null)
   field contact_phone | هاتِف تَواصُل بَديل | Text | required=False | options=0
+  field host_name | الاسم الكامل | Text | required=True | options=0
+  field managed_city | مَدينَة العَقار | Text | required=True | options=0
+  field property_count | عَدَد العَقارات | Number | required=False | options=0
+  field preferred_contact | طَريقَة التَواصُل | SingleSelect | required=False | options=3
+    option chat = المُحادَثَة
+    option phone = الاتِّصال الهاتِفيّ
+    option email = البَريد الإلكترونيّ
 --- shipper
 label        = شَركَة شَحن
 icon         = 📦
@@ -266,6 +359,14 @@ pwaIcon      = (null)
 pwaName      = (null)
   field company_name | اسم الشَركَة | Text | required=True | options=0
   field fleet_size | حَجم الأُسطول | Number | required=False | options=0
+  field contact_phone | رَقم الجَوّال | Text | required=True | options=0
+  field service_city | مَدينَة الخِدمَة | Text | required=True | options=0
+  field commercial_registration | رَقم السِجل التِجاريّ | Text | required=False | options=0
+  field vehicle_types | أَنواع المَركابات | MultiSelect | required=False | options=4
+    option small_truck = شاحِنَة صَغيرَة
+    option medium_truck = شاحِنَة مُتَوَسِّطَة
+    option large_truck = شاحِنَة كَبيرَة
+    option refrigerator = شاحِنَة مُبَرَّدَة
 --- tenant_admin
 label        = إداريّ المَتجَر
 icon         = 👔
@@ -277,6 +378,10 @@ homeRoute    = [/manage]
 permissions  = listing.create,listing.edit,listing.delete,offer.submit,chat.respond,chat.start,tenant.manage,listing.browse
 pwaIcon      = (null)
 pwaName      = (null)
+  field full_name | الاسم الكامل | Text | required=True | options=0
+  field contact_phone | رَقم الجَوّال | Text | required=True | options=0
+  field department | القِسم | Text | required=False | options=0
+  field job_title | المُسَمّى الوَظيفيّ | Text | required=False | options=0
 --- broker
 label        = وَسيط
 icon         = 💼
@@ -290,6 +395,14 @@ pwaIcon      = (null)
 pwaName      = (null)
   field license_number | رَقم الرُّخصَة | Text | required=True | options=0
   field office_name | اسم المَكتَب | Text | required=False | options=0
+  field broker_name | الاسم الكامل | Text | required=True | options=0
+  field contact_phone | رَقم الجَوّال | Text | required=True | options=0
+  field license_expiry | تاريخِ انتهاءِ الرُخصَة | Date | required=False | options=0
+  field specialty | تَخَصُّص العَمَل | SingleSelect | required=False | options=4
+    option sale = البَيع
+    option rent = الإيجار
+    option residential = سَكَنيّ
+    option commercial = تِجاريّ
 --- mover
 label        = ناقِل أَثاث
 icon         = 🚚
@@ -303,6 +416,11 @@ pwaIcon      = (null)
 pwaName      = (null)
   field truck_type | نَوع الشاحِنَة | Text | required=False | options=0
   field load_capacity | سَعَة الحُمولَة | Text | required=False | options=0
+  field mover_name | الاسم الكامل | Text | required=True | options=0
+  field contact_phone | رَقم الجَوّال | Text | required=True | options=0
+  field service_city | مَدينَة الخِدمَة | Text | required=True | options=0
+  field driver_count | عَدَد السَوّاقين | Number | required=False | options=0
+  field has_helpers | مَعَ عُمّال تَحميل | Boolean | required=False | options=0
 --- organizer
 label        = مُنَظِّم فَعالِيّات
 icon         = 🎉
@@ -320,6 +438,10 @@ pwaName      = (null)
     option wedding = حَفل زَواج
     option workshop = وَرشَة عَمَل
   field organizer_license | رَقم تَصريح التَّنظيم | Text | required=False | options=0
+  field organizer_name | الاسم الكامل | Text | required=True | options=0
+  field contact_phone | رَقم الجَوّال | Text | required=True | options=0
+  field service_city | مَدينَة الخِدمَة | Text | required=True | options=0
+  field event_capacity | سَعَة الحُضور | Number | required=False | options=0
 
 [instantiate-is-a-copy]
 template.permissions = listing.browse,offer.submit,chat.respond

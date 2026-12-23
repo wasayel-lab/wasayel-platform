@@ -609,7 +609,10 @@ public class EndpointBodyBleedTests
         // رابِطاً خاصّاً بِمَتجَرِه — حارِسُ المَتجَرِ ثُمَّ نِداءُ
         // `PayPalOwnerLinkFlow` (مِلَفٌّ بِلا `Map…`)، وسَطرُ تَدقيقٍ
         // واحِدٌ لِلوُسَطاء. التَفصيلُ عِندَ `PinnedTotal`.
-        new("libs/templates/ACommerce.Templates.Customer.Marketplace/Billing/PayPalEndpoints.cs", 151),
+        // ‏151 ← 163 يَومَ ‏2026-12-23: نُقطَةُ طَلَبِ دَفعِ صاحِبِ المَتجَر
+        // بِالسِعرِ المُعلَن — حارِسُ المَتجَرِ ثُمَّ نِداءُ `PayPalOwnerOrderFlow`،
+        // والمَبلَغُ وَالمُدَّةُ مِنَ الخادِمِ لا مِنَ النَموذَج.
+        new("libs/templates/ACommerce.Templates.Customer.Marketplace/Billing/PayPalEndpoints.cs", 163),
 
         // ─── ‏Paddle — ‏56 سَطراً في ثَلاثِ نُقاط، ويُقالُ ما فيها ────
         //
@@ -1319,7 +1322,10 @@ public class EndpointBodyBleedTests
     // `POST /studio/design/start` وَحِفظِ `next`، وَبَعدَ سِتِّ نُقَطِ دَعمٍ/ميزاتٍ
     // في HEAD لَم يَلحَقها رَفعُ السَقف. والخُروجُ مِن أَبوابِ التَحليلِ الأَربَعَةِ
     // أَنقَصَ الجَميعَ بِـ58 سَطراً.
-    private const int PinnedTotal = 3256;
+    // ‏3256 ← 3268 يَوم ‏2026-12-23: نُقطَةُ `POST /studio/apps/{slug}/plan/paypal-order`
+    // لِصاحِبِ المَتجَرِ بِالسِعرِ المُعلَن. العَقْدُ كُلُّه في `PayPalOwnerOrderFlow`
+    // (مِلَفٌّ بِلا `Map…`)، والباقي في النُقطَةِ حارِسٌ وَنِداءٌ واحِدٌ.
+    private const int PinnedTotal = 3268;
 
     /// <summary>وعَدَد النِقاط نَفسِها — سَقفٌ ثانٍ. فَنَقلُ المَنطِق
     /// إلى مُعالِج يُنقِص الأَسطُر <b>والنِقاط</b> مَعاً، ونُقطَةٌ
@@ -1512,7 +1518,10 @@ public class EndpointBodyBleedTests
     // ‏147 ← 150 يَوم ‏2026-12-23: خَرَجَت أَربَعَةُ أَبوابِ تَحليلٍ وأُضيفَ
     // `POST /studio/design/start` (‏-3)، ثُمَّ سِتَّةُ أَبوابٍ لِلدَعمِ والميزاتِ
     // في HEAD لَم تُحَدَّث في السِجِلّ (‏153 ← 150).
-    private const int PinnedEndpointCount = 150;
+    // ‏150 ← 151 يَوم ‏2026-12-23: نُقطَةُ `POST /studio/apps/{slug}/plan/paypal-order`
+    // لِصاحِبِ المَتجَرِ؛ حارِسُ المَتجَرِ قَبلَ أَيِّ نِداءٍ أَو كِتابَة، والمَنطِقُ في
+    // `PayPalOwnerOrderFlow`.
+    private const int PinnedEndpointCount = 151;
 
     // ─── الفَحص ───────────────────────────────────────────────────────
 

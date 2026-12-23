@@ -318,7 +318,7 @@ public sealed class TenantFromAnalysisFactory
         Role MakeRole(string slug, int order, bool isDefault = false)
         {
             var tmpl = RoleCatalog.Find(slug);
-            if (tmpl is null) return new Role { Slug = slug, Label = slug, SortOrder = order, IsDefault = isDefault };
+            if (tmpl is null) return new Role { Slug = slug, Label = "دَور مُخَصَّص", SortOrder = order, IsDefault = isDefault };
             var r = RoleCatalog.InstantiateRole(tmpl, order);
             r.IsDefault = isDefault;
             return r;

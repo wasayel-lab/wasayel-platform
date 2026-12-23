@@ -213,6 +213,7 @@ else
     {
         if (!Auth.IsAuthenticated) return;
         tenant = await Tenants.FindAsync(Slug);
+        if (tenant is not null) Services.TenantRoleService.MergeCatalogFields(tenant);
         user = await Accounts.ProfileAsync(Slug, Auth.UserId!.Value);
         dynFields = await DynAttrs.GetForProfileAsync(Slug);
 

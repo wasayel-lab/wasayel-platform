@@ -1,0 +1,130 @@
+@page "/pricing/checkout"
+@using System.Globalization
+@using ACommerce.Kit.Payments.Providers.PayPal
+@using ACommerce.Kit.Tenants
+@using ACommerce.Kit.Subscriptions
+@using ACommerce.Templates.Customer.Marketplace.Billing
+@inject Services.Incubator.StudioAuth Auth
+@inject Services.Queries.TenantDirectory Tenants
+@inject Services.Queries.PlatformBillingQueries Billing
+@inject PayPalGateway PayPal
+@inject L L
+
+@*
+    صَفحَةُ الدَفعِ بِالأَسعارِ المُعلَنَة — تَقرَأُ السِعرَ مِن
+    `PlatformSubscriptionPricing` وَحدَه، وَتَعرضُ المَتاجِرَ الَّتي
+    يَملِكُها المُستَخدِمُ. لا خُطَّةَ PayPal مُعَدَّةٍ سَلَفاً: الدَفعُ
+    طَلَبٌ مُستَضافٌ لِفَترَةٍ واحِدَة، وَالتَمديدُ يَقعُ عِندَ تَأكيدِ
+    الالتِقاطِ مِن PayPal.
+*@
+
+<div class="acs-page">
+    <article class="wsl-doc">
+        <header class="wsl-pricing-hero">
+            <h1 class="wsl-doc-title">@L.Markup("platform.checkout.title")</h1>
+            <p class="wsl-doc-lead">@L.Markup("platform.checkout.intro")</p>
+        </header>
+
+        <p class="wsl-doc-lead">@L.Markup("platform.checkout.prices_note")</p>
+        <p class="wsl-price-footnote">@L.Markup("platform.checkout.trial_note")</p>
+        <p class="wsl-price-footnote">@L.Markup("platform.checkout.guest_note")</p>
+        <p class="wsl-price-footnote">@L.Markup("platform.checkout.recurring_note")</p>
+
+        @if (ErrorKey is { } errorKey)
+        {
+            <p class="st-chip st-chip-danger" style="margin:14px 0;">@L.Markup(errorKey)</p>
+        }
+
+        @if (!Auth.IsAuthenticated)
+        {
+            <section class="wsl-doc-section">
+                <h2>@L.Markup("platform.checkout.login_title")</h2>
+                <p>@L.Markup("platform.checkout.login_body")</p>
+                <a class="st-btn st-btn-primary" href="/studio/auth?next=%2Fpricing%2Fcheckout">@L.Markup("platform.checkout.login_cta")</a>
+            </section>
+        }
+        else if (stores is not null && stores.Count == 0)
+        {
+            <section class="wsl-doc-section">
+                <p>@L.Markup("platform.checkout.no_stores")</p>
+                <a class="st-btn st-btn-primary" href="/studio/new">@L.Markup("platform.checkout.create_store")</a>
+            </section>
+        }
+        else if (stores is not null)
+        {
+            @foreach (var t in stores)
+            {
+                var plan = plans.TryGetValue(t.Slug, out var p) ? p : null;
+                var ready = PayPal.IsConfigured && plan is not null && !string.IsNullOrWhiteSpace(plan.PlanId);
+                var first = PayPalOwnerOrderFlow.IsFirstInvoice(plan);
+                var monthly = first ? PlatformSubscriptionPricing.MonthlyFirstInvoiceUsd : PlatformSubscriptionPricing.MonthlyUsd;
+                var annual = first ? PlatformSubscriptionPricing.AnnualFirstInvoiceUsd : PlatformSubscriptionPricing.AnnualUsd;
+
+                <section class="wsl-price-card" style="margin-top:16px;">
+                    <h2 class="wsl-price-name">@L.Markup("platform.checkout.store_title") @t.Name</h2>
+                    <p class="wsl-price-meta" dir="ltr">@t.Slug</p>
+
+                    @if (!PayPal.IsConfigured)
+                    {
+                        <p>@L.Markup("platform.checkout.unavailable")</p>
+                    }
+                    else if (plan is null || string.IsNullOrWhiteSpace(plan.PlanId))
+                    {
+                        <p>@L.Markup("platform.checkout.plan_missing")</p>
+                    }
+                    else if (ready)
+                    {
+                        <p class="wsl-price-meta">
+                            @L.Markup(first ? "platform.checkout.first_invoice" : "platform.checkout.full_invoice")
+                        </p>
+                        @if (first)
+                        {
+                            <p class="wsl-price-meta">
+                                @L.Markup("platform.checkout.then_recurring", Money(PlatformSubscriptionPricing.MonthlyUsd), Money(PlatformSubscriptionPricing.AnnualUsd))
+                            </p>
+                        }
+                        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                            <form method="post" action="@($"/studio/apps/{t.Slug}/plan/paypal-order")">
+                                <input type="hidden" name="cycle" value="monthly" />
+                                <button type="submit" class="wsl-price-cta" style="border:0;font:inherit;cursor:pointer;">@L.Markup("platform.checkout.pay_monthly", Money(monthly))</button>
+                            </form>
+                            <form method="post" action="@($"/studio/apps/{t.Slug}/plan/paypal-order")">
+                                <input type="hidden" name="cycle" value="annual" />
+                                <button type="submit" class="wsl-price-cta" style="border:0;font:inherit;cursor:pointer;">@L.Markup("platform.checkout.pay_annual", Money(annual))</button>
+                            </form>
+                        </div>
+                    }
+                </section>
+            }
+        }
+
+        <p class="wsl-price-footnote">
+            <a class="wsl-doc-navlink" href="/pricing">@L.Markup("platform.checkout.back_pricing")</a>
+        </p>
+    </article>
+</div>
+
+@code {
+    [SupplyParameterFromQuery] public string? Err { get; set; }
+
+    IReadOnlyList<Tenant>? stores;
+    IReadOnlyDictionary<string, TenantPlan> plans = new Dictionary<string, TenantPlan>(StringComparer.Ordinal);
+
+    protected override async Task OnInitializedAsync()
+    {
+        Auth.Load();
+        if (!Auth.IsAuthenticated) return;
+        stores = await Tenants.ListOwnedByAsync(Auth.UserId!.Value);
+        plans = await Billing.AllPlansAsync();
+    }
+
+    static string Money(decimal amount) => amount.ToString("0.##", CultureInfo.InvariantCulture);
+
+    string? ErrorKey => Err switch
+    {
+        PayPalSurface.LinkUnavailable => "platform.checkout.err_unavailable",
+        PayPalOrderPolicy.PlanMissing or PayPalOrderPolicy.TenantEmpty => "platform.checkout.err_plan_missing",
+        PayPalOrderSurface.OrderSettled => "platform.checkout.err_settled",
+        _ => "platform.checkout.err_order_failed"
+    };
+}

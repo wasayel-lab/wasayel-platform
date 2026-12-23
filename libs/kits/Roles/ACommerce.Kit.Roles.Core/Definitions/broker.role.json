@@ -36,6 +36,75 @@
       "type": "Text",
       "isRequired": false,
       "options": []
+    },
+    {
+      "code": "broker_name",
+      "label": {
+        "ar": "الاسم الكامل",
+        "en": null
+      },
+      "type": "Text",
+      "isRequired": true,
+      "options": []
+    },
+    {
+      "code": "contact_phone",
+      "label": {
+        "ar": "رَقم الجَوّال",
+        "en": null
+      },
+      "type": "Text",
+      "isRequired": true,
+      "options": []
+    },
+    {
+      "code": "license_expiry",
+      "label": {
+        "ar": "تاريخِ انتهاءِ الرُخصَة",
+        "en": null
+      },
+      "type": "Date",
+      "isRequired": false,
+      "options": []
+    },
+    {
+      "code": "specialty",
+      "label": {
+        "ar": "تَخَصُّص العَمَل",
+        "en": null
+      },
+      "type": "SingleSelect",
+      "isRequired": false,
+      "options": [
+        {
+          "value": "sale",
+          "label": {
+            "ar": "البَيع",
+            "en": null
+          }
+        },
+        {
+          "value": "rent",
+          "label": {
+            "ar": "الإيجار",
+            "en": null
+          }
+        },
+        {
+          "value": "residential",
+          "label": {
+            "ar": "سَكَنيّ",
+            "en": null
+          }
+        },
+        {
+          "value": "commercial",
+          "label": {
+            "ar": "تِجاريّ",
+            "en": null
+          }
+        }
+      ]
     }
   ],
   "composition": {

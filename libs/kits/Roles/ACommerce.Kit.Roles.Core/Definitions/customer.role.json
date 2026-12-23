@@ -15,7 +15,70 @@
     "offer.submit",
     "chat.start"
   ],
-  "fields": [],
+  "fields": [
+    {
+      "code": "full_name",
+      "label": {
+        "ar": "الاسم الكامل",
+        "en": null
+      },
+      "type": "Text",
+      "isRequired": true,
+      "options": []
+    },
+    {
+      "code": "contact_phone",
+      "label": {
+        "ar": "رَقم الجَوّال",
+        "en": null
+      },
+      "type": "Text",
+      "isRequired": true,
+      "options": []
+    },
+    {
+      "code": "city",
+      "label": {
+        "ar": "المَدينَة",
+        "en": null
+      },
+      "type": "Text",
+      "isRequired": false,
+      "options": []
+    },
+    {
+      "code": "preferred_contact",
+      "label": {
+        "ar": "طَريقَة التَواصُل",
+        "en": null
+      },
+      "type": "SingleSelect",
+      "isRequired": false,
+      "options": [
+        {
+          "value": "chat",
+          "label": {
+            "ar": "المُحادَثَة",
+            "en": null
+          }
+        },
+        {
+          "value": "phone",
+          "label": {
+            "ar": "الاتِّصال الهاتِفيّ",
+            "en": null
+          }
+        },
+        {
+          "value": "email",
+          "label": {
+            "ar": "البَريد الإلكترونيّ",
+            "en": null
+          }
+        }
+      ]
+    }
+  ],
   "composition": {
     "home": "defaultHome",
     "createListing": "defaultCreateForm",

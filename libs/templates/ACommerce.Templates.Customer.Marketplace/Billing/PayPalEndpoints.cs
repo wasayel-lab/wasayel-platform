@@ -354,6 +354,20 @@ public static class PayPalEndpoints
                 slug, session, auth, paypal, audit, PayPalOrderSurface.OriginFrom(http.Request), http.RequestAborted);
         }).DisableAntiforgery();
 
+        app.MapPost("/studio/apps/{slug}/plan/paypal-order", async (
+            string slug, HttpContext http, IDocumentSession session,
+            Services.Incubator.StudioAuth auth, PayPalGateway paypal,
+            Services.Audit.AuditWriter audit) =>
+        {
+            if (!await Services.TenantAdminGuard.CanAdministerAsync(
+                    session.DocumentStore, auth, http.Request, slug))
+                return Results.StatusCode(StatusCodes.Status403Forbidden);
+
+            return await PayPalOwnerOrderFlow.RequestAsync(
+                slug, http.Request, session, auth, paypal, audit,
+                PayPalOrderSurface.OriginFrom(http.Request), http.RequestAborted);
+        }).RequireFormBody().DisableAntiforgery();
+
         return app;
     }
 }

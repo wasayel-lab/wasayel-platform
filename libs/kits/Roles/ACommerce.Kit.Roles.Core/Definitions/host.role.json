@@ -26,6 +26,68 @@
       "type": "Text",
       "isRequired": false,
       "options": []
+    },
+    {
+      "code": "host_name",
+      "label": {
+        "ar": "الاسم الكامل",
+        "en": null
+      },
+      "type": "Text",
+      "isRequired": true,
+      "options": []
+    },
+    {
+      "code": "managed_city",
+      "label": {
+        "ar": "مَدينَة العَقار",
+        "en": null
+      },
+      "type": "Text",
+      "isRequired": true,
+      "options": []
+    },
+    {
+      "code": "property_count",
+      "label": {
+        "ar": "عَدَد العَقارات",
+        "en": null
+      },
+      "type": "Number",
+      "isRequired": false,
+      "options": []
+    },
+    {
+      "code": "preferred_contact",
+      "label": {
+        "ar": "طَريقَة التَواصُل",
+        "en": null
+      },
+      "type": "SingleSelect",
+      "isRequired": false,
+      "options": [
+        {
+          "value": "chat",
+          "label": {
+            "ar": "المُحادَثَة",
+            "en": null
+          }
+        },
+        {
+          "value": "phone",
+          "label": {
+            "ar": "الاتِّصال الهاتِفيّ",
+            "en": null
+          }
+        },
+        {
+          "value": "email",
+          "label": {
+            "ar": "البَريد الإلكترونيّ",
+            "en": null
+          }
+        }
+      ]
     }
   ],
   "composition": {
