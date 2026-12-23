@@ -437,6 +437,68 @@ public sealed class StudioTierService
             : new(true,  u.StoresBuilt, l.StoresMax, null);
     }
 
+    public async Task<GateCheck> CheckAgentMessageAsync(Guid uid, CancellationToken ct = default)
+    {
+        await using var qs = _store.QuerySession(StudioAuth.Tenant);
+        var user = await qs.LoadAsync<StudioUser>(uid, ct);
+        if (user is null) return new(true, 0, AgentBudgetCatalog.Spark.MessagesPerDay, null);
+        AgentBudgetPolicy.ApplyWindowRollover(user, DateTime.UtcNow);
+        var limits = AgentBudgetCatalog.For(user.Tier);
+        var refused = AgentBudgetPolicy.Refusal(user, limits, AgentBudgetMeter.Messages);
+        return refused is null
+            ? new(true,
+                AgentBudgetPolicy.Used(user, AgentBudgetMeter.Messages, "day"),
+                limits.MessagesPerDay, null)
+            : new(false, refused.Used, refused.Limit, "agent_messages");
+    }
+
+    public async Task<AgentBudgetLimits> AgentLimitsAsync(Guid uid, CancellationToken ct = default)
+    {
+        await using var qs = _store.QuerySession(StudioAuth.Tenant);
+        var user = await qs.LoadAsync<StudioUser>(uid, ct);
+        return AgentBudgetCatalog.For(user?.Tier);
+    }
+
+    public Task<AgentBudgetReservation> ReserveAgentAsync(Guid uid, AgentBudgetMeter meter, CancellationToken ct = default)
+        => ReserveAgentAsync(uid, [meter], ct);
+
+    /// <summary>
+    /// <para><b>حَجزٌ ذَرِّيّ لِرَسائِلِ/أَعمالِ/تَعديلاتِ الوَكيل</b> — القِراءَةُ
+    /// وَدَورانُ النَوافِذِ وَفَحصُ الحُدودِ الثَلاثَةِ وَزِيادَةُ العَدّاداتِ في
+    /// وَحدَةِ عَمَلٍ واحِدَة. وَإِن غابَت وَثيقَةُ <see cref="StudioUser"/>
+    /// (مُستَدعٍ قَديمٌ بِلا حِساب) يُجابُ بِـ<c>Metered=false</c> بِلا كِتابَة.</para>
+    /// </summary>
+    public async Task<AgentBudgetReservation> ReserveAgentAsync(
+        Guid uid, IReadOnlyList<AgentBudgetMeter> meters, CancellationToken ct = default)
+    {
+        var now = DateTime.UtcNow;
+        AgentBudgetReservation? result = null;
+        await ACommerce.Kit.Auth.Server.AccountWrites.UpdateAsync<StudioUser>(_store, StudioAuth.Tenant, uid, u =>
+        {
+            AgentBudgetPolicy.ApplyWindowRollover(u, now);
+            var limits = AgentBudgetCatalog.For(u.Tier);
+            var refused = AgentBudgetPolicy.TrySpend(u, limits, meters);
+            if (refused is not null)
+            {
+                result = new AgentBudgetReservation(
+                    false, true, limits, refused,
+                    AgentBudgetPolicy.Used(u, refused.Meter, "day"),
+                    AgentBudgetCatalog.LimitFor(limits, refused.Meter, "day"));
+                return false;
+            }
+            var first = meters.Count > 0 ? meters[0] : AgentBudgetMeter.Messages;
+            result = new AgentBudgetReservation(
+                true, true, limits, null,
+                AgentBudgetPolicy.Used(u, first, "day"),
+                AgentBudgetCatalog.LimitFor(limits, first, "day"));
+            return true;
+        }, ct);
+
+        if (result is not null) return result;
+        var fallback = AgentBudgetCatalog.Spark;
+        return new(true, false, fallback, null, 0, fallback.MessagesPerDay);
+    }
+
     public Task RecordAnalysisAsync(Guid uid, CancellationToken ct = default)
         => Bump(uid, u => u.AnalysesUsed++, ct);
 
@@ -444,10 +506,10 @@ public sealed class StudioTierService
         => Bump(uid, u => u.RefinesUsed++, ct);
 
     /// <summary>جَوابُ وِلادَةِ مَتجَرٍ عَلى حِصَّةِ صاحِبِه — مُعجَمٌ مُغلَق: وُلِدَ وعُدَّ، أَو بَلَغَ السَقفَ فَلا كِتابَة، أَو سَبَقَه إلى المُعَرِّفِ كاتِبٌ فَلا كِتابَة.</summary>
-    public enum StoreBirthOutcome { Born, QuotaReached, SlugTaken }
+    public enum StoreBirthOutcome { Born, QuotaReached, SlugTaken, WorkBudgetReached }
 
     /// <summary>الجَوابُ وما رَآه سُؤالُ الحِصَّةِ في الحِفظِ نَفسِه (<see cref="GateCheck.Used"/> و<see cref="GateCheck.Limit"/>) — فَنَصُّ الحَدِّ يَقولُ ما قيسَ لا ما ظُنّ.</summary>
-    public sealed record StoreBirth(StoreBirthOutcome Outcome, GateCheck Gate);
+    public sealed record StoreBirth(StoreBirthOutcome Outcome, GateCheck Gate, AgentBudgetRefusal? Budget = null);
 
     /// <summary>
     /// <para><b>يُدرِجُ المَتجَرَ ويَعُدُّه عَلى صاحِبِه في حِفظٍ واحِد — بَعدَ أَن يُعيدَ سُؤالَ الحِصَّةِ عَلى القِراءَةِ نَفسِها</b> (‏2026-11-07، مُراجَعَةُ عَدَساتِ
@@ -467,16 +529,24 @@ public sealed class StudioTierService
     ///
     /// <para><b>والعَدُّ ما زالَ كِتابَةً واحِدَة</b> (<see cref="CountStore"/> — ‏<c>AgentStoreLimitRefusalTests</c> يَعُدُّ كُتّابَ <c>StoresBuilt</c>).</para>
     /// </summary>
-    public async Task<StoreBirth> RecordStoreBuiltAsync(Guid ownerId, Action<IDocumentSession> insertStore, CancellationToken ct = default)
+    public async Task<StoreBirth> RecordStoreBuiltAsync(Guid ownerId, Action<IDocumentSession> insertStore, CancellationToken ct = default, bool countAgentWork = false)
     {
         for (var conflicts = 0; ; conflicts++)
         {
             await using var s = _store.LightweightSession(StudioAuth.Tenant);
             var user = await s.LoadAsync<StudioUser>(ownerId, ct) ?? throw new InvalidOperationException("user not found");
             ApplyPeriodRollover(user, DateTime.UtcNow);
+            AgentBudgetPolicy.ApplyWindowRollover(user, DateTime.UtcNow);
             var limit = await StudioTrialPolicy.EffectiveStoreLimitAsync(s, user, TierCatalog.For(user.Tier).StoresMax, DateTime.UtcNow, ct);
             if (user.StoresBuilt >= limit)
                 return new(StoreBirthOutcome.QuotaReached, new(false, user.StoresBuilt, limit, StudioUpgradeReason.Stores));
+
+            if (countAgentWork)
+            {
+                var refused = AgentBudgetPolicy.TrySpend(user, AgentBudgetCatalog.For(user.Tier), [AgentBudgetMeter.Works]);
+                if (refused is not null)
+                    return new(StoreBirthOutcome.WorkBudgetReached, new(false, 0, 0, null), refused);
+            }
 
             CountStore(user);
             s.Store(user);

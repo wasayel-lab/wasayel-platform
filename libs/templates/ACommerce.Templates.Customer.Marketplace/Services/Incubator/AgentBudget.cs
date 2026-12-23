@@ -1,0 +1,284 @@
+using System.Globalization;
+using ACommerce.Platform.I18n;
+
+namespace ACommerce.Templates.Customer.Marketplace.Services.Incubator;
+
+/// <summary>نَوعُ الاستِهلاكِ الَّذي تَضبِطُه ميزانِيَّةُ الوَكيل: رَسائِل، أَعمال، تَعديلات.</summary>
+public enum AgentBudgetMeter { Messages, Works, Edits }
+
+/// <summary>
+/// <para><b>حُدودُ الوَكيلِ لِكُلِّ باقَة — حُدودٌ مُنتَهِيَةٌ لِلحَجمِ وَالعَدَد.</b>
+/// حُدودُ الحَجمِ تَمنَع رِسالَةً واحِدَةً أَن تُنفِقَ رَصيدَ الشَهر، وحُدودُ العَدَدِ
+/// تَمنَع تَكراراً يَستَنزِفُ ميزانِيَّةَ الخِدمَة.</para>
+/// </summary>
+public sealed record AgentBudgetLimits(
+    string Tier,
+    int SystemPromptChars,
+    int InputTokens,
+    int OutputTokens,
+    int UserMessageChars,
+    int EditChars,
+    int MessagesPerDay, int MessagesPerWeek, int MessagesPerMonth,
+    int WorksPerDay, int WorksPerWeek, int WorksPerMonth,
+    int EditsPerDay, int EditsPerWeek, int EditsPerMonth);
+
+/// <summary>سَبَبُ رَفضِ الإنفاق: أَيُّ عَدّادٍ وأَيُّ نافِذَةٍ وَما استُهلِكَ مِن حَدِّها.</summary>
+public sealed record AgentBudgetRefusal(AgentBudgetMeter Meter, string Window, int Used, int Limit);
+
+/// <summary>نَتيجَةُ الحَجزِ الذَرِّيّ — <c>Metered=false</c> حينَ لا وَثيقَةَ لِلمُستَخدِم (فَلا نَكتُبُ حِساباً مُختَرَعاً).</summary>
+public sealed record AgentBudgetReservation(
+    bool Allowed, bool Metered, AgentBudgetLimits Limits,
+    AgentBudgetRefusal? Refusal, int DayUsed, int DayLimit);
+
+public static class AgentBudgetCatalog
+{
+    // الأَسعاءُ المَدعومَةُ في السوقِ لِلنَماذِجِ الصَغيرَةِ الرَخيصَةِ تَجعَلُ كُلفَةَ
+    // رَدٍّ واحِدٍ أَجزاءً مِن السِنت؛ فَالسَقوفُ أَدناه تُبقي الاستِهلاكُ في نِسبَةٍ
+    // صَغيرَةٍ مِن سِعرِ كُلِّ باقَةٍ حَتّى لَو استَهلَكَ المُستَخدِمُ كُلَّ حُدودِها.
+    public static readonly AgentBudgetLimits Spark = new(
+        "spark",
+        SystemPromptChars: 12000, InputTokens: 6000, OutputTokens: 512,
+        UserMessageChars: 2000, EditChars: 50000,
+        MessagesPerDay: 20, MessagesPerWeek: 80, MessagesPerMonth: 240,
+        WorksPerDay: 30, WorksPerWeek: 120, WorksPerMonth: 360,
+        EditsPerDay: 12, EditsPerWeek: 48, EditsPerMonth: 150);
+
+    public static readonly AgentBudgetLimits Lite = new(
+        "lite",
+        SystemPromptChars: 16000, InputTokens: 10000, OutputTokens: 1024,
+        UserMessageChars: 4000, EditChars: 120000,
+        MessagesPerDay: 60, MessagesPerWeek: 240, MessagesPerMonth: 800,
+        WorksPerDay: 60, WorksPerWeek: 240, WorksPerMonth: 720,
+        EditsPerDay: 25, EditsPerWeek: 100, EditsPerMonth: 300);
+
+    public static readonly AgentBudgetLimits Growth = new(
+        "growth",
+        SystemPromptChars: 20000, InputTokens: 16000, OutputTokens: 1536,
+        UserMessageChars: 8000, EditChars: 220000,
+        MessagesPerDay: 120, MessagesPerWeek: 480, MessagesPerMonth: 1600,
+        WorksPerDay: 120, WorksPerWeek: 480, WorksPerMonth: 1440,
+        EditsPerDay: 50, EditsPerWeek: 200, EditsPerMonth: 600);
+
+    public static readonly AgentBudgetLimits Scale = new(
+        "scale",
+        SystemPromptChars: 24000, InputTokens: 24000, OutputTokens: 2048,
+        UserMessageChars: 16000, EditChars: 360000,
+        MessagesPerDay: 240, MessagesPerWeek: 960, MessagesPerMonth: 3200,
+        WorksPerDay: 240, WorksPerWeek: 960, WorksPerMonth: 2880,
+        EditsPerDay: 100, EditsPerWeek: 400, EditsPerMonth: 1200);
+
+    public static readonly IReadOnlyDictionary<string, AgentBudgetLimits> All =
+        new Dictionary<string, AgentBudgetLimits>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["spark"] = Spark,
+            ["lite"] = Lite,
+            ["growth"] = Growth,
+            ["scale"] = Scale,
+        };
+
+    public static AgentBudgetLimits For(string? tier)
+        => tier is not null && All.TryGetValue(tier, out var found) ? found : Spark;
+
+    public static int LimitFor(AgentBudgetLimits limits, AgentBudgetMeter meter, string window) => (meter, window) switch
+    {
+        (AgentBudgetMeter.Messages, "day") => limits.MessagesPerDay,
+        (AgentBudgetMeter.Messages, "week") => limits.MessagesPerWeek,
+        (AgentBudgetMeter.Messages, "month") => limits.MessagesPerMonth,
+        (AgentBudgetMeter.Works, "day") => limits.WorksPerDay,
+        (AgentBudgetMeter.Works, "week") => limits.WorksPerWeek,
+        (AgentBudgetMeter.Works, "month") => limits.WorksPerMonth,
+        (AgentBudgetMeter.Edits, "day") => limits.EditsPerDay,
+        (AgentBudgetMeter.Edits, "week") => limits.EditsPerWeek,
+        (AgentBudgetMeter.Edits, "month") => limits.EditsPerMonth,
+        _ => 0
+    };
+}
+
+public static class AgentBudgetPolicy
+{
+    public static string DayKey(DateTime utc)
+        => AsUtc(utc).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    public static string WeekKey(DateTime utc)
+    {
+        var day = AsUtc(utc);
+        return $"{ISOWeek.GetYear(day)}-W{ISOWeek.GetWeekOfYear(day):00}";
+    }
+
+    public static string MonthKey(DateTime utc)
+        => AsUtc(utc).ToString("yyyy-MM", CultureInfo.InvariantCulture);
+
+    private static DateTime AsUtc(DateTime value)
+        => value.Kind == DateTimeKind.Utc ? value : value.ToUniversalTime();
+
+    /// <summary>يُصفِّرُ عَدّاداتَ النَوافِذِ الَّتي انقَضَت فَقَط، ويُبقي الباقِيَة.</summary>
+    public static bool ApplyWindowRollover(StudioUser user, DateTime utc)
+    {
+        var now = AsUtc(utc);
+        var changed = false;
+
+        var day = DayKey(now);
+        if (!string.Equals(user.AgentDayKey, day, StringComparison.Ordinal))
+        {
+            user.AgentDayKey = day;
+            user.AgentMessagesDay = 0;
+            user.AgentWorksDay = 0;
+            user.AgentEditsDay = 0;
+            changed = true;
+        }
+
+        var week = WeekKey(now);
+        if (!string.Equals(user.AgentWeekKey, week, StringComparison.Ordinal))
+        {
+            user.AgentWeekKey = week;
+            user.AgentMessagesWeek = 0;
+            user.AgentWorksWeek = 0;
+            user.AgentEditsWeek = 0;
+            changed = true;
+        }
+
+        var month = MonthKey(now);
+        if (!string.Equals(user.AgentMonthKey, month, StringComparison.Ordinal))
+        {
+            user.AgentMonthKey = month;
+            user.AgentMessagesMonth = 0;
+            user.AgentWorksMonth = 0;
+            user.AgentEditsMonth = 0;
+            changed = true;
+        }
+
+        return changed;
+    }
+
+    public static int Used(StudioUser user, AgentBudgetMeter meter, string window) => (meter, window) switch
+    {
+        (AgentBudgetMeter.Messages, "day") => user.AgentMessagesDay,
+        (AgentBudgetMeter.Messages, "week") => user.AgentMessagesWeek,
+        (AgentBudgetMeter.Messages, "month") => user.AgentMessagesMonth,
+        (AgentBudgetMeter.Works, "day") => user.AgentWorksDay,
+        (AgentBudgetMeter.Works, "week") => user.AgentWorksWeek,
+        (AgentBudgetMeter.Works, "month") => user.AgentWorksMonth,
+        (AgentBudgetMeter.Edits, "day") => user.AgentEditsDay,
+        (AgentBudgetMeter.Edits, "week") => user.AgentEditsWeek,
+        (AgentBudgetMeter.Edits, "month") => user.AgentEditsMonth,
+        _ => 0
+    };
+
+    private static void Increment(StudioUser user, AgentBudgetMeter meter)
+    {
+        switch (meter)
+        {
+            case AgentBudgetMeter.Messages:
+                user.AgentMessagesDay++; user.AgentMessagesWeek++; user.AgentMessagesMonth++; break;
+            case AgentBudgetMeter.Works:
+                user.AgentWorksDay++; user.AgentWorksWeek++; user.AgentWorksMonth++; break;
+            case AgentBudgetMeter.Edits:
+                user.AgentEditsDay++; user.AgentEditsWeek++; user.AgentEditsMonth++; break;
+        }
+    }
+
+    /// <summary>أَوَّلُ نافِذَةٍ مُستَنزَفَةٍ (يَوم ثُمَّ أُسبوع ثُمَّ شَهر) — أَو <c>null</c>.</summary>
+    public static AgentBudgetRefusal? Refusal(StudioUser user, AgentBudgetLimits limits, AgentBudgetMeter meter)
+    {
+        foreach (var window in new[] { "day", "week", "month" })
+        {
+            var used = Used(user, meter, window);
+            var limit = AgentBudgetCatalog.LimitFor(limits, meter, window);
+            if (used >= limit) return new(meter, window, used, limit);
+        }
+        return null;
+    }
+
+    public static AgentBudgetRefusal? FirstRefusal(
+        StudioUser user, AgentBudgetLimits limits, IReadOnlyList<AgentBudgetMeter> meters)
+    {
+        foreach (var meter in meters)
+            if (Refusal(user, limits, meter) is { } refused) return refused;
+        return null;
+    }
+
+    /// <summary>يَحجِزُ كُلَّ العَدّاداتِ المَطلوبَةِ مَعاً: إمّا تُزادُ كُلُّها أَو لا يُزادُ شَيء.</summary>
+    public static AgentBudgetRefusal? TrySpend(
+        StudioUser user, AgentBudgetLimits limits, IReadOnlyList<AgentBudgetMeter> meters)
+    {
+        var refused = FirstRefusal(user, limits, meters);
+        if (refused is not null) return refused;
+        foreach (var meter in meters.Distinct()) Increment(user, meter);
+        return null;
+    }
+
+    public static string RefusalText(AgentBudgetRefusal refusal)
+    {
+        var meter = LocaleCatalog.Text(LocaleCatalog.Arabic, refusal.Meter switch
+        {
+            AgentBudgetMeter.Messages => "studio.agent.messages",
+            AgentBudgetMeter.Works => "studio.agent.works",
+            _ => "studio.agent.edits"
+        });
+        var window = LocaleCatalog.Text(LocaleCatalog.Arabic, refusal.Window switch
+        {
+            "week" => "studio.agent.week",
+            "month" => "studio.agent.month",
+            _ => "studio.agent.day"
+        });
+        return string.Format(
+            LocaleCatalog.Text(LocaleCatalog.Arabic, "studio.agent.err_budget"),
+            meter, window, refusal.Used, refusal.Limit);
+    }
+
+    /// <summary>تَقديرٌ مُتَحَفِّظٌ (٣ أَحرُفٍ لِلتَّوكِن) لِضَبطِ حَجمِ المُطالَبَةِ قَبلَ الإرسال.</summary>
+    public static int EstimateTokens(string? text)
+        => string.IsNullOrEmpty(text) ? 0 : (text.Length + 2) / 3;
+
+    public static int EstimateTokens(AgentMessage message)
+        => EstimateTokens(message.Text)
+         + EstimateTokens(message.ToolCall?.Name)
+         + EstimateTokens(message.ToolCall?.InputJson)
+         + EstimateTokens(message.ToolResult?.Content);
+
+    public static string TrimText(string? text, int maxChars)
+    {
+        if (string.IsNullOrEmpty(text) || maxChars <= 0) return "";
+        if (text.Length <= maxChars) return text;
+        const string ellipsis = "…";
+        return maxChars <= ellipsis.Length
+            ? text[..maxChars]
+            : text[..(maxChars - ellipsis.Length)] + ellipsis;
+    }
+
+    /// <summary>
+    /// يُبقي أَحدَثَ الرَسائِلِ ضِمنَ ميزانِيَّةِ التَّوكِنات، وَلا يَبدَأُ بِـ assistant
+    /// أَو بِنَتيجَةِ أَداةٍ يَتيمَةٍ عَن نِداءِ الأَداةِ الَّذي سَبَقَها.
+    /// </summary>
+    public static List<AgentMessage> TrimMessages(IReadOnlyList<AgentMessage> all, int maxTokens)
+    {
+        if (all.Count == 0) return [];
+        if (maxTokens < 128) maxTokens = 128;
+
+        var list = all.ToList();
+        var total = list.Sum(EstimateTokens);
+        var start = 0;
+
+        while (start < list.Count - 1 && total > maxTokens)
+        {
+            total -= EstimateTokens(list[start]);
+            start++;
+        }
+
+        while (start < list.Count - 1 && (list[start].Role != "user" || list[start].ToolResult is not null))
+        {
+            total -= EstimateTokens(list[start]);
+            start++;
+        }
+
+        var kept = list.GetRange(start, list.Count - start);
+        if (kept.Sum(EstimateTokens) > maxTokens)
+        {
+            var last = kept[^1];
+            var textBudget = Math.Max(240, maxTokens * 3);
+            if (!string.IsNullOrEmpty(last.Text) && last.Text.Length > textBudget)
+                kept[^1] = last with { Text = TrimText(last.Text, textBudget) };
+        }
+        return kept;
+    }
+}

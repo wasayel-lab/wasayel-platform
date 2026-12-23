@@ -110,6 +110,27 @@ public sealed class AgentService
     {
         // المِفتاحُ مُطفَأ ⇐ لا كِتابَةَ ولا نِداء: الجَلسَةُ كَما هي (W13-1·٦).
         if (!Enabled) return await LoadSessionAsync(scopeId, ct);
+        var ownerId = UserIdFromSessionId(SessionIdFor(scopeId));
+        if (ownerId is Guid uid && _store is not null)
+        {
+            var limits = await new Services.Incubator.StudioTierService(_store).AgentLimitsAsync(uid, ct);
+            if (userMessage.Length > limits.UserMessageChars)
+            {
+                var refusedSession = await LoadSessionAsync(scopeId, ct);
+                refusedSession.Turns.Add(new AgentTurn
+                {
+                    Role = "assistant",
+                    Text = string.Format(
+                        LocaleCatalog.Text(LocaleCatalog.Arabic, "studio.agent.err_message_too_long"),
+                        limits.UserMessageChars)
+                });
+                refusedSession.UpdatedAt = DateTime.UtcNow;
+                await using var refusedStore = _store.LightweightSession(AdminTenant);
+                refusedStore.Store(refusedSession);
+                await refusedStore.SaveChangesAsync(ct);
+                return refusedSession;
+            }
+        }
         await using var sess = _store.LightweightSession(AdminTenant);
         var id = SessionIdFor(scopeId);
         var session = await sess.LoadAsync<AgentSession>(id, ct)
@@ -166,14 +187,50 @@ public sealed class AgentService
             return;
         }
 
-        var snapshot = await BuildTenantSnapshotAsync(ct);
+        var ownerId = UserIdFromSessionId(session.Id);
+        var budgetLimits = Services.Incubator.AgentBudgetCatalog.Scale;
+        if (ownerId is Guid uid)
+        {
+            if (_store is null)
+            {
+                budgetLimits = Services.Incubator.AgentBudgetCatalog.Spark;
+            }
+            else
+            {
+                var reservation = await new Services.Incubator.StudioTierService(_store)
+                    .ReserveAgentAsync(uid, Services.Incubator.AgentBudgetMeter.Messages, ct);
+                budgetLimits = reservation.Limits;
+                if (!reservation.Allowed)
+                {
+                    session.Turns.Add(new AgentTurn
+                    {
+                        Role = "assistant",
+                        Text = Services.Incubator.AgentBudgetPolicy.RefusalText(reservation.Refusal!)
+                    });
+                    return;
+                }
+            }
+        }
+
+        var snapshot = await BuildTenantSnapshotAsync(ownerId, ct);
+        var basePrompt = BuildSystemPrompt("");
+        var snapshotCap = Math.Max(0, budgetLimits.SystemPromptChars - basePrompt.Length - 2);
+        if (snapshot.Length > snapshotCap)
+            snapshot = Services.Incubator.AgentBudgetPolicy.TrimText(snapshot, snapshotCap);
         var system   = BuildSystemPrompt(snapshot);
-        var messages = BuildAbstractMessages(session);
+        if (system.Length > budgetLimits.SystemPromptChars)
+            system = Services.Incubator.AgentBudgetPolicy.TrimText(system, budgetLimits.SystemPromptChars);
+        var inputBudget = Math.Max(512,
+            budgetLimits.InputTokens - Services.Incubator.AgentBudgetPolicy.EstimateTokens(system));
+        var messages = Services.Incubator.AgentBudgetPolicy.TrimMessages(
+            BuildAbstractMessages(session), inputBudget);
         var tools    = BuildAbstractTools();
+        var request  = new AgentRequest(system, messages, tools, _model, MaxTokens: 2048);
+        if (budgetLimits.OutputTokens < request.MaxTokens)
+            request = request with { MaxTokens = budgetLimits.OutputTokens };
 
         // ‏(‏2026-11-12، W13-6·١٥ — ADR-051 §١٩): النِداءُ مَعدودٌ عَلى المَنَصَّة — وَكيلُ التَصميمِ يَعمَلُ عَلى مُستَوى المَنَصَّةِ لا لِمَتجَر.
-        var resp = await _backend.CallAsync(ModelCalls.Platform(),
-            new AgentRequest(system, messages, tools, _model, MaxTokens: 2048), ct);
+        var resp = await _backend.CallAsync(ModelCalls.Platform(), request, ct);
 
         // ─── سَطرُ القياس — قَبلَ فَرعِ الخَطَأ ────────────────────
         // مُحادَثَةُ الوَكيلِ هي المُنفِقُ الوَحيدُ المُثَبَّتُ بِلا
@@ -222,11 +279,14 @@ public sealed class AgentService
         });
     }
 
-    private async Task<string> BuildTenantSnapshotAsync(CancellationToken ct)
+    private async Task<string> BuildTenantSnapshotAsync(Guid? ownerId, CancellationToken ct)
     {
         await using var q = _store.QuerySession();
         var tenants = await q.Query<Tenant>().ToListAsync(ct);
-        if (tenants.Count == 0) return "(لا مُستَأجِرين بَعد.)";
+        if (ownerId is Guid owner)
+            tenants = tenants.Where(t => t.OwnerUserId == owner).ToList();
+        if (tenants.Count == 0)
+            return ownerId is null ? "(لا مُستَأجِرين بَعد.)" : "(لا مَتاجِرَ لِهَذا الحِسابِ بَعد.)";
         var sb = new StringBuilder();
         foreach (var t in tenants)
         {
@@ -852,16 +912,17 @@ public sealed class AgentToolExecutor
                     return (false, $"غَير مَسموح: لا تَملِك المَتجَر «{slug}». يُمكِن لِكُلّ رائِد أَعمال تَعديل تَطبيقاته فَقَط.");
             }
 
+            var inputChars = inputJson.Length;
             return toolName switch
             {
                 "create_tenant"  => await CreateTenantAsync(root, ownerUserId, createdBy, ct),
-                "set_categories" => await SetCategoriesAsync(root, ct),
-                "set_branding"   => await SetBrandingAsync(root, ct),
-                "set_regions"    => await SetRegionsAsync(root, ct),
-                "set_roles"      => await SetRolesAsync(root, roleSet, ct),
-                "define_role"    => await DefineRoleAsync(root, ct),
-                "set_attributes" => await SetAttributesAsync(root, ct),
-                "set_pwa"        => await SetPwaAsync(root, ct),
+                "set_categories" => await SetCategoriesAsync(root, ownerUserId, inputChars, ct),
+                "set_branding"   => await SetBrandingAsync(root, ownerUserId, inputChars, ct),
+                "set_regions"    => await SetRegionsAsync(root, ownerUserId, inputChars, ct),
+                "set_roles"      => await SetRolesAsync(root, roleSet, ownerUserId, inputChars, ct),
+                "define_role"    => await DefineRoleAsync(root, ownerUserId, inputChars, ct),
+                "set_attributes" => await SetAttributesAsync(root, ownerUserId, inputChars, ct),
+                "set_pwa"        => await SetPwaAsync(root, ownerUserId, inputChars, ct),
                 _ => (false, $"أَداة غَير مَعروفَة: {toolName}")
             };
         }
@@ -873,6 +934,23 @@ public sealed class AgentToolExecutor
 
     /// <summary>مِفتاحُ رَدِّ <c>create_tenant</c> عِندَ حَدِّ المَتاجِر — «{0} مِن {1}» = <c>Used</c> و<c>Limit</c> مِن <c>CheckBuildAsync</c>.</summary>
     public const string StoreLimitRefusalKey = "studio.agent.err_store_limit";
+
+    private async Task<string?> RefuseAgentEditAsync(
+        Guid? ownerUserId, int inputChars, CancellationToken ct)
+    {
+        if (ownerUserId is not Guid owner) return null;
+        var tierService = new Services.Incubator.StudioTierService(_store);
+        var limits = await tierService.AgentLimitsAsync(owner, ct);
+        if (inputChars > limits.EditChars)
+            return string.Format(
+                LocaleCatalog.Text(LocaleCatalog.Arabic, "studio.agent.err_edit_too_long"),
+                limits.EditChars);
+        var reservation = await tierService.ReserveAgentAsync(
+            owner, [Services.Incubator.AgentBudgetMeter.Works, Services.Incubator.AgentBudgetMeter.Edits], ct);
+        return reservation.Allowed
+            ? null
+            : Services.Incubator.AgentBudgetPolicy.RefusalText(reservation.Refusal!);
+    }
 
     private async Task<(bool, string)> CreateTenantAsync(JsonElement root, Guid? ownerUserId, Guid? createdBy, CancellationToken ct)
     {
@@ -962,9 +1040,13 @@ public sealed class AgentToolExecutor
         // وسُلطَةُ المُشرِفِ (`ownerUserId == null`) لا تُعَدُّ فَتَكتُبُ وَحدَها كَما كانَت.
         if (ownerUserId is Guid counted)
         {
-            var birth = await tierService.RecordStoreBuiltAsync(counted, Insert, ct);
+            var birth = await tierService.RecordStoreBuiltAsync(counted, Insert, ct, countAgentWork: true);
             if (birth.Outcome == Services.Incubator.StudioTierService.StoreBirthOutcome.SlugTaken) return (false, taken);
             if (birth.Outcome == Services.Incubator.StudioTierService.StoreBirthOutcome.QuotaReached) return LimitRefusal(birth.Gate);
+            if (birth.Outcome == Services.Incubator.StudioTierService.StoreBirthOutcome.WorkBudgetReached)
+                return (false, birth.Budget is null
+                    ? LocaleCatalog.Text(LocaleCatalog.Arabic, "studio.agent.work_exhausted")
+                    : Services.Incubator.AgentBudgetPolicy.RefusalText(birth.Budget));
             if (birth.Outcome == Services.Incubator.StudioTierService.StoreBirthOutcome.Born) await tierService.EnsureTrialPlanAsync(counted, slug, ct);
         }
         else
@@ -985,7 +1067,8 @@ public sealed class AgentToolExecutor
                     .Where(x => !string.IsNullOrEmpty(x))));
     }
 
-    private async Task<(bool, string)> SetCategoriesAsync(JsonElement root, CancellationToken ct)
+    private async Task<(bool, string)> SetCategoriesAsync(
+        JsonElement root, Guid? ownerUserId, int inputChars, CancellationToken ct)
     {
         var slug = Str(root, "slug").ToLowerInvariant();
         var cats = ParseCategories(root);
@@ -995,13 +1078,16 @@ public sealed class AgentToolExecutor
         await using var s = _store.LightweightSession();
         var t = await s.LoadAsync<Tenant>(slug, ct);
         if (t is null) return (false, "المَتجَر غَير مَوجود.");
+        if (await RefuseAgentEditAsync(ownerUserId, inputChars, ct) is { } budgetRefused)
+            return (false, budgetRefused);
         t.Categories = cats;
         s.Store(t);
         await s.SaveChangesAsync(ct);
         return (true, $"تَمّ تَحديث «{slug}» إلى {cats.Count} فِئَات.");
     }
 
-    private async Task<(bool, string)> SetBrandingAsync(JsonElement root, CancellationToken ct)
+    private async Task<(bool, string)> SetBrandingAsync(
+        JsonElement root, Guid? ownerUserId, int inputChars, CancellationToken ct)
     {
         var slug = Str(root, "slug").ToLowerInvariant();
         await using var s = _store.LightweightSession();
@@ -1027,6 +1113,8 @@ public sealed class AgentToolExecutor
                 return (false, "channel غَير صالِح.");
             t.AuthChannel = channel;
         }
+        if (await RefuseAgentEditAsync(ownerUserId, inputChars, ct) is { } budgetRefused)
+            return (false, budgetRefused);
         s.Store(t);
         await s.SaveChangesAsync(ct);
         return (true, $"تَمّ تَحديث هُويَّة «{slug}».");
@@ -1044,7 +1132,7 @@ public sealed class AgentToolExecutor
     /// بِحَرف.</para>
     /// </summary>
     private async Task<(bool, string)> SetRolesAsync(
-        JsonElement root, TenantRoleSet roleSet, CancellationToken ct)
+        JsonElement root, TenantRoleSet roleSet, Guid? ownerUserId, int inputChars, CancellationToken ct)
     {
         var slug = Str(root, "slug").ToLowerInvariant();
         if (!root.TryGetProperty("roles", out var arr) || arr.ValueKind != JsonValueKind.Array)
@@ -1079,6 +1167,8 @@ public sealed class AgentToolExecutor
         if (await Services.TenantConfig.RoleHostCollision.FirstTakenAsync(s, slug, roles.Select(x => x.CatalogSlug).Where(c => !held.Contains(c)), ct) is { } takenHost)
             // ‏(‏2026-11-11، مُراجَعَةُ إغلاقِ W13-4 · C2b-P3-03 — يُلحَقُ) النَصُّ مِن مِفتاحِ السَطحَينِ القائِم (القاعِدَة ١١) — كانَ جُملَةً حَرفِيَّةً جَديدَة.
             return (false, $"{Services.TenantConfig.TenantConfigCodes.RoleHostTaken}: {LocaleCatalog.Text(LocaleCatalog.Arabic, RoleHostTakenKey)}");
+        if (await RefuseAgentEditAsync(ownerUserId, inputChars, ct) is { } budgetRefused)
+            return (false, budgetRefused);
         t.Roles = roles;
         s.Store(t);
         await s.SaveChangesAsync(ct);
@@ -1086,7 +1176,8 @@ public sealed class AgentToolExecutor
                     + string.Join(", ", roles.Select(r => r.Slug)));
     }
 
-    private async Task<(bool, string)> SetRegionsAsync(JsonElement root, CancellationToken ct)
+    private async Task<(bool, string)> SetRegionsAsync(
+        JsonElement root, Guid? ownerUserId, int inputChars, CancellationToken ct)
     {
         var slug = Str(root, "slug").ToLowerInvariant();
         if (!root.TryGetProperty("cities", out var citiesArr) ||
@@ -1096,6 +1187,8 @@ public sealed class AgentToolExecutor
         await using var sgl = _store.QuerySession();
         var t = await sgl.LoadAsync<Tenant>(slug, ct);
         if (t is null) return (false, "المَتجَر غَير مَوجود.");
+        if (await RefuseAgentEditAsync(ownerUserId, inputChars, ct) is { } budgetRefused)
+            return (false, budgetRefused);
 
         await using var s = _store.LightweightSession(slug);
         var existing = await s.Query<ImportedRecord>()
@@ -1148,7 +1241,8 @@ public sealed class AgentToolExecutor
         return (true, $"تَمّ تَحديث «{slug}» إلى {cityCount} مُدُن، {distCount} أَحياء.");
     }
 
-    private async Task<(bool, string)> SetPwaAsync(JsonElement root, CancellationToken ct)
+    private async Task<(bool, string)> SetPwaAsync(
+        JsonElement root, Guid? ownerUserId, int inputChars, CancellationToken ct)
     {
         var slug = Str(root, "slug").ToLowerInvariant();
         var roleSlug = Str(root, "role").ToLowerInvariant();
@@ -1191,12 +1285,15 @@ public sealed class AgentToolExecutor
         }
         if (changed.Count == 0) return (true, "لا تَغيير.");
 
+        if (await RefuseAgentEditAsync(ownerUserId, inputChars, ct) is { } budgetRefused)
+            return (false, budgetRefused);
         s.Store(t);
         await s.SaveChangesAsync(ct);
         return (true, $"تَمّ تَحديث PWA «{roleSlug}»: {string.Join("، ", changed)}.");
     }
 
-    private async Task<(bool, string)> SetAttributesAsync(JsonElement root, CancellationToken ct)
+    private async Task<(bool, string)> SetAttributesAsync(
+        JsonElement root, Guid? ownerUserId, int inputChars, CancellationToken ct)
     {
         var slug = Str(root, "slug").ToLowerInvariant();
         var scopeStr = Str(root, "scope_id");
@@ -1209,6 +1306,8 @@ public sealed class AgentToolExecutor
         await using var sgl = _store.QuerySession();
         var t = await sgl.LoadAsync<Tenant>(slug, ct);
         if (t is null) return (false, "المَتجَر غَير مَوجود.");
+        if (await RefuseAgentEditAsync(ownerUserId, inputChars, ct) is { } budgetRefused)
+            return (false, budgetRefused);
 
         await using var s = _store.LightweightSession(slug);
         var allMappings = await s.Query<ImportedRecord>()
@@ -1325,7 +1424,8 @@ public sealed class AgentToolExecutor
     /// يَقول «بَدِّل الصَلاحِيَّة»، و<c>slug_shadows_platform_catalog</c>
     /// يَقول «بَدِّل الاسم». هذا هو نَفس عَقد بَقِيَّة الأَدَوات.</para>
     /// </summary>
-    private async Task<(bool, string)> DefineRoleAsync(JsonElement root, CancellationToken ct)
+    private async Task<(bool, string)> DefineRoleAsync(
+        JsonElement root, Guid? ownerUserId, int inputChars, CancellationToken ct)
     {
         var slug = Str(root, "slug").ToLowerInvariant();
         if (!root.TryGetProperty("definition", out var defEl) ||
@@ -1362,6 +1462,9 @@ public sealed class AgentToolExecutor
             var t = await qs.LoadAsync<Tenant>(slug, ct);
             if (t is null) return (false, $"المَتجَر «{slug}» غَير مَوجود.");
         }
+
+        if (await RefuseAgentEditAsync(ownerUserId, inputChars, ct) is { } budgetRefused)
+            return (false, budgetRefused);
 
         var (ok, msg) = await _roles.ProposeAsync(
             slug, parsed.Slug, definitionJson, by: "agent:define_role", ct);

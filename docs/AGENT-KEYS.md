@@ -248,28 +248,27 @@ API Key","code":"invalid_api_key"}` — **لَيسَ جِسمَ OpenAI**. ورِ
 [`LLM-ALTERNATIVES.md`](LLM-ALTERNATIVES.md). وما يَعني هذِه الصَفحَةَ
 هُوَ **شَكلُ التَهيئَةِ لِكُلٍّ**:
 
-| البَديل | `Provider` | `BaseUrl` | مَجّانِيّ؟ | السِعر المَنشور (‏$/مَليون: دَخل / خَرج) |
+| البَديل | `Provider` | `BaseUrl` | مَجّانِيّ؟ | السِعرُ/المُلاحَظَة (راجِع لَوْحَةَ المُزَوِّد) |
 |---|---|---|---|---|
-| **Gemini** | `gemini` | **يُترَك فارِغاً** | طَبَقَةٌ مَجّانِيَّة — **لا تَصلُحُ إنتاجاً**، انظُر أَدناه | `gemini-2.5-flash-lite` ‏0.10 / 0.40 (‏دُفعَةً: ‏0.05 / 0.20) |
-| **DeepSeek** | `openai` | `https://api.deepseek.com` | لا | `deepseek-v4-flash` ‏0.22 / 0.66 خارِجَ الذُروَة · **‏0.007 عِندَ إصابَةِ الكاش** |
-| **Groq** | `openai` | `https://api.groq.com/openai` | نَعَم، وضَيِّقَةٌ جِدّاً | `gpt-oss-20b` ‏0.075 / 0.30 · `gpt-oss-120b` ‏0.15 / 0.60 |
-| **OpenRouter** | `openai` | `https://openrouter.ai/api` | نَماذِجُ `:free` بِسَقفٍ يَوميّ | `qwen3.7-flash` ‏0.03 / 0.13 · `gpt-oss-20b` ‏0.03 / 0.13 |
-| **Mistral** | `openai` | `https://api.mistral.ai` | رَصيدٌ شَهرِيّ، حُدودُهُ غَيرُ مَنشورَة | `Mistral Small 4` ‏0.15 / 0.60 · `Large 3` ‏0.50 / 1.50 |
-| **Cerebras** | `openai` | `https://api.cerebras.ai` | تَجرِبَةٌ بِـ$5 · ‏5 طَلَبات/د | `gpt-oss-120b` ‏0.35 / 0.75 |
-| **OpenAI** | `openai` | **يُترَك فارِغاً** | لا | `gpt-5.6-luna` ‏0.20 / 1.20 (‏والسِياقُ الطَويلُ ضِعف) |
-| **Anthropic** | `anthropic` | **يُترَك فارِغاً** | لا | `Haiku 4.5` ‏1.00 / 5.00 · `Sonnet 5` ‏2.00 / 10.00 (‏كاش ‏0.1×) |
+| **Gemini** | `gemini` | **يُترَك فارِغاً** | طَبَقَةٌ مَجّانِيَّة — **لا تَصلُحُ إنتاجاً**، انظُر أَدناه | `gemini-2.5-flash-lite` حَوالي ‏0.10 / 0.40 لِكُلِّ مِليون |
+| **DeepSeek** | `openai` | `https://api.deepseek.com` | لا | مَدفوعٌ رَخيص؛ حَوالي ‏0.15 / 0.60 خارِجَ الذُروَة (تَحقَّق مِنَ التَسعيرِ وَاسمِ النَموذَجِ الحالي) |
+| **Groq** | `openai` | `https://api.groq.com/openai` | نَعَم، وَضَيِّقَةٌ جِدّاً | مَجّانِيّ: ‏~30/د · ‏1000/يَوم · ‏8000 تَوْكِن/د · ‏200k/يَوم لِكُلِّ نَموذَج. مَدفوع: عائلَةُ GPT-OSS (‏20B حَوالي ‏0.08 / 0.30 · ‏120B حَوالي ‏0.15 / 0.60) |
+| **OpenRouter** | `openai` | `https://openrouter.ai/api` | نَماذِجُ `:free` بِسَقفٍ يَوميّ | ‏~20/د · ‏50/يَوم بِلا رَصيدٍ مُشتَرى · ‏1000/يَوم مَعَ رَصيد؛ كَталوجُ النَماذِجِ يَتَغَيَّر |
+| **Mistral** | `openai` | `https://api.mistral.ai` | رَصيدٌ شَهرِيّ، حُدودُهُ غَيرُ مَنشورَة | راجِع لَوْحَةَ Mistral الحاليَّة |
+| **Cerebras** | `openai` | `https://api.cerebras.ai` | **لا** — رَصيدُ تَجرِبَةٍ مَرَّتَيْنِ ‏$5 يَنقَضي ‏~30 يَوماً | راجِع لَوْحَةَ Cerebras الحاليَّة |
+| **OpenAI** | `openai` | **يُترَك فارِغاً** | لا | راجِع لَوْحَةَ OpenAI الحاليَّة |
+| **Anthropic** | `anthropic` | **يُترَك فارِغاً** | لا | راجِع لَوْحَةَ Anthropic الحاليَّة |
 | **Ollama مَحَلِّيّ** | `openai` | `http://localhost:11434` | مَجّانِيٌّ تَماماً | — (‏`ApiKey` يُتَجاهَل) |
 
-<sub>قيسَ ‏2026-08-31 مِن صَفَحاتِ المُزَوِّدينَ المَنشورَة:
+<sub>رُوجِعَ ‏2026-12-23؛ الأَسعارُ وَأَسماءُ النَماذِجِ تَتَغَيَّرُ — التَحَقُّقُ مِن
+لَوْحَةِ المُزَوِّدِ شَرطٌ قَبلَ الإطلاق. المَصادِر:
 [Gemini](https://ai.google.dev/gemini-api/docs/pricing) ·
 [DeepSeek](https://api-docs.deepseek.com/quick_start/pricing) ·
 [Groq](https://console.groq.com/docs/rate-limits) ·
 [OpenRouter](https://openrouter.ai/docs/api-reference/limits) ·
-[Mistral](https://mistral.ai/pricing/api) ·
 [Cerebras](https://www.cerebras.ai/pricing) ·
 [OpenAI](https://developers.openai.com/api/docs/pricing) ·
-[Anthropic](https://platform.claude.com/docs/en/about-claude/pricing).
-الأَسعارُ تَتَغَيَّر — التارِيخُ جُزءٌ مِنَ الرَقَم.</sub>
+[Anthropic](https://platform.claude.com/docs/en/about-claude/pricing).</sub>
 
 ### وثَلاثَةُ قُيودٍ تَجارِيَّةٍ تُبطِلُ «المَجّانِيّ» هُنا
 
@@ -295,8 +294,9 @@ API Key","code":"invalid_api_key"}` — **لَيسَ جِسمَ OpenAI**. ورِ
 
 **والخُلاصَةُ العَمَلِيَّة**: الطَبَقاتُ المَجّانِيَّةُ لِلتَطويرِ
 والتَجرِبَة، **والإنتاجُ يُشتَرى**. وأَرخَصُ مَدفوعٍ كافٍ لِتَحليلٍ نَصِّيٍّ
-طَويلٍ هُوَ `gemini-2.5-flash-lite` (‏0.10 / 0.40، وسِياقٌ مَليون) أَو
-`deepseek-v4-flash` إن تَكَرَّرَتِ الوَثائِقُ فَأَصابَ الكاش.
+طَويلٍ هُوَ `gemini-2.5-flash-lite` (‏0.10 / 0.40، وسِياقٌ مَليون) أَو DeepSeek
+إن تَكَرَّرَتِ الوَثائِقُ. وَوَكيلُ التَصميمِ لا يَحتاجُ ذَكاءً مُتَقَدِّماً
+— فَعائلَةُ GPT-OSS الرَخيصَةُ عَلى Groq تَكفيهِ وَتُبقي التَكْلِفَةَ أَدنى.
 
 > **وتَنبيهٌ على طَبَقَةِ التَوافُقِ لَدى Anthropic**: لَها عُنوانٌ
 > مُتَوافِقٌ مَعَ OpenAI، **ولا تُستَعمَل** — تَوثيقُها يَقولُ إنَّها «‏not

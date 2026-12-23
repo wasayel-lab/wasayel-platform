@@ -2849,5 +2849,15 @@
   "admin.features.err_priority_invalid": "الأَوَّلِيَّةُ بَينَ 0 وَ3.",
   "admin.features.err_note_too_long": "الرَدُّ أَطوَلُ مِن 1000 حَرف.",
   "admin.features.err_not_found": "طَلَبُ المَيزَةِ غَيرُ مَوجود.",
-  "admin.features.err_failed": "لَم يُحفَظِ التَحديث."
+  "admin.features.err_failed": "لَم يُحفَظِ التَحديث.",
+  "studio.agent.err_budget": "بَلَغتَ حَدَّ {0} ({1}: {2} مِن {3}).",
+  "studio.agent.err_message_too_long": "الرِسالَةُ أَطوَلُ مِن {0} حَرف.",
+  "studio.agent.err_edit_too_long": "التَعديلُ أَكبَرُ مِن {0} حَرف.",
+  "studio.agent.day": "اليَوم",
+  "studio.agent.week": "هذا الأُسبوع",
+  "studio.agent.month": "هذا الشَهر",
+  "studio.agent.messages": "الرَسائِل",
+  "studio.agent.works": "الأَعمال",
+  "studio.agent.edits": "التَعديلات",
+  "studio.agent.work_exhausted": "بَلَغتَ حَدَّ أَعمالِ الوَكيلِ اليَوم."
 }

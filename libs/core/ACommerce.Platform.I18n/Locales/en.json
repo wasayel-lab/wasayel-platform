@@ -367,5 +367,15 @@
   "admin.features.err_priority_invalid": "Priority must be between 0 and 3.",
   "admin.features.err_note_too_long": "The reply is longer than 1,000 characters.",
   "admin.features.err_not_found": "The feature request was not found.",
-  "admin.features.err_failed": "The update was not saved."
+  "admin.features.err_failed": "The update was not saved.",
+  "studio.agent.err_budget": "You reached the {0} limit ({1}: {2} of {3}).",
+  "studio.agent.err_message_too_long": "The message is longer than {0} characters.",
+  "studio.agent.err_edit_too_long": "The edit is larger than {0} characters.",
+  "studio.agent.day": "today",
+  "studio.agent.week": "this week",
+  "studio.agent.month": "this month",
+  "studio.agent.messages": "messages",
+  "studio.agent.works": "actions",
+  "studio.agent.edits": "edits",
+  "studio.agent.work_exhausted": "You reached today's agent actions limit."
 }

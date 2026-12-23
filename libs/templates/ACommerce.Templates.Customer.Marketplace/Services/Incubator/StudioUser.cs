@@ -40,6 +40,20 @@ public sealed class StudioUser
     public int RefinesUsed { get; set; }
     public int StoresBuilt { get; set; }
 
+    // ─── ميزانِيَّةُ الوَكيل: نَوافِذُ يَوم/أُسبوع/شَهر ─────────────────
+    public string AgentDayKey { get; set; } = "";
+    public string AgentWeekKey { get; set; } = "";
+    public string AgentMonthKey { get; set; } = "";
+    public int AgentMessagesDay { get; set; }
+    public int AgentMessagesWeek { get; set; }
+    public int AgentMessagesMonth { get; set; }
+    public int AgentWorksDay { get; set; }
+    public int AgentWorksWeek { get; set; }
+    public int AgentWorksMonth { get; set; }
+    public int AgentEditsDay { get; set; }
+    public int AgentEditsWeek { get; set; }
+    public int AgentEditsMonth { get; set; }
+
     /// <summary>مُشرِف المَنصَّة — يَستَطيع الوُصول لِـ /admin ولوحَة
     /// المُراقَبَة. أَوَّل مُستَخدِم يُسَجِّل يَحصُل عَلَيها تِلقائيّاً (ميزَة
     /// MVP لِيَكون لَدَيك platform-admin مَوجود مِن البِدايَة).</summary>
