@@ -120,12 +120,12 @@
                                                 <button type="button" class="st-btn st-btn-primary"
                                                         @onclick="() => ApplyAsync(toolIdCapture)"
                                                         disabled="@isWorking">
-                                                    <AcIcon Name="check" Size="14" /> @L.Markup("agent.chat.apply")@((MarkupString)"\n                                                ")
+                                                    <AcIcon Name="check" Size="14" /> @L.Markup("agent.chat.apply")
                                                 </button>
                                                 <button type="button" class="st-btn st-btn-ghost"
                                                         @onclick="() => RejectAsync(toolIdCapture)"
                                                         disabled="@isWorking">
-                                                    <AcIcon Name="x" Size="14" /> @L.Markup("agent.chat.reject")@((MarkupString)"\n                                                ")
+                                                    <AcIcon Name="x" Size="14" /> @L.Markup("agent.chat.reject")
                                                 </button>
                                             </div>
                                         }
@@ -141,8 +141,7 @@
                     <div class="acm-agent-turn is-assistant">
                         <div class="acm-agent-avatar"><AcIcon Name="message" Size="24" /></div>
                         <div class="acm-agent-body">
-                            <div class="acm-agent-text" style="font-style:italic;color:var(--st-muted);">@((MarkupString)"\n                                ")@L.Markup("agent.chat.thinking")@((MarkupString)"\n                            ")
-                            </div>
+                            <div class="acm-agent-text" style="font-style:italic;color:var(--st-muted);">@L.Markup("agent.chat.thinking")</div>
                         </div>
                     </div>
                 }
@@ -157,11 +156,11 @@
                     <button type="button" id="studio-agent-send" class="st-btn st-btn-primary"
                             @onclick="SendAsync"
                             disabled="@(isWorking || string.IsNullOrWhiteSpace(newMessage))">
-                        <AcIcon Name="send" Size="16" /> @L.Markup("agent.chat.send")@((MarkupString)"\n                    ")
+                        <AcIcon Name="send" Size="16" /> @L.Markup("agent.chat.send")
                     </button>
                     <button type="button" class="st-btn st-btn-ghost"
                             @onclick="ResetAsync" disabled="@isWorking">
-                        <AcIcon Name="x" Size="14" /> @L.Markup("studio.agent.clear")@((MarkupString)"\n                    ")
+                        <AcIcon Name="x" Size="14" /> @L.Markup("studio.agent.clear")
                     </button>
                 </div>
             </div>

@@ -18,8 +18,8 @@ public static class PlatformSubscriptionPricing
     public const decimal AnnualUsd = 1000m;
     public const int FirstMonthDiscountPercent = 50;
     public const int TrialDays = 3;
-    public const int MaxTrialApps = 1;
-    public const int MaxTrialRoles = 2;
+    public const int MaxTrialApps = 2;
+    public const int MaxTrialRoles = 5;
 
     /// <summary>قيمَةُ الخَصمِ عَلى أَوَّلِ فاتورَةٍ بِالدولار — نِصفُ الشَهرِيّ.</summary>
     public static decimal FirstInvoiceDiscountUsd => MonthlyUsd * FirstMonthDiscountPercent / 100m;

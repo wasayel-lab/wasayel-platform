@@ -591,10 +591,6 @@ public sealed class StudioTierService
         var tenant = await s.LoadAsync<Tenant>(slug, ct);
         if (tenant is null || tenant.OwnerUserId != ownerId) return;
 
-        if (!string.IsNullOrWhiteSpace(user!.TrialTenantSlug)
-            && !string.Equals(user.TrialTenantSlug, slug, StringComparison.Ordinal))
-            return;
-
         var existing = await s.LoadAsync<TenantPlan>(slug, ct);
         if (existing is not null)
         {
@@ -610,10 +606,21 @@ public sealed class StudioTierService
             return;
         }
 
+        // الفَترَةُ تَشمَلُ كُلَّ تَطبيقٍ يَفتَحُه صاحِبُها خِلالَها — الأَوَّلُ يُثبِّتُ التَجرِبَة،
+        // والثاني يَأخُذُ خُطَّةَ الفَترَةِ نَفسَها ما دامَت لَم تَنقَضِ ولَم تُستَبدَل بِخُطَّةٍ مَدفوعَة.
+        if (!string.IsNullOrWhiteSpace(user!.TrialTenantSlug)
+            && !string.Equals(user.TrialTenantSlug, slug, StringComparison.Ordinal))
+        {
+            var anchor = await s.LoadAsync<TenantPlan>(user.TrialTenantSlug, ct);
+            if (anchor is not null
+                && (anchor.Status == PlatformPlanStatuses.Stopped
+                    || StudioTrialPolicy.PlanReplacesTrial(user, anchor))) return;
+        }
+
         var plan = StudioTrialPolicy.TrialPlanFor(slug, user, DateTime.UtcNow);
         if (!TenantPlanPolicy.IsValid(plan)) return;
         s.Store(plan);
-        user.TrialTenantSlug = slug;
+        if (string.IsNullOrEmpty(user.TrialTenantSlug)) user.TrialTenantSlug = slug;
         s.Store(user);
         try { await s.SaveChangesAsync(ct); }
         catch (Exception ex) when (Holds<JasperFx.ConcurrencyException>(ex)

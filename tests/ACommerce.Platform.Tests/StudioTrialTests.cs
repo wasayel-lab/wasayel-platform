@@ -25,7 +25,7 @@ public sealed class StudioTrialTests
     }
 
     [Fact]
-    public void Trial_allows_one_app_then_zero_after_expiry_without_subscription()
+    public void Trial_allows_two_apps_then_zero_after_expiry_without_subscription()
     {
         var user = new StudioUser { Id = Guid.NewGuid(), TrialTenantSlug = "my-store" };
         StudioTrialPolicy.StartTrial(user, Now);
@@ -33,7 +33,7 @@ public sealed class StudioTrialTests
 
         Assert.Equal(StudioTrialPolicy.MaxApps, StudioTrialPolicy.EffectiveStoreLimit(user, trialPlan, 40, Now));
         Assert.Equal(0, StudioTrialPolicy.EffectiveStoreLimit(user, trialPlan, 40, Now.AddDays(4)));
-        Assert.Equal(1, StudioTrialPolicy.EffectiveStoreLimit(user, trialPlan, 40, Now));
+        Assert.Equal(2, StudioTrialPolicy.EffectiveStoreLimit(user, trialPlan, 40, Now));
         var noTrial = new StudioUser { Id = Guid.NewGuid() };
         Assert.Equal(40, StudioTrialPolicy.EffectiveStoreLimit(noTrial, null, 40, Now.AddDays(4)));
 
@@ -89,10 +89,18 @@ public sealed class StudioTrialTests
         await svc.EnsureTrialPlanAsync(other.Id, "foreign-store");
         Assert.Null(world.Read<TenantPlan>("foreign-store"));
         Assert.Equal("", other.TrialTenantSlug);
+
+        world.Put(new Tenant { Id = "second-store", Name = "الثاني", OwnerUserId = owner.Id });
+        await svc.EnsureTrialPlanAsync(owner.Id, "second-store");
+        var secondPlan = world.Read<TenantPlan>("second-store");
+        Assert.NotNull(secondPlan);
+        Assert.Equal(StudioTrialPolicy.TrialSetBy, secondPlan!.SetBy);
+        Assert.Equal(owner.TrialEndsAtUtc, secondPlan.ExpiresAt);
+        Assert.Equal("trial-store", owner.TrialTenantSlug);
     }
 
     [Fact]
-    public async Task Trial_store_roles_are_trimmed_to_two_until_a_paid_plan_replaces_the_trial()
+    public async Task Trial_store_roles_are_trimmed_to_five_until_a_paid_plan_replaces_the_trial()
     {
         var owner = new StudioUser { Id = Guid.NewGuid(), TrialTenantSlug = "trial-store" };
         StudioTrialPolicy.StartTrial(owner, Now);
@@ -107,11 +115,15 @@ public sealed class StudioTrialTests
                 new() { CatalogSlug = "customer" },
                 new() { CatalogSlug = "vendor" },
                 new() { CatalogSlug = "tenant_admin" },
+                new() { CatalogSlug = "driver" },
+                new() { CatalogSlug = "rider" },
+                new() { CatalogSlug = "seller" },
+                new() { CatalogSlug = "service_provider" },
             ],
         };
 
         await svc.PrepareTrialTenantAsync(owner.Id, tenant);
-        Assert.Equal(2, tenant.Roles.Count);
+        Assert.Equal(5, tenant.Roles.Count);
 
         world.Put(new TenantPlan
         {
@@ -178,7 +190,7 @@ public sealed class StudioTrialTests
     }
 
     [Fact]
-    public async Task Role_limit_is_two_only_for_an_active_trial_tenant_owner()
+    public async Task Role_limit_is_five_only_for_an_active_trial_tenant_owner()
     {
         var owner = new StudioUser { Id = Guid.NewGuid(), TrialTenantSlug = "trial-store" };
         StudioTrialPolicy.StartTrial(owner, Now);
@@ -187,7 +199,7 @@ public sealed class StudioTrialTests
         world.Put(owner);
         world.Put(StudioTrialPolicy.TrialPlanFor("trial-store", owner, Now));
 
-        Assert.Equal(2, await StudioTrialPolicy.RoleLimitForTenantAsync(world.Store, "trial-store"));
+        Assert.Equal(5, await StudioTrialPolicy.RoleLimitForTenantAsync(world.Store, "trial-store"));
 
         world.Put(new TenantPlan
         {

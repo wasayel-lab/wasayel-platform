@@ -7,8 +7,8 @@ namespace ACommerce.Templates.Customer.Marketplace.Services.Incubator;
 public static class StudioTrialPolicy
 {
     public const int TrialDays = 3;
-    public const int MaxApps = 1;
-    public const int MaxRoles = 2;
+    public const int MaxApps = 2;
+    public const int MaxRoles = 5;
     public const string TrialSetBy = "studio-trial";
     public const string TrialPlanId = "manual";
 
