@@ -11,7 +11,7 @@ namespace ACommerce.Platform.Tests;
 
 public class AgentToolValidatorTests
 {
-    // ── حُمولات صالِحَة دُنيا — واحِدَة لِكُلّ أَداة مِن السَّبع ──
+    // ── حُمولات صالِحَة دُنيا — واحِدَة لِكُلّ أَداة مِن الثَّمان ──
     public static TheoryData<string, string> MinimalValidPayloads => new()
     {
         {
@@ -35,7 +35,11 @@ public class AgentToolValidatorTests
             "set_attributes",
             """{"slug":"demo","scope_id":"00000000-0000-0000-0000-000000000f01","definitions":[{"code":"color","name":"اللَّون","type":"Text"}]}"""
         },
-        { "set_pwa", """{"slug":"demo","role":"customer"}""" }
+        { "set_pwa", """{"slug":"demo","role":"customer"}""" },
+        {
+            "set_features",
+            """{"slug":"demo","features":[{"key":"notifications","providers":["notifications_sms","notifications_email"]},{"key":"shipping","providers":["shipping_standard"]}]}"""
+        }
     };
 
     [Theory]
@@ -101,6 +105,30 @@ public class AgentToolValidatorTests
             $$"""{"slug":"demo","roles":["{{slug}}"],"default_role":"{{slug}}"}""");
         Assert.True(result.IsValid,
             $"الدَور «{slug}» في الكاتالوج ورُفِض: {string.Join(" | ", result.Errors)}");
+    }
+
+    [Fact]
+    public void SetFeatures_PaymentFeature_IsNotSelectableByAgent()
+    {
+        var result = AgentToolValidator.Validate("set_features",
+            """{"slug":"demo","features":[{"key":"payments","providers":["made_up_payment_provider"]}]}""");
+        AssertFails(result);
+    }
+
+    [Fact]
+    public void SetFeatures_UnknownProvider_Fails()
+    {
+        var result = AgentToolValidator.Validate("set_features",
+            """{"slug":"demo","features":[{"key":"shipping","providers":["made_up_carrier"]}]}""");
+        AssertFails(result);
+    }
+
+    [Fact]
+    public void SetFeatures_SecretOrExtraFields_AreRejected()
+    {
+        var result = AgentToolValidator.Validate("set_features",
+            """{"slug":"demo","features":[{"key":"sms","providers":["sms_twilio_primary"],"values":{"auth_token":"secret"}}]}""");
+        AssertFails(result);
     }
 
     [Fact]

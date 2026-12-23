@@ -1,0 +1,165 @@
+@using ACommerce.Platform.Providers
+@using ACommerce.Templates.Customer.Marketplace.Services.Features
+@inject L L
+@inject ACommerce.Kit.Culture.ICultureContext Culture
+@inject Services.Features.TenantFeatureService Features
+@inject Services.TenantProviderService Providers
+@inject ProviderVault Vault
+
+<div class="st-section-title" style="margin-top:26px;">@L.Markup("studio.features.heading")</div>
+<p style="color:var(--st-muted);font-size:13px;margin:0 0 14px;line-height:1.8;">@L.Markup("studio.features.intro")</p>
+
+@if (errorKey is not null)
+{
+    <div class="st-chip st-chip-danger" style="margin-bottom:14px;">@L.Markup(errorKey)</div>
+}
+else if (noticeKey is not null)
+{
+    <div class="st-chip st-chip-success" style="margin-bottom:14px;">@L.Markup(noticeKey)</div>
+}
+
+@foreach (var feature in FeatureCatalog.All)
+{
+    var rows = entries.Where(e => e.FeatureKey == feature.Key).ToList();
+    var offered = FeatureBindSurface.Offered(feature, Vault);
+
+    <div class="st-card" style="margin-bottom:18px;">
+        <div class="studio-list-body" style="margin-bottom:8px;">
+            <strong style="font-size:16px;">@ProviderText.Get(feature.Label, L.Lang)</strong>
+            <span class="st-chip">@L.Markup(CardinalityKey(feature.Cardinality))</span>
+        </div>
+        <p style="color:var(--st-muted);font-size:13px;margin:0 0 12px;line-height:1.8;">@ProviderText.Get(feature.Description, L.Lang)</p>
+
+        @if (feature.ManagedCanonically)
+        {
+            <p class="st-chip st-chip-warning" style="margin:0 0 12px;width:100%;">@L.Markup("studio.features.payment_managed_note")</p>
+            <a class="st-btn st-btn-ghost" href="@($"/studio/apps/{Slug}/providers")">@L.Markup("studio.features.payment_open_canonical")</a>
+        }
+        else
+        {
+            @if (rows.Count == 0)
+            {
+                <p style="color:var(--st-muted);font-size:13px;margin:0 0 12px;">@L.Markup("studio.features.none_bound")</p>
+            }
+            else
+            {
+                @foreach (var entry in rows)
+                {
+                    var def = FeatureCatalog.FindProvider(feature.Key, entry.ProviderSlug);
+                    var label = def is null ? entry.ProviderSlug : ProviderText.Get(def.Label, L.Lang);
+                    <div style="border:1px solid var(--st-border, rgba(0,0,0,.08));border-radius:10px;padding:12px;margin-bottom:10px;">
+                        <div class="studio-list-body" style="margin-bottom:6px;">
+                            <strong>@label</strong>
+                            <span class="@(entry.IsActive ? "st-chip st-chip-success" : entry.IsPending ? "st-chip st-chip-warning" : "st-chip st-chip-danger")">
+                                @L.Markup(entry.IsActive ? "studio.features.state_active"
+                                        : entry.IsPending ? "studio.features.state_pending"
+                                        : "studio.features.state_revoked")
+                            </span>
+                            @if (entry.IsPending)
+                            {
+                                <span style="color:var(--st-muted);font-size:12px;">@L.Markup("studio.features.pending_note")</span>
+                            }
+                        </div>
+                        @if (def is not null)
+                        {
+                            @foreach (var f in def.Fields)
+                            {
+                                if (entry.Values.TryGetValue(f.Code, out var value))
+                                {
+                                    <div style="margin-top:6px;">
+                                        <span style="color:var(--st-muted);font-size:12px;">@ProviderText.Get(f.Label, L.Lang)</span>
+                                        <code style="display:block;direction:ltr;text-align:start;word-break:break-all;
+                                                     background:var(--st-bg);padding:6px 8px;border-radius:8px;">@FeatureBindSurface.Display(value)</code>
+                                    </div>
+                                }
+                            }
+                        }
+                        @if (entry.IsActive || entry.IsPending)
+                        {
+                            <form method="post" action="@($"/studio/apps/{Slug}/features/revoke")" style="margin-top:10px;">
+                                <input type="hidden" name="feature" value="@entry.FeatureKey" />
+                                <input type="hidden" name="provider" value="@entry.ProviderSlug" />
+                                <button type="submit" class="st-btn st-btn-ghost">@L.Markup("studio.features.revoke_action")</button>
+                            </form>
+                        }
+                    </div>
+                }
+            }
+
+            @foreach (var def in offered)
+            {
+                <form method="post" action="@($"/studio/apps/{Slug}/features/bind")"
+                      style="border:1px dashed var(--st-border, rgba(0,0,0,.14));border-radius:10px;padding:12px;margin-bottom:10px;">
+                    <input type="hidden" name="feature" value="@feature.Key" />
+                    <input type="hidden" name="provider" value="@def.Slug" />
+                    <strong style="display:block;margin-bottom:4px;">@ProviderText.Get(def.Label, L.Lang)</strong>
+                    <p style="color:var(--st-muted);font-size:13px;margin:0 0 8px;line-height:1.7;">@ProviderText.Get(def.Description, L.Lang)</p>
+
+                    @if (def.Fields.Count > 0)
+                    {
+                        <p style="font-size:13px;font-weight:600;margin:0 0 2px;">@L.Markup("studio.providers.required_keys_note")</p>
+                        @foreach (var f in def.Fields)
+                        {
+                            <label class="ac-chip-input-label" for="@($"{feature.Key}-{def.Slug}-{f.Code}")"
+                                   style="display:block;margin-top:8px;">@ProviderText.Get(f.Label, L.Lang)</label>
+                            <input class="ac-input" id="@($"{feature.Key}-{def.Slug}-{f.Code}")" name="@f.Code"
+                                   type="@Services.Providers.ProviderBindSurface.InputType(f)"
+                                   autocomplete="@Services.Providers.ProviderBindSurface.InputAutocomplete(f)"
+                                   dir="ltr" required="@f.IsRequired" />
+                        }
+                    }
+                    else
+                    {
+                        <p style="color:var(--st-muted);font-size:12px;margin:0 0 8px;">@L.Markup("studio.features.no_fields_note")</p>
+                    }
+
+                    <div style="margin-top:12px;">
+                        <button type="submit" class="st-btn st-btn-primary">@L.Markup("studio.features.bind_action")</button>
+                    </div>
+                </form>
+            }
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public string Slug { get; set; } = "";
+    [Parameter] public string? Err { get; set; }
+    [Parameter] public string? Bound { get; set; }
+    [Parameter] public string? Revoked { get; set; }
+
+    IReadOnlyList<FeatureBindingEntry> entries = [];
+    string? errorKey;
+    string? noticeKey;
+
+    protected override async Task OnInitializedAsync()
+    {
+        entries = await Features.EntriesAsync(Slug);
+        errorKey = ErrorKeyFor(Err);
+        noticeKey = Bound is not null ? "studio.features.bound_ok"
+                  : Revoked is not null ? "studio.features.revoked_ok"
+                  : null;
+    }
+
+    static string CardinalityKey(FeatureCardinality cardinality) => cardinality switch
+    {
+        FeatureCardinality.Single => "studio.features.card_single",
+        FeatureCardinality.PerOperation => "studio.features.card_per_operation",
+        _ => "studio.features.card_fanout"
+    };
+
+    static string? ErrorKeyFor(string? code) => code switch
+    {
+        "feature_unknown" => "studio.features.err_feature_unknown",
+        "provider_unknown" => "studio.features.err_provider_unknown",
+        "provider_not_bindable" => "studio.features.err_provider_not_bindable",
+        "payment_managed_canonically" => "studio.features.err_payment_canonical",
+        "binding_not_found" => "studio.features.err_binding_not_found",
+        FeatureBindSurface.VaultUnavailable => "studio.features.err_vault_unavailable",
+        ProviderValueValidator.Required => "studio.providers.err_field_required",
+        ProviderValueValidator.NotHttps => "studio.providers.err_not_https",
+        ProviderValueValidator.HostNotAllowed => "studio.providers.err_host_not_allowed",
+        ProviderValueValidator.PatternMismatch => "studio.providers.err_pattern",
+        _ => null
+    };
+}

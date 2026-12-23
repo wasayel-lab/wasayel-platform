@@ -9,6 +9,7 @@ using ACommerce.Platform.Shared.Metering;
 using ACommerce.Templates.Customer.Marketplace.Api;
 using ACommerce.Templates.Customer.Marketplace.Billing;
 using ACommerce.Templates.Customer.Marketplace.Gates;
+using ACommerce.Templates.Customer.Marketplace.Services.Features;
 using ACommerce.Templates.Customer.Marketplace.Services.TenantConfig;
 using ACommerce.Templates.Customer.Marketplace.Shipping;
 using Marten;
@@ -109,6 +110,15 @@ public static class MarketplaceTemplateExtensions
         // يَعبُرَ الطَلَبات، والعَزلُ يَقَع في جَلسَةِ السلاجِ لا في
         // عُمرِ الخِدمَة.
         services.AddSingleton<ACommerce.Templates.Customer.Marketplace.Services.TenantProviderService>();
+
+        // المَيَزاتُ المَرِنَة: خِدمَةُ الرَبطِ والتَّنفيذِ الآنيّ — كُلُّ مَيَزَةٍ
+        // تُشغِّلُ مُزَوِّداً أَو أَكثَرَ بِحَسَبِ عَدَدِها (مُزَوِّدٌ واحِدٌ
+        // لِلدَفعِ، واحِدٌ لِكُلِّ عَمَلِيَّةِ شَحنٍ، وَعِدَّةٌ مَعاً لِلرَسائِلِ).
+        services.AddSingleton<ACommerce.Templates.Customer.Marketplace.Services.Features.TenantFeatureService>();
+        services.AddSingleton<ACommerce.Templates.Customer.Marketplace.Services.Features.FeatureDispatchService>();
+        ACommerce.Platform.Shared.Metering.ProviderHttpExtensions.AddProviderHttp<ACommerce.Kit.Auth.Providers.Twilio.TwilioSmsChannel>(services);
+        ACommerce.Platform.Shared.Metering.ProviderHttpExtensions.AddProviderHttp<ACommerce.Kit.Auth.Providers.Brevo.BrevoEmailChannel>(services);
+        ACommerce.Platform.Shared.Metering.ProviderHttpExtensions.AddProviderHttp<ACommerce.Kit.Auth.Providers.Smtp.SmtpEmailChannel>(services);
 
         // خِزانَةُ أَسرارِ المُستَأجِر (‏ADR-032 الخُطوَتانِ 4 و7) — Singleton: المِفتاحُ
         // الرَئيسُ يُقرَأُ مَرَّةً مِن التَهيئَة (`Providers__Kek__v1`). وغِيابُه أَو
@@ -254,6 +264,11 @@ public static class MarketplaceTemplateExtensions
             // ومَدخَلُ البائِعِ الوَثيقَةُ نَفسُها بِمُعَرِّفٍ مُرَكَّبٍ `{capability}:{listing_owner}` (‏ADR-033 الخُطوَة 7، ‏2026-10-12) —
             // لا يُصادِفُ مُعَرِّفَ قُدرَة، ومُجموعَةُ المَتجَرِ تَتَجاوَزُه بِقاعِدَةٍ مُسَمّاة (`TenantProviderBinding.IsVendorEntryId`).
             opts.Schema.For<ACommerce.Platform.Providers.TenantProviderBinding>()
+                .Identity(x => x.Id);
+
+            // وَثيقَةُ مَيَزاتِ المَتجَرِ المَرِنَة — مَحصورَةٌ بِالمُستَأجِرِ
+            // كَجاراتِها، ومُعَرِّفُها ثابِتٌ واحِدٌ لِكُلِّ مَتجَر.
+            opts.Schema.For<Services.Features.FeatureConfigDocument>()
                 .Identity(x => x.Id);
 
             // والصَفقَةُ <b>بِتَزامُنٍ تَفاؤُلِيّ</b> (‏ADR-036، ‏2026-10-12): كِتابَتانِ قَرَأَتا النُسخَةَ نَفسَها لا تَمحو
@@ -4601,6 +4616,7 @@ public static class MarketplaceTemplateExtensions
         // ─── التَحَقُّقُ مِن الدَفعِ عِندَ بَوّابَةِ المَتجَر (‏ADR-032 الخُطوَة 9، ‏2026-10-12) ─────────────────
         // مِلَفٌّ مُنفَصِلٌ لِلسَبَبِ نَفسِه: نِطاقُ المُراجَعَةِ وسَقفُ النَزيفِ لَه وَحدَه. وصَفحَةُ العَودَةِ مُكَوِّنُ Razor لا نُقطَة.
         app.MapTenantGateway();
+        app.MapFeatureEndpoints();
 
         return app;
     }

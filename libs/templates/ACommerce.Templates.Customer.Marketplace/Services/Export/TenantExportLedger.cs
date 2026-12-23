@@ -247,6 +247,11 @@ public static class TenantExportLedger
             "والتَجزئَةُ لا تَنفَعُ المُستَلِمَ إذ لا تُعكَس. " +
             "والمَفاتيحُ تُدارُ مِن شاشَةِ المَفاتيحِ ذاتِها."),
 
+        new(typeof(Services.Features.FeatureConfigDocument), "-", ExportDisposition.ExcludeSecret,
+            "إعداداتُ مَيَزاتِ المَتجَرِ وَرَبطُ مُزَوِّديها — تَحمِلُ قِيَماً مَختومَةً "
+            + "بِـ`StoredValue` (مَفاتيحُ رَسائِلَ وَبَريدٍ وَغَيرُها). تُدارُ مِن "
+            + "شاشَةِ التَكامُلاتِ ذاتِها، وَلا يَخرُجُ المَختومُ مِنها أَبَداً."),
+
         // ═══ آلِيَّةٌ داخِلِيَّة ═══════════════════════════════════
         new(typeof(Marketplace.Api.ApiIdempotencyRecord), "-", ExportDisposition.ExcludeInternal,
             "سِجِلُّ «مَرَّةً واحِدَة» لِنِداءاتِ الـAPI — أَثَرُ آلِيَّةٍ " +

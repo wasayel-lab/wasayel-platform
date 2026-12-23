@@ -82,6 +82,11 @@ public sealed class TenantAdminGuard
         return allowed;
     }
 
+    /// <summary>نُسخَةٌ ساكِنَة لِنِقاط النِهاياتِ الَّتي تَحقِنُ الحارِسَ
+    /// بِلا <c>IDocumentStore</c> في تَوقيعِ اللامبدا.</summary>
+    public static Task<bool> CanAdministerAsync(TenantAdminGuard guard, string slug)
+        => guard.CanAdministerAsync(slug);
+
     /// <summary>القَرار نَفسُه، صَريح الطَّلَب — تَستَخدِمه نِقاط الـ POST
     /// الَّتي تَستَلِم <c>HttpRequest</c> مِن minimal API مُباشَرَةً.
     ///

@@ -154,6 +154,8 @@
                     </form>
                 }
             }
+
+            <FeatureProvidersPanel Slug="@Slug" Err="@FErr" Bound="@FBound" Revoked="@FRevoked" />
         }
     </ChildContent>
 </StudioShell>
@@ -163,6 +165,9 @@
     [SupplyParameterFromQuery(Name = "err")] public string? Err { get; set; }
     [SupplyParameterFromQuery(Name = "bound")] public string? Bound { get; set; }
     [SupplyParameterFromQuery(Name = "revoked")] public string? Revoked { get; set; }
+    [SupplyParameterFromQuery(Name = "ferr")] public string? FErr { get; set; }
+    [SupplyParameterFromQuery(Name = "fbound")] public string? FBound { get; set; }
+    [SupplyParameterFromQuery(Name = "frevoked")] public string? FRevoked { get; set; }
 
     Tenant? tenant;
     readonly Dictionary<string, TenantProviderBinding> bindings = new(StringComparer.Ordinal);

@@ -706,6 +706,12 @@ public class EndpointBodyBleedTests
         // (`FillAcceptedRole` — يَحِلُّ مَحَلَّ `_none` المُؤَقَّتِ مِن الوَسيط)، فَجَلبُ الفاتورَةِ بِالإشعارِ يُعَدُّ بِفاعِلِه. صِفرُ قِراءَةٍ وصِفرُ سَطرِ قَرار.
         new("libs/templates/ACommerce.Templates.Customer.Marketplace/Billing/TenantGatewayEndpoints.cs", 26),
 
+        // ─── مَيَزاتُ المَتجَرِ المَرِنَة ───────────────────────────────
+        // نُقطَتانِ في **46 سَطراً**: رَبطُ مُزَوِّدِ مَيَزَةٍ وَسَحبُه. الحارِسُ
+        // وَقِراءَةُ الاستِمارَةِ وَالنِداءُ داخِلَ `TenantFeatureService`،
+        // وَسَطرُ التَدقيقِ فِي النُقطَةِ كَما في نُقَطِ المُزَوِّدينَ القائِمَة.
+        new("libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Features/FeatureEndpoints.cs", 46),
+
         // ─── مِلَفٌّ خامِس — هُوِيَّةُ البِناء (‏ADR-019) ─────────────
         //
         // نُقطَةٌ واحِدَة في **سِتَّةِ أَسطُر**، و**صِفرُ سَطرِ قَرار**:
@@ -1325,7 +1331,9 @@ public class EndpointBodyBleedTests
     // ‏3256 ← 3268 يَوم ‏2026-12-23: نُقطَةُ `POST /studio/apps/{slug}/plan/paypal-order`
     // لِصاحِبِ المَتجَرِ بِالسِعرِ المُعلَن. العَقْدُ كُلُّه في `PayPalOwnerOrderFlow`
     // (مِلَفٌّ بِلا `Map…`)، والباقي في النُقطَةِ حارِسٌ وَنِداءٌ واحِدٌ.
-    private const int PinnedTotal = 3268;
+    // ‏3268 ← 3314 يَوم ‏2026-12-23: نُقطَتا رَبطِ مَيَزاتِ المَتجَرِ
+    // وَسَحبِ مُزَوِّدِها في `FeatureEndpoints.cs` (46 سَطراً).
+    private const int PinnedTotal = 3314;
 
     /// <summary>وعَدَد النِقاط نَفسِها — سَقفٌ ثانٍ. فَنَقلُ المَنطِق
     /// إلى مُعالِج يُنقِص الأَسطُر <b>والنِقاط</b> مَعاً، ونُقطَةٌ
@@ -1521,7 +1529,9 @@ public class EndpointBodyBleedTests
     // ‏150 ← 151 يَوم ‏2026-12-23: نُقطَةُ `POST /studio/apps/{slug}/plan/paypal-order`
     // لِصاحِبِ المَتجَرِ؛ حارِسُ المَتجَرِ قَبلَ أَيِّ نِداءٍ أَو كِتابَة، والمَنطِقُ في
     // `PayPalOwnerOrderFlow`.
-    private const int PinnedEndpointCount = 151;
+    // ‏151 ← 153 يَوم ‏2026-12-23: نُقطَتا رَبطِ مَيَزاتِ المَتجَرِ
+    // وَسَحبِ مُزَوِّدِها (`FeatureEndpoints.cs`).
+    private const int PinnedEndpointCount = 153;
 
     // ─── الفَحص ───────────────────────────────────────────────────────
 

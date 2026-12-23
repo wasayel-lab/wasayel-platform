@@ -46,6 +46,9 @@
     <ProjectReference Include="..\..\kits\Listings\ACommerce.Kit.Listings.Core\ACommerce.Kit.Listings.Core.csproj" />
     <ProjectReference Include="..\..\kits\Auth\ACommerce.Kit.Auth.Core\ACommerce.Kit.Auth.Core.csproj" />
     <ProjectReference Include="..\..\kits\Auth\ACommerce.Kit.Auth.Server\ACommerce.Kit.Auth.Server.csproj" />
+    <ProjectReference Include="..\..\kits\Auth\ACommerce.Kit.Auth.Providers.Twilio\ACommerce.Kit.Auth.Providers.Twilio.csproj" />
+    <ProjectReference Include="..\..\kits\Auth\ACommerce.Kit.Auth.Providers.Brevo\ACommerce.Kit.Auth.Providers.Brevo.csproj" />
+    <ProjectReference Include="..\..\kits\Auth\ACommerce.Kit.Auth.Providers.Smtp\ACommerce.Kit.Auth.Providers.Smtp.csproj" />
     <ProjectReference Include="..\..\kits\Chat\ACommerce.Kit.Chat.Core\ACommerce.Kit.Chat.Core.csproj" />
     <ProjectReference Include="..\..\kits\Notifications\ACommerce.Kit.Notifications.Core\ACommerce.Kit.Notifications.Core.csproj" />
     <ProjectReference Include="..\..\kits\Cart\ACommerce.Kit.Cart.Core\ACommerce.Kit.Cart.Core.csproj" />

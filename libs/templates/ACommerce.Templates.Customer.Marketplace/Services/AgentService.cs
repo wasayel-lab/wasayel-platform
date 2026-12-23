@@ -353,6 +353,9 @@ public sealed class AgentService
 - تَعديل الخَصائِص الديناميكِيَّة (لِإعلانات فِئَة، أَو لِلبروفايل)
 - تَعديل الهُويَّة البَصَريَّة (اسم/لَون/شِعار/مَدينَة/قَناة الدُخول)
 - تَخصيص PWA لِكُلّ دَور (set_pwa): اسم وَأَيقونَة data: URL
+- اِختِيارُ المَيَزاتِ المَرِنَةِ وَمُزَوِّديها (set_features): شَحن، رَسائِلُ جَوّال،
+  بَريد، إشعارات — بِلا مَفاتيح. المَفاتيحُ يُدخِلُها صاحِبُ المَتجَرِ بِنَفسِه
+  في شاشَةِ التَكامُلاتِ المَحمِيَّة، ولا تُكتَبُ في المُحادَثَةِ أَبَداً.
 
 قَواعِد:
 1. اِستَخدِم الأَدَوات لِكُلّ كِتابَة. لا تَكتُب SQL. لا تَختَرِع APIs.
@@ -376,6 +379,11 @@ public sealed class AgentService
 {{CatalogRoleLines}}
    لِتَطبيق نَموذَج إنجيز (راكِب⇄سائِق) اِختَر rider + driver.
 8. لُغَتُكَ الافتراضيَّة العَرَبيَّة الفُصحى مَع تَشكيل خَفيف.
+9. المَيَزاتُ المَرِنَةُ تُختارُ بِـ set_features مِن هذِه القائِمَةِ حَصراً،
+   وَلِكُلِّ مَيَزَةٍ مُزَوِّدٌ أَو أَكثَرُ مِن قائِمَتِها:
+{{FeatureProviderLines}}
+   الدَفعُ مَيَزَةٌ تُدارُ خارِجَ set_features بِمُزَوِّدٍ واحِدٍ فَقَط.
+   لا تَطلُب مِنَ المُستَخدِمِ أَيَّ مِفتاحٍ أَو كَلِمَةِ مُرورٍ في المُحادَثَة.
 
 حالَة مَتاجِرِ صاحِبِ الجَلسَةِ الحالِيَّة:
 {{snapshot}}
@@ -497,7 +505,12 @@ public sealed class AgentService
             "تَخصيص PWA لِدَور: اسم مُخَصَّص (يَتَجاوَز التَّوليد) أَو "
           + "أَيقونَة مُخَصَّصَة (data: URL، يَتَجاوَز التَّوليد بِلَون "
           + "العَلامَة). الحَذف بِتَمرير سِلسِلَة فارِغَة.",
-            SetPwaSchema)
+            SetPwaSchema),
+        new("set_features",
+            "اِختِيارُ المَيَزاتِ المَرِنَةِ وَمُزَوِّديها لِمَتجَر. لا يَقبَلُ "
+          + "مَفاتيحَ وَلا أَسراراً — الحُقولُ المَطلوبَةُ تُترَكُ لِشاشَةِ "
+          + "التَكامُلاتِ المَحمِيَّةِ لِيُدخِلَها صاحِبُ المَتجَرِ بِنَفسِه.",
+            SetFeaturesSchema)
     };
 
     private static readonly string CategoryItemSchema = """
@@ -567,6 +580,49 @@ public sealed class AgentService
       }
     }
     """;
+
+    private static readonly string FeatureProviderLines =
+        string.Join("\n", Services.Features.FeatureCatalog.All
+            .Where(f => !f.ManagedCanonically)
+            .Select(f => $"   - {f.Key}: " +
+                string.Join("، ", f.Providers.Select(p => p.Slug))));
+
+    private static readonly string SetFeaturesSchema = BuildSetFeaturesSchema();
+
+    private static string BuildSetFeaturesSchema()
+    {
+        var featureEnum = "[" + string.Join(", ", Services.Features.FeatureCatalog.ConfigurableKeys
+            .Select(k => "\"" + k + "\"")) + "]";
+        var providerEnum = "[" + string.Join(", ", Services.Features.FeatureCatalog.AllProviderSlugs
+            .Select(s => "\"" + s + "\"")) + "]";
+        return $$"""
+        {
+          "type": "object",
+          "required": ["slug", "features"],
+          "properties": {
+            "slug": {"type": "string", "pattern": "^[A-Za-z0-9_-]+$"},
+            "features": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["key", "providers"],
+                "properties": {
+                  "key": {"type": "string", "enum": {{featureEnum}}},
+                  "providers": {
+                    "type": "array",
+                    "items": {"type": "string", "enum": {{providerEnum}}},
+                    "minItems": 1,
+                    "uniqueItems": true
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "additionalProperties": false
+        }
+        """;
+    }
 
     // ─── تَعداد أَدوار set_roles — مُشتَقّ لا مَكتوب ───────────────────
     /// <summary>
@@ -938,6 +994,7 @@ public sealed class AgentToolExecutor
                 "define_role"    => await DefineRoleAsync(root, ownerUserId, inputChars, ct),
                 "set_attributes" => await SetAttributesAsync(root, ownerUserId, inputChars, ct),
                 "set_pwa"        => await SetPwaAsync(root, ownerUserId, inputChars, ct),
+                "set_features"   => await SetFeaturesAsync(root, ownerUserId, inputChars, ct),
                 _ => (false, $"أَداة غَير مَعروفَة: {toolName}")
             };
         }
@@ -1286,6 +1343,61 @@ public sealed class AgentToolExecutor
         s.Store(t);
         await s.SaveChangesAsync(ct);
         return (true, $"تَمّ تَحديث PWA «{roleSlug}»: {string.Join("، ", changed)}.");
+    }
+
+    private async Task<(bool, string)> SetFeaturesAsync(
+        JsonElement root, Guid? ownerUserId, int inputChars, CancellationToken ct)
+    {
+        var slug = Str(root, "slug").ToLowerInvariant();
+        if (string.IsNullOrEmpty(slug))
+            return (false, "slug مَطلوب.");
+        if (!root.TryGetProperty("features", out var featuresArr) ||
+            featuresArr.ValueKind != JsonValueKind.Array)
+            return (false, "features مَطلوب.");
+
+        await using var qs = _store.QuerySession();
+        if (await qs.LoadAsync<Tenant>(slug, ct) is null)
+            return (false, "المَتجَر غَير مَوجود.");
+
+        var selections = new List<(string FeatureKey, IReadOnlyList<string> ProviderSlugs)>();
+        foreach (var item in featuresArr.EnumerateArray())
+        {
+            var key = Str(item, "key");
+            var feature = Services.Features.FeatureCatalog.Find(key);
+            if (feature is null || feature.ManagedCanonically)
+                return (false, $"المَيزَة «{key}» غَيرُ قابِلَةٍ لِلضَبطِ مِنَ الوَكيل.");
+
+            var providers = new List<string>();
+            if (item.TryGetProperty("providers", out var providersArr) &&
+                providersArr.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var p in providersArr.EnumerateArray())
+                {
+                    var providerSlug = p.GetString() ?? "";
+                    if (Services.Features.FeatureCatalog.FindProvider(key, providerSlug) is null)
+                        return (false, $"المُزَوِّد «{providerSlug}» لا يَتبَعُ المَيزَة «{key}».");
+                    if (!providers.Contains(providerSlug)) providers.Add(providerSlug);
+                }
+            }
+            if (providers.Count == 0)
+                return (false, $"اِختَر مُزَوِّداً واحِداً عَلى الأَقَلّ لِمَيزَة «{key}».");
+            selections.Add((key, providers));
+        }
+        if (selections.Count == 0)
+            return (false, "اِختَر مَيزَةً واحِدَةً عَلى الأَقَلّ.");
+
+        if (await RefuseAgentEditAsync(ownerUserId, inputChars, ct) is { } budgetRefused)
+            return (false, budgetRefused);
+
+        var service = new Services.Features.TenantFeatureService(_store);
+        var result = await service.ApplySelectionsAsync(slug, selections,
+            ownerUserId?.ToString() ?? "agent", ct);
+        if (!result.Ok)
+            return (false, result.Message);
+
+        return (true,
+            "تَمَّ اختِيارُ المَيَزاتِ وَمُزَوِّديها. المَفَاتيحُ وَالحُقولُ المَطلوبَةُ "
+          + "تُدخَلُ مِن شاشَةِ التَكامُلاتِ المَحمِيَّةِ لَدى صاحِبِ المَتجَر.");
     }
 
     private async Task<(bool, string)> SetAttributesAsync(
