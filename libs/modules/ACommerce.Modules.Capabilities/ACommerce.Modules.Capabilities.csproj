@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\core\ACommerce.Platform.Providers\ACommerce.Platform.Providers.csproj" />
+  </ItemGroup>
+
+</Project>

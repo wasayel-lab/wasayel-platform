@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="JsonSchema.Net" />
+    <ProjectReference Include="..\ACommerce.Modules.Composition\ACommerce.Modules.Composition.csproj" />
+    <ProjectReference Include="..\ACommerce.Modules.Scopes\ACommerce.Modules.Scopes.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -11,6 +11,7 @@ using ACommerce.Templates.Customer.Marketplace.Billing;
 using ACommerce.Templates.Customer.Marketplace.Gates;
 using ACommerce.Templates.Customer.Marketplace.Services.Deals.Chains;
 using ACommerce.Templates.Customer.Marketplace.Services.Features;
+using ACommerce.Modules.Capabilities;
 using ACommerce.Templates.Customer.Marketplace.Services.TenantConfig;
 using ACommerce.Templates.Customer.Marketplace.Shipping;
 using Marten;
@@ -133,32 +134,32 @@ public static class MarketplaceTemplateExtensions
         // تُشغِّلُ مُزَوِّداً أَو أَكثَرَ بِحَسَبِ عَدَدِها (مُزَوِّدٌ واحِدٌ
         // لِلدَفعِ، واحِدٌ لِكُلِّ عَمَلِيَّةِ شَحنٍ، وَعِدَّةٌ مَعاً لِلرَسائِلِ).
         services.AddSingleton<ACommerce.Templates.Customer.Marketplace.Services.Features.TenantFeatureService>();
-        services.AddSingleton<Services.Capabilities.CapabilityDispatcher>();
+        services.AddSingleton<ACommerce.Modules.Capabilities.CapabilityDispatcher>();
 
         // نَموذَجُ النِّطاقاتِ (‏ADR-052 المَرحَلَةُ 4): مُحَلِّلٌ نَقِيّ،
         // وَسِجلُّ ظِلٍّ يُنَبِّهُ عَلى أَوَّلِ اختِلافٍ، وَخَطُّ أَنابيبَ
         // تُشَغَّلُ في وَضعِ الظِلِّ فَلا تَغلِبُ القَرارَ القائِم.
-        services.AddSingleton<Services.Scopes.IScopeResolver, Services.Scopes.ScopeResolver>();
-        services.AddSingleton<Services.Scopes.IScopeShadowSink, Services.ScopeShadowRecorder>();
-        services.AddSingleton<Services.Scopes.UseCasePipeline>();
+        services.AddSingleton<ACommerce.Modules.Scopes.IScopeResolver, ACommerce.Modules.Scopes.ScopeResolver>();
+        services.AddSingleton<ACommerce.Modules.Scopes.IScopeShadowSink, Services.ScopeShadowRecorder>();
+        services.AddSingleton<ACommerce.Modules.Scopes.UseCasePipeline>();
 
         // الوَكيلُ المَنطِقيُّ وَسِجلُّ الأَدَواتِ (‏ADR-052 المَرحَلَةُ 7):
         // سِجلٌّ واحِدٌ لِأَدَواتِ الاستوديو وَالتَركيبِ المَحصورَةِ بِالنِّطاق،
         // وَمُشَغِّلٌ واحِدٌ يُنادِي حالاتِ الاستِخدامِ تَحتَ ScopeContext.
-        services.AddSingleton<Services.Agents.AgentToolRegistry>(sp =>
+        services.AddSingleton<ACommerce.Modules.Agents.AgentToolRegistry>(sp =>
         {
-            var studioHandler = new Services.Agents.RegisteredStudioToolHandler(
+            var studioHandler = new Services.RegisteredStudioToolHandler(
                 sp.GetRequiredService<ACommerce.Templates.Customer.Marketplace.Services.AgentToolExecutor>());
-            var storeTools = Services.Agents.ScopedStoreAgentTools.Registrations(
+            var storeTools = ACommerce.Modules.Agents.ScopedStoreAgentTools.Registrations(
                 sp.GetRequiredService<ACommerce.Templates.Customer.Marketplace.Services.StoreCompositionService>());
-            return Services.Agents.StudioAgentToolCatalog.CreateRegistry(studioHandler, storeTools);
+            return Services.StudioAgentToolCatalog.CreateRegistry(studioHandler, storeTools);
         });
-        services.AddSingleton<Services.Agents.ScopedAgentRuntime>();
-        services.AddSingleton<Services.Capabilities.ICapabilityHandler, Services.Features.Adapters.SmsCapabilityHandler>();
-        services.AddSingleton<Services.Capabilities.ICapabilityHandler, Services.Features.Adapters.EmailCapabilityHandler>();
-        services.AddSingleton<Services.Capabilities.ICapabilityHandler, Services.Features.Adapters.NotificationCapabilityHandler>();
-        services.AddSingleton<Services.Capabilities.ICapabilityHandler, Services.Features.Adapters.ShippingCapabilityHandler>();
-        services.AddSingleton<Services.Capabilities.ICapabilityHandler, Services.Features.Adapters.PaymentCapabilityHandler>();
+        services.AddSingleton<ACommerce.Modules.Agents.ScopedAgentRuntime>();
+        services.AddSingleton<ACommerce.Modules.Capabilities.ICapabilityHandler, Services.Features.Adapters.SmsCapabilityHandler>();
+        services.AddSingleton<ACommerce.Modules.Capabilities.ICapabilityHandler, Services.Features.Adapters.EmailCapabilityHandler>();
+        services.AddSingleton<ACommerce.Modules.Capabilities.ICapabilityHandler, Services.Features.Adapters.NotificationCapabilityHandler>();
+        services.AddSingleton<ACommerce.Modules.Capabilities.ICapabilityHandler, Services.Features.Adapters.ShippingCapabilityHandler>();
+        services.AddSingleton<ACommerce.Modules.Capabilities.ICapabilityHandler, Services.Features.Adapters.PaymentCapabilityHandler>();
         ACommerce.Platform.Shared.Metering.ProviderHttpExtensions.AddProviderHttp<ACommerce.Templates.Customer.Marketplace.Services.Features.FeatureDispatchService>(services);
         services.AddSingleton<ACommerce.Templates.Customer.Marketplace.Services.Features.FeatureDispatchService>();
         ACommerce.Platform.Shared.Metering.ProviderHttpExtensions.AddProviderHttp<ACommerce.Kit.Auth.Providers.Twilio.TwilioSmsChannel>(services);
@@ -320,20 +321,20 @@ public static class MarketplaceTemplateExtensions
 
             // وَثيقَةُ مَيَزاتِ المَتجَرِ المَرِنَة — مَحصورَةٌ بِالمُستَأجِرِ
             // كَجاراتِها، ومُعَرِّفُها ثابِتٌ واحِدٌ لِكُلِّ مَتجَر.
-            opts.Schema.For<Services.Features.FeatureConfigDocument>()
+            opts.Schema.For<ACommerce.Modules.Capabilities.FeatureConfigDocument>()
                 .Identity(x => x.Id);
 
             // الوَثيقَةُ المُوَحَّدَةُ لِرَبطِ القُدُراتِ — نَسَقُها الجَديدُ، وَالقَديمُ يَبقى
             // مَقروءاً وَمَكتوباً بِجَوارِها خِلالَ التَرحيلِ (‏ADR-052، المَرحَلَة 3).
-            opts.Schema.For<Services.Capabilities.CapabilityBindingDocument>()
+            opts.Schema.For<ACommerce.Modules.Capabilities.CapabilityBindingDocument>()
                 .Identity(x => x.Id);
 
-            opts.Schema.For<Services.Composition.CompositionLedger>()
+            opts.Schema.For<ACommerce.Modules.Composition.CompositionLedger>()
                 .Identity(x => x.Id);
 
             // قِراءَةٌ مُسَقَّطَةٌ لِنَشاطِ تَركيبِ المَتجَرِ (‏ADR-052 المَرحَلَة 8):
             // وَثيقَةٌ واحِدَةٌ لِكُلِّ مُستَأجِرٍ بِالسِياسَةِ العامَّة.
-            opts.Schema.For<Services.ReadModels.StoreActivityReadModel>()
+            opts.Schema.For<ACommerce.Modules.ReadModels.StoreActivityReadModel>()
                 .Identity(x => x.Id);
 
             opts.Schema.For<Services.Deals.Chains.DealChainConfigDocument>()

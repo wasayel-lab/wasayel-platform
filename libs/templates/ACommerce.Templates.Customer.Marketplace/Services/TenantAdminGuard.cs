@@ -4,7 +4,7 @@ using ACommerce.Kit.Roles;
 using ACommerce.Kit.Tenants;
 using ACommerce.Platform.Shared.Metering;
 using ACommerce.Templates.Customer.Marketplace.Services.Incubator;
-using ACommerce.Templates.Customer.Marketplace.Services.Scopes;
+using ACommerce.Modules.Scopes;
 using Marten;
 using Microsoft.AspNetCore.Http;
 

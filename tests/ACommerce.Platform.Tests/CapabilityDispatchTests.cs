@@ -1,6 +1,6 @@
 using ACommerce.Platform.Providers;
 using ACommerce.Templates.Customer.Marketplace.Services;
-using ACommerce.Templates.Customer.Marketplace.Services.Capabilities;
+using ACommerce.Modules.Capabilities;
 using ACommerce.Templates.Customer.Marketplace.Services.Features;
 using ACommerce.Templates.Customer.Marketplace.Services.Features.Adapters;
 using Microsoft.Extensions.DependencyInjection;

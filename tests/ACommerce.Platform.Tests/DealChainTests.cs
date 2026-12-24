@@ -2,6 +2,7 @@ using ACommerce.Platform.Providers;
 using ACommerce.Templates.Customer.Marketplace.Services.Deals;
 using ACommerce.Templates.Customer.Marketplace.Services.Deals.Chains;
 using ACommerce.Templates.Customer.Marketplace.Services.Features;
+using ACommerce.Modules.Capabilities;
 using ACommerce.Templates.Customer.Marketplace.Services.Ux;
 using Xunit;
 

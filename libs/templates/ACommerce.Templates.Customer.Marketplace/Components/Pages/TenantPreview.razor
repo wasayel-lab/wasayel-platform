@@ -117,7 +117,7 @@ else
                     {
                         <code style="display:block;margin-top:6px;font-size:11px;direction:ltr;color:var(--st-muted,#64748b);">@party.ProviderSlug</code>
                     }
-                    @if (party.FeatureKey == Services.Features.FeatureKeys.Shipping && chain.OperationShippingProvider is not null)
+                    @if (party.FeatureKey == ACommerce.Modules.Capabilities.FeatureKeys.Shipping && chain.OperationShippingProvider is not null)
                     {
                         <div style="font-size:12px;margin-top:6px;color:var(--st-muted,#64748b);">
                             @if (party.ProviderSlug == chain.OperationShippingProvider)

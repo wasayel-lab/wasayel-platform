@@ -7,7 +7,7 @@ using ACommerce.Kit.Auth.Providers.Smtp;
 using ACommerce.Kit.Auth.Providers.Twilio;
 using ACommerce.Platform.Providers;
 using ACommerce.Platform.Shared.Metering;
-using ACommerce.Templates.Customer.Marketplace.Services.Capabilities;
+using ACommerce.Modules.Capabilities;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;

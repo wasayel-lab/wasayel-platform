@@ -3,6 +3,7 @@ using ACommerce.Platform.Providers;
 using ACommerce.Platform.I18n;
 using ACommerce.Platform.Shared.Metering;
 using ACommerce.Templates.Customer.Marketplace.Services.Features;
+using ACommerce.Modules.Capabilities;
 using ACommerce.Templates.Customer.Marketplace.Services.Shipping;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;

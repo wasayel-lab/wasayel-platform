@@ -3,7 +3,7 @@ using System.Text;
 using System.Text.Json;
 using ACommerce.Platform.Providers;
 using ACommerce.Platform.Shared.Metering;
-using ACommerce.Templates.Customer.Marketplace.Services.Capabilities;
+using ACommerce.Modules.Capabilities;
 using ACommerce.Templates.Customer.Marketplace.Services.Features;
 
 namespace ACommerce.Templates.Customer.Marketplace.Services.Deals;

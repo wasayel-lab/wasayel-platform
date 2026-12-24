@@ -9,6 +9,13 @@
     <Project Path="libs/core/ACommerce.Platform.Hosting/ACommerce.Platform.Hosting.csproj" />
     <Project Path="libs/core/ACommerce.Platform.I18n/ACommerce.Platform.I18n.csproj" />
     <Project Path="libs/core/ACommerce.Platform.Manifests/ACommerce.Platform.Manifests.csproj" />
+    <Project Path="libs/modules/ACommerce.Modules.Capabilities/ACommerce.Modules.Capabilities.csproj" />
+    <Project Path="libs/modules/ACommerce.Modules.Composition/ACommerce.Modules.Composition.csproj" />
+    <Project Path="libs/modules/ACommerce.Modules.Scopes/ACommerce.Modules.Scopes.csproj" />
+    <Project Path="libs/modules/ACommerce.Modules.Agents/ACommerce.Modules.Agents.csproj" />
+    <Project Path="libs/modules/ACommerce.Modules.Events/ACommerce.Modules.Events.csproj" />
+    <Project Path="libs/modules/ACommerce.Modules.Modules/ACommerce.Modules.Modules.csproj" />
+    <Project Path="libs/modules/ACommerce.Modules.ReadModels/ACommerce.Modules.ReadModels.csproj" />
     <Project Path="libs/core/ACommerce.Platform.MultiTenancy/ACommerce.Platform.MultiTenancy.csproj" />
     <Project Path="libs/core/ACommerce.Platform.Providers/ACommerce.Platform.Providers.csproj" />
     <Project Path="libs/core/ACommerce.Platform.Shared/ACommerce.Platform.Shared.csproj" />

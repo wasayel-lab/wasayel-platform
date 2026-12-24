@@ -1,4 +1,4 @@
-using ACommerce.Templates.Customer.Marketplace.Services.Events;
+using ACommerce.Modules.Events;
 using Marten;
 using Wolverine;
 using Wolverine.Marten;

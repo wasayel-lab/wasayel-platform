@@ -1,10 +1,11 @@
-using ACommerce.Templates.Customer.Marketplace.Services.Composition;
-using ACommerce.Templates.Customer.Marketplace.Services.Events;
+using ACommerce.Modules.Agents;
+using ACommerce.Modules.Composition;
+using ACommerce.Modules.Events;
 using Marten;
 
 namespace ACommerce.Templates.Customer.Marketplace.Services;
 
-public sealed class StoreCompositionService
+public sealed class StoreCompositionService : IStoreCompositionGateway
 {
     private readonly IDocumentStore _store;
     private readonly IDomainEventOutboxFactory? _outboxes;

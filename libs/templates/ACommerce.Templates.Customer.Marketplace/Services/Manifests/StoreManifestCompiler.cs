@@ -1,5 +1,5 @@
 using ACommerce.Platform.Manifests;
-using ACommerce.Templates.Customer.Marketplace.Services.Composition;
+using ACommerce.Modules.Composition;
 using ACommerce.Templates.Customer.Marketplace.Services.Deals.Chains;
 
 namespace ACommerce.Templates.Customer.Marketplace.Services.Manifests;

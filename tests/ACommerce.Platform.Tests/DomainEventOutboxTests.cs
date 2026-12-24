@@ -1,9 +1,9 @@
 using ACommerce.Templates.Customer.Marketplace.Services;
-using ACommerce.Templates.Customer.Marketplace.Services.Composition;
-using ACommerce.Templates.Customer.Marketplace.Services.Events;
+using ACommerce.Modules.Composition;
+using ACommerce.Modules.Events;
 using ACommerce.Templates.Customer.Marketplace.Services.Projections;
-using ACommerce.Templates.Customer.Marketplace.Services.ReadModels;
-using ACommerce.Templates.Customer.Marketplace.Services.Scopes;
+using ACommerce.Modules.ReadModels;
+using ACommerce.Modules.Scopes;
 using Marten;
 using Wolverine;
 using Xunit;

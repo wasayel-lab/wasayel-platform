@@ -1,7 +1,7 @@
 using ACommerce.Kit.Theme;
 using ACommerce.Platform.Manifests;
-using ACommerce.Templates.Customer.Marketplace.Services.Capabilities;
-using ACommerce.Templates.Customer.Marketplace.Services.Composition;
+using ACommerce.Modules.Capabilities;
+using ACommerce.Modules.Composition;
 using ACommerce.Templates.Customer.Marketplace.Services.Deals;
 using ACommerce.Templates.Customer.Marketplace.Services.Deals.Chains;
 

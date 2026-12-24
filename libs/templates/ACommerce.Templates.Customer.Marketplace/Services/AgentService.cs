@@ -4,8 +4,8 @@ using ACommerce.Kit.Roles;
 using ACommerce.Kit.Tenants;
 using ACommerce.Platform.I18n;
 using ACommerce.Platform.Shared;
-using ACommerce.Templates.Customer.Marketplace.Services.Agents;
-using ACommerce.Templates.Customer.Marketplace.Services.Scopes;
+using ACommerce.Modules.Agents;
+using ACommerce.Modules.Scopes;
 using Marten;
 
 namespace ACommerce.Templates.Customer.Marketplace.Services;
@@ -584,7 +584,7 @@ public sealed class AgentService
     """;
 
     private static readonly string FeatureProviderLines =
-        string.Join("\n", Services.Features.FeatureCatalog.All
+        string.Join("\n", ACommerce.Modules.Capabilities.FeatureCatalog.All
             .Where(f => !f.ManagedCanonically)
             .Select(f => $"   - {f.Key}: " +
                 string.Join("، ", f.Providers.Select(p => p.Slug))));
@@ -593,9 +593,9 @@ public sealed class AgentService
 
     private static string BuildSetFeaturesSchema()
     {
-        var featureEnum = "[" + string.Join(", ", Services.Features.FeatureCatalog.ConfigurableKeys
+        var featureEnum = "[" + string.Join(", ", ACommerce.Modules.Capabilities.FeatureCatalog.ConfigurableKeys
             .Select(k => "\"" + k + "\"")) + "]";
-        var providerEnum = "[" + string.Join(", ", Services.Features.FeatureCatalog.AllProviderSlugs
+        var providerEnum = "[" + string.Join(", ", ACommerce.Modules.Capabilities.FeatureCatalog.AllProviderSlugs
             .Select(s => "\"" + s + "\"")) + "]";
         return $$"""
         {
@@ -1463,7 +1463,7 @@ public sealed class AgentToolExecutor
         foreach (var item in featuresArr.EnumerateArray())
         {
             var key = Str(item, "key");
-            var feature = Services.Features.FeatureCatalog.Find(key);
+            var feature = ACommerce.Modules.Capabilities.FeatureCatalog.Find(key);
             if (feature is null || feature.ManagedCanonically)
                 return (false, $"المَيزَة «{key}» غَيرُ قابِلَةٍ لِلضَبطِ مِنَ الوَكيل.");
 
@@ -1474,7 +1474,7 @@ public sealed class AgentToolExecutor
                 foreach (var p in providersArr.EnumerateArray())
                 {
                     var providerSlug = p.GetString() ?? "";
-                    if (Services.Features.FeatureCatalog.FindProvider(key, providerSlug) is null)
+                    if (ACommerce.Modules.Capabilities.FeatureCatalog.FindProvider(key, providerSlug) is null)
                         return (false, $"المُزَوِّد «{providerSlug}» لا يَتبَعُ المَيزَة «{key}».");
                     if (!providers.Contains(providerSlug)) providers.Add(providerSlug);
                 }

@@ -227,7 +227,7 @@
 
     string ProviderLabel(string slug)
     {
-        var def = Services.Features.FeatureCatalog.FindProvider(Services.Features.FeatureKeys.Shipping, slug);
+        var def = ACommerce.Modules.Capabilities.FeatureCatalog.FindProvider(ACommerce.Modules.Capabilities.FeatureKeys.Shipping, slug);
         return def is null ? slug : ACommerce.Platform.Providers.ProviderText.Get(def.Label, L.Lang);
     }
 

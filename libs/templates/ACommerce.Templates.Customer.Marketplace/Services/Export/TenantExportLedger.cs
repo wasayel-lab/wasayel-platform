@@ -247,12 +247,12 @@ public static class TenantExportLedger
             "والتَجزئَةُ لا تَنفَعُ المُستَلِمَ إذ لا تُعكَس. " +
             "والمَفاتيحُ تُدارُ مِن شاشَةِ المَفاتيحِ ذاتِها."),
 
-        new(typeof(Services.Features.FeatureConfigDocument), "-", ExportDisposition.ExcludeSecret,
+        new(typeof(ACommerce.Modules.Capabilities.FeatureConfigDocument), "-", ExportDisposition.ExcludeSecret,
             "إعداداتُ مَيَزاتِ المَتجَرِ وَرَبطُ مُزَوِّديها — تَحمِلُ قِيَماً مَختومَةً "
             + "بِـ`StoredValue` (مَفاتيحُ رَسائِلَ وَبَريدٍ وَغَيرُها). تُدارُ مِن "
             + "شاشَةِ التَكامُلاتِ ذاتِها، وَلا يَخرُجُ المَختومُ مِنها أَبَداً."),
 
-        new(typeof(Services.Capabilities.CapabilityBindingDocument), "-", ExportDisposition.ExcludeSecret,
+        new(typeof(ACommerce.Modules.Capabilities.CapabilityBindingDocument), "-", ExportDisposition.ExcludeSecret,
             "الوَثيقَةُ المُوَحَّدَةُ لِرَبطِ قُدُراتِ المَتجَرِ — تَحمِلُ نُسَخاً مِن "
             + "قِيَمِ الرَبطِ المَختومَةِ بِـ`StoredValue`، وَتُدارُ مِن شاشاتِ "
             + "التَكامُلاتِ نَفسِها، فَلا يَخرُجُ مِنها سِرٌّ مُطْلَقاً."),

@@ -3,6 +3,7 @@ using ACommerce.Templates.Customer.Marketplace.Gates;
 using ACommerce.Templates.Customer.Marketplace.Services;
 using ACommerce.Templates.Customer.Marketplace.Services.Audit;
 using ACommerce.Templates.Customer.Marketplace.Services.Features;
+using ACommerce.Modules.Capabilities;
 using ACommerce.Templates.Customer.Marketplace.Services.Incubator;
 using ACommerce.Templates.Customer.Marketplace.Services.Queries;
 using Microsoft.AspNetCore.Builder;

@@ -1,5 +1,5 @@
-using ACommerce.Templates.Customer.Marketplace.Services.ReadModels;
-using ACommerce.Templates.Customer.Marketplace.Services.Scopes;
+using ACommerce.Modules.ReadModels;
+using ACommerce.Modules.Scopes;
 using Marten;
 
 namespace ACommerce.Templates.Customer.Marketplace.Services.Projections;

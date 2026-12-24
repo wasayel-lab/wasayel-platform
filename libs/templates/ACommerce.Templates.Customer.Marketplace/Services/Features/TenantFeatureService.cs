@@ -1,5 +1,5 @@
 using ACommerce.Platform.Providers;
-using ACommerce.Templates.Customer.Marketplace.Services.Capabilities;
+using ACommerce.Modules.Capabilities;
 using Marten;
 
 namespace ACommerce.Templates.Customer.Marketplace.Services.Features;

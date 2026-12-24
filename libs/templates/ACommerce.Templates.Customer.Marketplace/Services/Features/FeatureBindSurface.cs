@@ -1,3 +1,4 @@
+using ACommerce.Modules.Capabilities;
 using ACommerce.Platform.Providers;
 using Microsoft.AspNetCore.Http;
 

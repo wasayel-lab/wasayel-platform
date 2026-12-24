@@ -1,5 +1,5 @@
-using ACommerce.Templates.Customer.Marketplace.Services.Events;
-using ACommerce.Templates.Customer.Marketplace.Services.ReadModels;
+using ACommerce.Modules.Events;
+using ACommerce.Modules.ReadModels;
 using Marten;
 using Wolverine;
 using Wolverine.Configuration;

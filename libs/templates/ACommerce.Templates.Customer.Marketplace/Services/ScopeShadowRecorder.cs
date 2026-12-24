@@ -1,4 +1,4 @@
-using ACommerce.Templates.Customer.Marketplace.Services.Scopes;
+using ACommerce.Modules.Scopes;
 using Microsoft.Extensions.Logging;
 
 namespace ACommerce.Templates.Customer.Marketplace.Services;

@@ -1,9 +1,9 @@
 using System.Reflection;
 using ACommerce.Kit.Tenants;
 using ACommerce.Templates.Customer.Marketplace.Services;
-using ACommerce.Templates.Customer.Marketplace.Services.Agents;
-using ACommerce.Templates.Customer.Marketplace.Services.Composition;
-using ACommerce.Templates.Customer.Marketplace.Services.Scopes;
+using ACommerce.Modules.Agents;
+using ACommerce.Modules.Composition;
+using ACommerce.Modules.Scopes;
 using Xunit;
 
 namespace ACommerce.Platform.Tests;

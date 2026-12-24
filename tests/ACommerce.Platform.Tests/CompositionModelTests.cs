@@ -1,5 +1,5 @@
 using ACommerce.Kit.Theme;
-using ACommerce.Templates.Customer.Marketplace.Services.Composition;
+using ACommerce.Modules.Composition;
 using Xunit;
 
 namespace ACommerce.Platform.Tests;

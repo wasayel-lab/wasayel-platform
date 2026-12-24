@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\ACommerce.Modules.Events\ACommerce.Modules.Events.csproj" />
+    <ProjectReference Include="..\ACommerce.Modules.Modules\ACommerce.Modules.Modules.csproj" />
+    <ProjectReference Include="..\ACommerce.Modules.Scopes\ACommerce.Modules.Scopes.csproj" />
+  </ItemGroup>
+
+</Project>

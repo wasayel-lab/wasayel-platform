@@ -5,7 +5,7 @@ using ACommerce.Kit.Tenants;
 using ACommerce.Templates.Customer.Marketplace;
 using ACommerce.Templates.Customer.Marketplace.Services;
 using ACommerce.Templates.Customer.Marketplace.Services.Incubator;
-using ACommerce.Templates.Customer.Marketplace.Services.Scopes;
+using ACommerce.Modules.Scopes;
 using Microsoft.AspNetCore.Http;
 using Xunit;
 
