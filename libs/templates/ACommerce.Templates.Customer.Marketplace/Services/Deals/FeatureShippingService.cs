@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using ACommerce.Platform.Providers;
 using ACommerce.Platform.Shared.Metering;
+using ACommerce.Templates.Customer.Marketplace.Services.Capabilities;
 using ACommerce.Templates.Customer.Marketplace.Services.Features;
 
 namespace ACommerce.Templates.Customer.Marketplace.Services.Deals;
@@ -24,11 +25,16 @@ public sealed class FeatureShippingService
 {
     private readonly ProviderHttp<FeatureShippingService> _http;
     private readonly ProviderVault _vault;
+    private readonly CapabilityDispatcher? _dispatcher;
 
-    public FeatureShippingService(ProviderHttp<FeatureShippingService> http, ProviderVault vault)
+    public FeatureShippingService(
+        ProviderHttp<FeatureShippingService> http,
+        ProviderVault vault,
+        CapabilityDispatcher? dispatcher = null)
     {
         _http = http;
         _vault = vault;
+        _dispatcher = dispatcher;
     }
 
     public static bool IsReady(FeatureBindingEntry entry, ProviderVault? vault, string tenantSlug)
@@ -51,17 +57,31 @@ public sealed class FeatureShippingService
         if (!IsReady(entry, _vault, tenantSlug))
             return FeatureShipmentResult.Failed("carrier_not_ready");
 
-        return entry.ProviderSlug switch
+        if (_dispatcher is { } dispatcher && dispatcher.CanHandle(FeatureKeys.Shipping, entry.ProviderSlug))
         {
-            FeatureProviderSlugs.ShippingStandard => Manual(),
-            FeatureProviderSlugs.ShippingExpress => Manual(),
-            FeatureProviderSlugs.ShippingFreight => Manual(),
-            FeatureProviderSlugs.ShippingAramex => await ShipAramexAsync(tenantSlug, deal, entry, city, ct),
-            FeatureProviderSlugs.ShippingBosta => await ShipBostaAsync(tenantSlug, deal, entry, city, ct),
-            FeatureProviderSlugs.ShippingDhl => await ShipDhlAsync(tenantSlug, deal, entry, city, ct),
-            _ => FeatureShipmentResult.Failed("shipping_provider_unknown")
-        };
+            var call = new CapabilityCall(FeatureKeys.Shipping, entry.ProviderSlug, tenantSlug,
+                CapabilityOperations.ShippingShip,
+                new Dictionary<string, object?> { ["deal"] = deal, ["entry"] = entry, ["city"] = city });
+            var result = await dispatcher.DispatchAsync(call, ct);
+            return result.Output as FeatureShipmentResult
+                   ?? FeatureShipmentResult.Failed(result.Error ?? "shipping_provider_unknown");
+        }
+
+        return await ShipViaProviderAsync(tenantSlug, deal, entry, city, ct);
     }
+
+    internal Task<FeatureShipmentResult> ShipViaProviderAsync(
+        string tenantSlug, Deal deal, FeatureBindingEntry entry, string city, CancellationToken ct = default)
+        => entry.ProviderSlug switch
+        {
+            FeatureProviderSlugs.ShippingStandard => Task.FromResult(Manual()),
+            FeatureProviderSlugs.ShippingExpress => Task.FromResult(Manual()),
+            FeatureProviderSlugs.ShippingFreight => Task.FromResult(Manual()),
+            FeatureProviderSlugs.ShippingAramex => ShipAramexAsync(tenantSlug, deal, entry, city, ct),
+            FeatureProviderSlugs.ShippingBosta => ShipBostaAsync(tenantSlug, deal, entry, city, ct),
+            FeatureProviderSlugs.ShippingDhl => ShipDhlAsync(tenantSlug, deal, entry, city, ct),
+            _ => Task.FromResult(FeatureShipmentResult.Failed("shipping_provider_unknown"))
+        };
 
     private static FeatureShipmentResult Manual() => FeatureShipmentResult.Accepted(null, null, null);
 

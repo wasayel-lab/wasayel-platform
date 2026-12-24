@@ -116,6 +116,12 @@ public static class MarketplaceTemplateExtensions
         // تُشغِّلُ مُزَوِّداً أَو أَكثَرَ بِحَسَبِ عَدَدِها (مُزَوِّدٌ واحِدٌ
         // لِلدَفعِ، واحِدٌ لِكُلِّ عَمَلِيَّةِ شَحنٍ، وَعِدَّةٌ مَعاً لِلرَسائِلِ).
         services.AddSingleton<ACommerce.Templates.Customer.Marketplace.Services.Features.TenantFeatureService>();
+        services.AddSingleton<Services.Capabilities.CapabilityDispatcher>();
+        services.AddSingleton<Services.Capabilities.ICapabilityHandler, Services.Features.Adapters.SmsCapabilityHandler>();
+        services.AddSingleton<Services.Capabilities.ICapabilityHandler, Services.Features.Adapters.EmailCapabilityHandler>();
+        services.AddSingleton<Services.Capabilities.ICapabilityHandler, Services.Features.Adapters.NotificationCapabilityHandler>();
+        services.AddSingleton<Services.Capabilities.ICapabilityHandler, Services.Features.Adapters.ShippingCapabilityHandler>();
+        services.AddSingleton<Services.Capabilities.ICapabilityHandler, Services.Features.Adapters.PaymentCapabilityHandler>();
         ACommerce.Platform.Shared.Metering.ProviderHttpExtensions.AddProviderHttp<ACommerce.Templates.Customer.Marketplace.Services.Features.FeatureDispatchService>(services);
         services.AddSingleton<ACommerce.Templates.Customer.Marketplace.Services.Features.FeatureDispatchService>();
         ACommerce.Platform.Shared.Metering.ProviderHttpExtensions.AddProviderHttp<ACommerce.Kit.Auth.Providers.Twilio.TwilioSmsChannel>(services);

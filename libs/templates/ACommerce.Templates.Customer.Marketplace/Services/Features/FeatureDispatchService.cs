@@ -7,6 +7,7 @@ using ACommerce.Kit.Auth.Providers.Smtp;
 using ACommerce.Kit.Auth.Providers.Twilio;
 using ACommerce.Platform.Providers;
 using ACommerce.Platform.Shared.Metering;
+using ACommerce.Templates.Customer.Marketplace.Services.Capabilities;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -23,26 +24,29 @@ public sealed class FeatureDispatchService
     private readonly IServiceProvider _sp;
     private readonly ILoggerFactory _loggers;
     private readonly ProviderHttp<FeatureDispatchService>? _http;
+    private readonly CapabilityDispatcher? _dispatcher;
 
     public FeatureDispatchService(
         TenantFeatureService features,
         ProviderVault vault,
         IServiceProvider sp,
         ILoggerFactory loggers,
-        ProviderHttp<FeatureDispatchService>? http = null)
+        ProviderHttp<FeatureDispatchService>? http = null,
+        CapabilityDispatcher? dispatcher = null)
     {
         _features = features;
         _vault = vault;
         _sp = sp;
         _loggers = loggers;
         _http = http;
+        _dispatcher = dispatcher;
     }
 
     public async Task<IReadOnlyList<FeatureDeliveryResult>> SendSmsNoticeAsync(
         string tenantSlug, string phone, string text, CancellationToken ct = default)
     {
         var entries = await _features.ActiveAsync(tenantSlug, FeatureKeys.Sms, ct);
-        var tasks = entries.Select(entry => SendOneSmsAsync(tenantSlug, entry, phone, text, ct)).ToList();
+        var tasks = entries.Select(entry => SendSmsEntryAsync(tenantSlug, entry, phone, text, ct)).ToList();
         return await Task.WhenAll(tasks);
     }
 
@@ -50,7 +54,7 @@ public sealed class FeatureDispatchService
         string tenantSlug, string email, string subject, string text, CancellationToken ct = default)
     {
         var entries = await _features.ActiveAsync(tenantSlug, FeatureKeys.Email, ct);
-        var tasks = entries.Select(entry => SendOneEmailAsync(tenantSlug, entry, email, subject, text, ct)).ToList();
+        var tasks = entries.Select(entry => SendEmailEntryAsync(tenantSlug, entry, email, subject, text, ct)).ToList();
         return await Task.WhenAll(tasks);
     }
 
@@ -61,20 +65,82 @@ public sealed class FeatureDispatchService
         var entries = await _features.ActiveAsync(tenantSlug, FeatureKeys.Notifications, ct);
         var tasks = new List<Task<IReadOnlyList<FeatureDeliveryResult>>>();
         foreach (var entry in entries)
-        {
-            if (entry.ProviderSlug == FeatureProviderSlugs.NotificationsSms && !string.IsNullOrWhiteSpace(phone))
-                tasks.Add(SendSmsNoticeAsync(tenantSlug, phone, text, ct));
-            else if (entry.ProviderSlug == FeatureProviderSlugs.NotificationsEmail && !string.IsNullOrWhiteSpace(email))
-                tasks.Add(SendEmailNoticeAsync(tenantSlug, email, subject, text, ct));
-            else
-                tasks.Add(Task.FromResult<IReadOnlyList<FeatureDeliveryResult>>(
-                [
-                    new FeatureDeliveryResult(FeatureKeys.Notifications, entry.ProviderSlug, false, "destination_missing")
-                ]));
-        }
+            tasks.Add(SendNotificationEntryAsync(tenantSlug, entry, phone, email, subject, text, ct));
 
         var all = await Task.WhenAll(tasks);
         return all.SelectMany(x => x).ToList();
+    }
+
+    internal Task<FeatureDeliveryResult> SendSmsViaProviderAsync(
+        string tenantSlug, FeatureBindingEntry entry, string phone, string text, CancellationToken ct)
+        => SendOneSmsAsync(tenantSlug, entry, phone, text, ct);
+
+    internal Task<FeatureDeliveryResult> SendEmailViaProviderAsync(
+        string tenantSlug, FeatureBindingEntry entry, string email, string subject, string text, CancellationToken ct)
+        => SendOneEmailAsync(tenantSlug, entry, email, subject, text, ct);
+
+    internal async Task<IReadOnlyList<FeatureDeliveryResult>> SendNotificationViaProviderAsync(
+        string tenantSlug, FeatureBindingEntry entry, string? phone, string? email, string subject, string text,
+        CancellationToken ct)
+    {
+        if (entry.ProviderSlug == FeatureProviderSlugs.NotificationsSms && !string.IsNullOrWhiteSpace(phone))
+            return await SendSmsNoticeAsync(tenantSlug, phone, text, ct);
+        if (entry.ProviderSlug == FeatureProviderSlugs.NotificationsEmail && !string.IsNullOrWhiteSpace(email))
+            return await SendEmailNoticeAsync(tenantSlug, email, subject, text, ct);
+        return [new FeatureDeliveryResult(FeatureKeys.Notifications, entry.ProviderSlug, false, "destination_missing")];
+    }
+
+    private async Task<FeatureDeliveryResult> SendSmsEntryAsync(
+        string tenantSlug, FeatureBindingEntry entry, string phone, string text, CancellationToken ct)
+    {
+        if (_dispatcher is not { } dispatcher || !dispatcher.CanHandle(FeatureKeys.Sms, entry.ProviderSlug))
+            return await SendOneSmsAsync(tenantSlug, entry, phone, text, ct);
+
+        var call = new CapabilityCall(FeatureKeys.Sms, entry.ProviderSlug, tenantSlug, CapabilityOperations.SmsSend,
+            new Dictionary<string, object?> { ["entry"] = entry, ["phone"] = phone, ["text"] = text });
+        var result = await dispatcher.DispatchAsync(call, ct);
+        return result.Output as FeatureDeliveryResult
+               ?? new FeatureDeliveryResult(FeatureKeys.Sms, entry.ProviderSlug, result.Ok, result.Error);
+    }
+
+    private async Task<FeatureDeliveryResult> SendEmailEntryAsync(
+        string tenantSlug, FeatureBindingEntry entry, string email, string subject, string text, CancellationToken ct)
+    {
+        if (_dispatcher is not { } dispatcher || !dispatcher.CanHandle(FeatureKeys.Email, entry.ProviderSlug))
+            return await SendOneEmailAsync(tenantSlug, entry, email, subject, text, ct);
+
+        var call = new CapabilityCall(FeatureKeys.Email, entry.ProviderSlug, tenantSlug, CapabilityOperations.EmailSend,
+            new Dictionary<string, object?>
+            {
+                ["entry"] = entry, ["email"] = email, ["subject"] = subject, ["text"] = text
+            });
+        var result = await dispatcher.DispatchAsync(call, ct);
+        return result.Output as FeatureDeliveryResult
+               ?? new FeatureDeliveryResult(FeatureKeys.Email, entry.ProviderSlug, result.Ok, result.Error);
+    }
+
+    private async Task<IReadOnlyList<FeatureDeliveryResult>> SendNotificationEntryAsync(
+        string tenantSlug, FeatureBindingEntry entry, string? phone, string? email, string subject, string text,
+        CancellationToken ct)
+    {
+        if (_dispatcher is not { } dispatcher || !dispatcher.CanHandle(FeatureKeys.Notifications, entry.ProviderSlug))
+        {
+            if (entry.ProviderSlug == FeatureProviderSlugs.NotificationsSms && !string.IsNullOrWhiteSpace(phone))
+                return await SendSmsNoticeAsync(tenantSlug, phone, text, ct);
+            if (entry.ProviderSlug == FeatureProviderSlugs.NotificationsEmail && !string.IsNullOrWhiteSpace(email))
+                return await SendEmailNoticeAsync(tenantSlug, email, subject, text, ct);
+            return [new FeatureDeliveryResult(FeatureKeys.Notifications, entry.ProviderSlug, false, "destination_missing")];
+        }
+
+        var call = new CapabilityCall(FeatureKeys.Notifications, entry.ProviderSlug, tenantSlug,
+            CapabilityOperations.NotificationDeliver,
+            new Dictionary<string, object?>
+            {
+                ["entry"] = entry, ["phone"] = phone, ["email"] = email, ["subject"] = subject, ["text"] = text
+            });
+        var result = await dispatcher.DispatchAsync(call, ct);
+        return result.Output as IReadOnlyList<FeatureDeliveryResult>
+               ?? [new FeatureDeliveryResult(FeatureKeys.Notifications, entry.ProviderSlug, result.Ok, result.Error)];
     }
 
     public async Task<IReadOnlyList<FeatureDeliveryResult>> SendDealNoticeAsync(
