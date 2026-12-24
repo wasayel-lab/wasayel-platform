@@ -228,14 +228,14 @@ public class GatewayInvoiceExpiryTests(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// <para><b>صُندوقٌ صادِرٌ مُعامَلاتِيٌّ واحِدٌ في المُستَودَع، ويَحمِلُ غَدَ لَقطَةِ الحُضور</b> (‏2026-11-13، مُراجَعَةُ المَرحَلَةِ د الثانِيَة · W13-6·D-R2·٢ — M6D-RULES-R2-1؛
-    /// ADR-046 وسَطرُه المُؤَرَّخ): عَدُّ <c>ScheduleAsync(</c> أَعلاه أَعمى عَن الصُندوق — <c>PresenceSnapshot.CarryAsync</c> يَبلُغُه عَبرَ <c>ScheduleDayAsync</c> نَفسِها، فَمَوضِعُ
-    /// <c>new MartenOutbox(</c> ثانٍ في أَيِّ مِلَفٍّ كانَ يَبقى أَخضَر. فَهُنا يُعَدُّ <c>MartenOutbox</c> في كودِ <c>libs</c> و<c>apps</c> بِلا تَعليق — والاسمُ يَشمَلُ
-    /// <c>IMartenOutbox</c> مَحقوناً، والبِناءُ <c>MartenOutbox(</c> — مَوضِعٌ واحِدٌ في <c>PresenceSnapshot.cs</c>. ومَوضِعٌ ثانٍ (صُندوقٌ لِرِسالَةٍ أُخرى، أَو تَفعيلٌ لِعَقدِ
-    /// التَراسُلِ القَديمِ الَّذي تُسَجِّلُه القاعِدَةُ ١) قَرارٌ يُكتَبُ في ADR-046 قَبلَ أَن يُعَدَّل هذا الصَفّ.</para>
+    /// <para><b>مَوضِعا الصُندوقِ الصادِرِ المُعامَلاتِيِّ في المُستَودَع مَثبوتانِ بِاسمِهِما</b> (‏2026-11-13، مُراجَعَةُ المَرحَلَةِ د الثانِيَة · W13-6·D-R2·٢ — M6D-RULES-R2-1؛
+    /// ADR-046 وسَطرُه المُؤَرَّخ؛ ‏2026-12-24، ADR-052 المَرحَلَة 8): الأَوَّلُ `PresenceSnapshot.CarryAsync` لِحامِلِ لَقطَةِ الحُضور، والثاني
+    /// `MartenDomainEventOutbox` لِأَحداثِ نِطاقِ تَركيبِ المَتجَر — كِلاهُما في مُعامَلَةٍ خامٍ واحِدَةٍ مَعَ كِتابَتِها، بِلا أُنبوبٍ رابِع.
+    /// عَدُّ <c>MartenOutbox</c> في كودِ <c>libs</c> و<c>apps</c> بِلا تَعليق — والاسمُ يَشمَلُ <c>IMartenOutbox</c> مَحقوناً، والبِناءُ <c>MartenOutbox(</c> —
+    /// مَوضِعٌ واحِدٌ في كُلِّ مِلَفٍّ، وأَيُّ مَوضِعٍ ثالِثٍ يُحمِرُّ هذا الصَفَّ وَيَحتاجُ قَراراً مُؤَرَّخاً في ADR-046 أَوَّلاً.</para>
     /// </summary>
     [Fact]
-    public void The_one_transactional_outbox_site_in_the_repo_carries_tomorrows_presence_snapshot()
+    public void The_transactional_outbox_sites_are_pinned_to_presence_and_domain_events()
     {
         var root = RepoRoot();
         var sep = Path.DirectorySeparatorChar;
@@ -243,16 +243,22 @@ public class GatewayInvoiceExpiryTests(ITestOutputHelper output)
             .Where(f => !f.Contains($"{sep}bin{sep}") && !f.Contains($"{sep}obj{sep}"))
             .ToArray();
         var code = files.Select(f => (Name: Path.GetRelativePath(root, f), Code: WriteEndpointGuardTests.StripComments(File.ReadAllText(f)))).ToArray();
-        var sites = code.Select(f => (f.Name, Built: f.Code.Split("MartenOutbox(").Length - 1, Named: f.Code.Split("MartenOutbox").Length - 1))
+        var sites = code.Select(f => (f.Name, Built: f.Code.Split("MartenOutbox(").Length - 1, Named: f.Code.Split("MartenOutbox").Length - 1, Code: f.Code))
             .Where(f => f.Named > 0)
+            .OrderBy(f => f.Name, StringComparer.Ordinal)
             .ToArray();
         output.WriteLine($"مِلَفّاتٌ مَفحوصَة: {files.Length} (libs + apps) · مَواضِعُ MartenOutbox: {sites.Sum(s => s.Named)} (بِناء {sites.Sum(s => s.Built)}) · في: "
                          + string.Join(", ", sites.Select(s => $"{s.Name} ×{s.Named}")));
         Assert.True(files.Length >= 200, $"أَداةٌ عَمياء: {files.Length} مِلَفّاً.");
-        var site = Assert.Single(sites);
-        Assert.Equal("PresenceSnapshot.cs", Path.GetFileName(site.Name));
-        Assert.Equal((1, 1), (site.Built, site.Named));
-        Assert.Contains("new MartenOutbox(runtime, session)", code.Single(f => f.Name == site.Name).Code, StringComparison.Ordinal);
+        Assert.Equal(2, sites.Length);
+
+        var presence = Assert.Single(sites, s => Path.GetFileName(s.Name) == "PresenceSnapshot.cs");
+        Assert.Equal((1, 1), (presence.Built, presence.Named));
+        Assert.Contains("new MartenOutbox(runtime, session)", presence.Code, StringComparison.Ordinal);
+
+        var domain = Assert.Single(sites, s => Path.GetFileName(s.Name) == "DomainEventOutbox.cs");
+        Assert.Equal((1, 1), (domain.Built, domain.Named));
+        Assert.Contains("new MartenOutbox(runtime, session)", domain.Code, StringComparison.Ordinal);
     }
 
     /// <summary>

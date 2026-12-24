@@ -1,4 +1,8 @@
+using System.Text.RegularExpressions;
 using System.Xml.Linq;
+using ACommerce.Templates.Customer.Marketplace.Services.Events;
+using ACommerce.Templates.Customer.Marketplace.Services.Modules;
+using ACommerce.Templates.Customer.Marketplace.Services.ReadModels;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -67,7 +71,11 @@ public class ArchitectureBoundaryTests(ITestOutputHelper output)
     public void New_architecture_folders_have_no_http_or_marten_dependency()
     {
         var services = Path.Combine(Root, "libs/templates/ACommerce.Templates.Customer.Marketplace/Services");
-        var pureFolders = new[] { "Capabilities", "Composition", "Scopes" }
+        var pureFolders = new[]
+            {
+                "Capabilities", "Composition", "Scopes", "Agents",
+                "Events", "ReadModels", "Modules"
+            }
             .Select(f => Path.Combine(services, f))
             .Where(Directory.Exists)
             .ToList();
@@ -96,5 +104,102 @@ public class ArchitectureBoundaryTests(ITestOutputHelper output)
 
         Assert.True(scanned > 0, "ouja: folders exist but no source was scanned.");
         Assert.Empty(violations);
+    }
+
+    private static readonly (string Folder, string Module)[] PureModules =
+    [
+        ("Capabilities", ModuleKeys.Capabilities),
+        ("Composition", ModuleKeys.Composition),
+        ("Scopes", ModuleKeys.Scopes),
+        ("Agents", ModuleKeys.Agents),
+        ("Events", ModuleKeys.Events),
+        ("ReadModels", ModuleKeys.ReadModels),
+        ("Modules", ModuleKeys.Modules),
+    ];
+
+    [Fact]
+    public void Pure_modules_declare_acyclic_boundaries_and_do_not_cross_them()
+    {
+        var graph = ModuleCatalog.ValidateGraph();
+        output.WriteLine($"modules: {ModuleCatalog.All.Count}; graph violations: {graph.Count}");
+        Assert.Empty(graph);
+
+        var services = Path.Combine(Root, "libs/templates/ACommerce.Templates.Customer.Marketplace/Services");
+        var pureByFolder = PureModules.ToDictionary(x => x.Folder, x => x.Module, StringComparer.Ordinal);
+        var knownModules = ModuleCatalog.All.Select(m => m.Key).ToHashSet(StringComparer.Ordinal);
+        var violations = new List<string>();
+        var scanned = 0;
+
+        foreach (var descriptor in ModuleCatalog.All)
+        {
+            if (!knownModules.Contains(descriptor.Key))
+                violations.Add($"unknown module {descriptor.Key}");
+            foreach (var dependency in descriptor.DependsOn)
+                if (!knownModules.Contains(dependency))
+                    violations.Add($"{descriptor.Key} -> {dependency} (unknown)");
+            foreach (var owned in descriptor.OwnedPaths)
+            {
+                var path = Path.Combine(services, owned.Replace("Services/", "", StringComparison.Ordinal));
+                if (!File.Exists(path) && !Directory.Exists(path) && owned.Contains('/'))
+                    violations.Add($"{descriptor.Key} owns missing {owned}");
+            }
+        }
+
+        foreach (var (folder, module) in PureModules)
+        {
+            var dir = Path.Combine(services, folder);
+            Assert.True(Directory.Exists(dir), $"missing pure folder {folder}");
+            var declared = ModuleCatalog.DependenciesOf(module).ToHashSet(StringComparer.Ordinal);
+            foreach (var file in Directory.EnumerateFiles(dir, "*.cs", SearchOption.AllDirectories))
+            {
+                scanned++;
+                var text = File.ReadAllText(file);
+                foreach (Match match in Regex.Matches(
+                             text,
+                             @"ACommerce\.Templates\.Customer\.Marketplace\.Services\.([A-Za-z]+)"))
+                {
+                    var referenced = match.Groups[1].Value;
+                    if (!pureByFolder.TryGetValue(referenced, out var dependency) || dependency == module)
+                        continue;
+                    if (!declared.Contains(dependency))
+                        violations.Add(
+                            $"{Path.GetRelativePath(Root, file)}: {module} -> {dependency} undeclared");
+                }
+            }
+        }
+
+        Assert.True(scanned > 0, "ouja: no pure module source scanned.");
+        Assert.Empty(violations);
+    }
+
+    [Fact]
+    public void Event_and_read_model_catalogues_match_declared_module_ownership()
+    {
+        var composition = ModuleCatalog.Find(ModuleKeys.Composition)!;
+        Assert.Equal(
+            DomainEventCatalog.All.Select(d => d.EventType).Order(StringComparer.Ordinal),
+            composition.PublishedEventTypes.Order(StringComparer.Ordinal));
+        Assert.All(DomainEventCatalog.All, descriptor =>
+        {
+            Assert.True(ModuleCatalog.IsKnown(composition.Key));
+            Assert.Equal(DomainEventAggregateTypes.StoreComposition, descriptor.AggregateType);
+            Assert.Equal(DomainEventCatalog.CurrentSchemaVersion, descriptor.SchemaVersion);
+            Assert.True(DomainEventTypes.IsKnown(descriptor.EventType));
+            Assert.Equal(descriptor.EventType, DomainEventCatalog.Find(descriptor.EventType)!.EventType);
+        });
+        Assert.NotNull(DomainEventCatalog.Find(DomainEventTypes.StoreCompositionPublished));
+        Assert.Null(DomainEventCatalog.Find("composition.unknown"));
+
+        var readModels = ModuleCatalog.Find(ModuleKeys.ReadModels)!;
+        Assert.Equal(
+            ReadModelCatalog.All.Select(d => d.Key).Order(StringComparer.Ordinal),
+            readModels.OwnedReadModels.Order(StringComparer.Ordinal));
+        foreach (var descriptor in ReadModelCatalog.All)
+        {
+            Assert.Equal(ModuleKeys.ReadModels, descriptor.Module);
+            Assert.Equal(StoreActivityReadModel.DocumentId, descriptor.DocumentId);
+            Assert.All(descriptor.SourceEventTypes, type => Assert.True(DomainEventCatalog.IsKnown(type)));
+            Assert.NotNull(ReadModelCatalog.Find(descriptor.Key));
+        }
     }
 }

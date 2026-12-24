@@ -241,6 +241,11 @@ builder.Services.AddHostedService<ACommerce.Templates.Customer.Marketplace.Servi
 Wolverine.HostBuilderExtensions.ConfigureWolverine(builder.Services,
     ACommerce.Templates.Customer.Marketplace.Services.Metering.PresenceSnapshot.Configure);
 
+// ‏(‏2026-12-24، ADR-052 المَرحَلَة 8) مُسقِطاتُ أَحداثِ النِطاق: مُعالِجٌ واحِدٌ
+// يَكتَشِفُه Wolverine بِنَوعِه وَطابورٌ مُستَديمٌ لِرَسائِلِ التَركيبِ الأَربَع.
+Wolverine.HostBuilderExtensions.ConfigureWolverine(builder.Services,
+    ACommerce.Templates.Customer.Marketplace.Services.Projections.DomainEventProjections.Configure);
+
 var app = builder.Build();
 
 // ─── حارِسُ الإقلاع: لا مُحاكِيَ خارِجَ التَطوير ─────────────────────

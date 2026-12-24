@@ -231,3 +231,11 @@
 يُجَدوِلُ الغَدَ بِلا صَفِّ حامِل** — `ScheduleAtBootAsync` يُجَدوِلُه عَلى الحافِلَةِ في مُحاوَلَتِه إصلاحاً لِسِلسِلَةٍ ضاعَ حامِلُها، والمُكَرَّرُ يَنطَوي عَلى المُطالَبَة.
 **والحُرّاس**: عَدُّ مَواضِعِ الجَدوَلَةِ (`GatewayInvoiceExpiryTests`) باقٍ اثنَينِ في مِلَفَّين — `CarryAsync` يَبلُغُ `ScheduleDayAsync` نَفسَها — فَهُوَ أَعمى عَن الصُندوق؛ وصَفٌّ بِجانِبِه
 يَعُدُّ مَواضِعَ `MartenOutbox` في `libs` و`apps`: واحِدٌ في `PresenceSnapshot.cs`، ومَوضِعٌ ثانٍ يُحمِرُّه (مَقيسٌ بِحَقن).
+
+**(‏2026-12-24، ADR-052 المَرحَلَة 8؛ يُلحَقُ ولا يُعادُ حَرفٌ فَوقَه) مَوضِعُ الصُندوقِ الصادِرِ الثانِي.** أَحداثُ نِطاقِ تَركيبِ المَتجَر
+(`composition.draft_created` · `composition.draft_updated` · `composition.published` · `composition.rolled_back`) تُوضَعُ في مُعامَلَةِ Marten نَفسِها الَّتي تَكتُبُ
+`CompositionLedger` (`StoreCompositionService` ← `MartenDomainEventOutbox` في `Services/DomainEventOutbox.cs`، بِـ`new MartenOutbox(runtime, session)` — نَفسُ الصُندوقِ
+المُرَكَّبِ مِن `IntegrateWithWolverine`، لا أُنبوبَ رابِع). فَلا حَدَثَ بِلا كِتابَةٍ ولا كِتابَةَ بِلا حَدَث. وَمَوضِعا `MartenOutbox` في `libs` و`apps` صارا
+اثنَينِ مَثبوتَينِ بِاسمِهِما في `GatewayInvoiceExpiryTests`: `PresenceSnapshot.cs` لِحامِلِ اللَقطَة، وَ`DomainEventOutbox.cs` لِأَحداثِ النِطاق؛ وأَيُّ مَوضِعٍ
+ثالِثٍ يُحمِرُّ الصَفَّ حَتّى يُكتَبَ قَرارُه هُنا. مُعالِجُ الإسقاط (`StoreActivityProjectionHandler`) يُكتَشَفُ بِنَوعِه مِن `Program.cs`
+(`DomainEventProjections.Configure`) وَطابورُه مُستَديم — تَركيبُ القالِبِ في `MarketplaceTemplateExtensions.cs` باقٍ عَلى `GatewayInvoiceExpiry.Configure` وَحدَه.

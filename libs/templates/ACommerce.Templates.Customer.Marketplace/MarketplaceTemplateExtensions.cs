@@ -115,7 +115,19 @@ public static class MarketplaceTemplateExtensions
 
         // تَركيبُ المَتجَرِ الطَبَقِيّ (‏ADR-052 المَرحَلَةُ 5): مَفتوحٌ
         // لِمُستَدعٍ واحِدٍ الآن — كي تُبنى فَوقَه المَراحِلُ التالِيَة.
-        services.AddSingleton<ACommerce.Templates.Customer.Marketplace.Services.StoreCompositionService>();
+        // وفي المَرحَلَةِ 8 يُسجَّلُ صُندوقُ الأَحداثِ الصادِرُ مَعَه إن وُجِدَ
+        // وَقتُ التَشغيل، فَتَكتُبُ مُراجَعاتُ التَركيبِ حَدَثَها في المُعامَلَةِ نَفسِها.
+        services.AddSingleton<ACommerce.Templates.Customer.Marketplace.Services.StoreCompositionService>(sp =>
+        {
+            var runtime = sp.GetService(typeof(Wolverine.Runtime.IWolverineRuntime))
+                as Wolverine.Runtime.IWolverineRuntime;
+            return new ACommerce.Templates.Customer.Marketplace.Services.StoreCompositionService(
+                sp.GetRequiredService<IDocumentStore>(),
+                runtime is null
+                    ? null
+                    : new Services.MartenDomainEventOutboxFactory(runtime));
+        });
+        services.AddSingleton<Services.Projections.StoreActivityQueries>();
 
         // المَيَزاتُ المَرِنَة: خِدمَةُ الرَبطِ والتَّنفيذِ الآنيّ — كُلُّ مَيَزَةٍ
         // تُشغِّلُ مُزَوِّداً أَو أَكثَرَ بِحَسَبِ عَدَدِها (مُزَوِّدٌ واحِدٌ
@@ -316,6 +328,11 @@ public static class MarketplaceTemplateExtensions
                 .Identity(x => x.Id);
 
             opts.Schema.For<Services.Composition.CompositionLedger>()
+                .Identity(x => x.Id);
+
+            // قِراءَةٌ مُسَقَّطَةٌ لِنَشاطِ تَركيبِ المَتجَرِ (‏ADR-052 المَرحَلَة 8):
+            // وَثيقَةٌ واحِدَةٌ لِكُلِّ مُستَأجِرٍ بِالسِياسَةِ العامَّة.
+            opts.Schema.For<Services.ReadModels.StoreActivityReadModel>()
                 .Identity(x => x.Id);
 
             opts.Schema.For<Services.Deals.Chains.DealChainConfigDocument>()

@@ -1,4 +1,5 @@
 using ACommerce.Templates.Customer.Marketplace.Services.Composition;
+using ACommerce.Templates.Customer.Marketplace.Services.Events;
 using Marten;
 
 namespace ACommerce.Templates.Customer.Marketplace.Services;
@@ -6,8 +7,15 @@ namespace ACommerce.Templates.Customer.Marketplace.Services;
 public sealed class StoreCompositionService
 {
     private readonly IDocumentStore _store;
+    private readonly IDomainEventOutboxFactory? _outboxes;
 
-    public StoreCompositionService(IDocumentStore store) => _store = store;
+    public StoreCompositionService(IDocumentStore store) : this(store, null) { }
+
+    public StoreCompositionService(IDocumentStore store, IDomainEventOutboxFactory? outboxes)
+    {
+        _store = store;
+        _outboxes = outboxes;
+    }
 
     public async Task<CompositionLedger> GetLedgerAsync(
         string storeSlug, CancellationToken ct = default)
@@ -57,6 +65,10 @@ public sealed class StoreCompositionService
         if (!result.Ok) return result;
 
         s.Store(ledger);
+        await StageAsync(
+            s,
+            StoreCompositionEventFactory.DraftCreated(slug, result.Revision!, by, UtcStamp(at)),
+            ct);
         await s.SaveChangesAsync(ct);
         return result;
     }
@@ -82,6 +94,14 @@ public sealed class StoreCompositionService
         if (!result.Ok) return result;
 
         s.Store(ledger);
+        await StageAsync(
+            s,
+            StoreCompositionEventFactory.DraftUpdated(
+                slug,
+                result.Revision!,
+                result.Revision!.CreatedBy,
+                DateTimeOffset.UtcNow),
+            ct);
         await s.SaveChangesAsync(ct);
         return result;
     }
@@ -123,10 +143,20 @@ public sealed class StoreCompositionService
         if (ledger is null)
             return CompositionRevisionResult.Fail(CompositionCodes.RevisionNotFound);
 
+        var previousHead = ledger.HeadRevisionId;
         var result = CompositionRevisions.Publish(ledger, revisionId, by, at);
         if (!result.Ok) return result;
 
         s.Store(ledger);
+        await StageAsync(
+            s,
+            StoreCompositionEventFactory.Published(
+                slug,
+                result.Revision!,
+                previousHead,
+                by,
+                UtcStamp(at)),
+            ct);
         await s.SaveChangesAsync(ct);
         return result;
     }
@@ -154,6 +184,14 @@ public sealed class StoreCompositionService
         if (!result.Ok) return result;
 
         s.Store(ledger);
+        await StageAsync(
+            s,
+            StoreCompositionEventFactory.RolledBack(
+                slug,
+                result.Revision!,
+                by,
+                UtcStamp(at)),
+            ct);
         await s.SaveChangesAsync(ct);
         return result;
     }
@@ -176,4 +214,20 @@ public sealed class StoreCompositionService
                      ?? CompositionRevisions.NewLedger(slug);
         return CompositionRevisions.ResolvePublished(ledger, sellerId, productId);
     }
+
+    private async Task StageAsync<T>(
+        IDocumentSession session,
+        T domainEvent,
+        CancellationToken ct) where T : class, IDomainEvent
+    {
+        if (_outboxes is null) return;
+        await _outboxes.ForSession(session).PublishAsync(domainEvent, ct);
+    }
+
+    private static DateTimeOffset UtcStamp(DateTime at) => at.Kind switch
+    {
+        DateTimeKind.Utc => new DateTimeOffset(at, TimeSpan.Zero),
+        DateTimeKind.Local => new DateTimeOffset(at.ToUniversalTime(), TimeSpan.Zero),
+        _ => new DateTimeOffset(DateTime.SpecifyKind(at, DateTimeKind.Utc), TimeSpan.Zero)
+    };
 }
