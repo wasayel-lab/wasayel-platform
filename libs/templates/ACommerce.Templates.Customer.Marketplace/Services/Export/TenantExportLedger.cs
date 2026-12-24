@@ -252,6 +252,11 @@ public static class TenantExportLedger
             + "بِـ`StoredValue` (مَفاتيحُ رَسائِلَ وَبَريدٍ وَغَيرُها). تُدارُ مِن "
             + "شاشَةِ التَكامُلاتِ ذاتِها، وَلا يَخرُجُ المَختومُ مِنها أَبَداً."),
 
+        new(typeof(Services.Capabilities.CapabilityBindingDocument), "-", ExportDisposition.ExcludeSecret,
+            "الوَثيقَةُ المُوَحَّدَةُ لِرَبطِ قُدُراتِ المَتجَرِ — تَحمِلُ نُسَخاً مِن "
+            + "قِيَمِ الرَبطِ المَختومَةِ بِـ`StoredValue`، وَتُدارُ مِن شاشاتِ "
+            + "التَكامُلاتِ نَفسِها، فَلا يَخرُجُ مِنها سِرٌّ مُطْلَقاً."),
+
         new(typeof(Services.Deals.Chains.DealChainConfigDocument), "-", ExportDisposition.ExcludeInternal,
             "إعدادُ سِلسِلَةِ الصَفَقاتِ لِلمَتجَرِ (المَراحِلُ وَالأَدوارُ وَالأَطرافُ الجانِبِيَّةُ "
             + "وَمَزوِّدُ الشَحنِ المُختارُ لِلعَمَلِيَّة) — إعدادُ تَشغيلٍ لا بَياناتُ عَميل، "

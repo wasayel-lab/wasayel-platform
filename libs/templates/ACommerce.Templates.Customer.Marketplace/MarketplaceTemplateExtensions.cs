@@ -111,6 +111,7 @@ public static class MarketplaceTemplateExtensions
         // يَعبُرَ الطَلَبات، والعَزلُ يَقَع في جَلسَةِ السلاجِ لا في
         // عُمرِ الخِدمَة.
         services.AddSingleton<ACommerce.Templates.Customer.Marketplace.Services.TenantProviderService>();
+        services.AddSingleton<ACommerce.Templates.Customer.Marketplace.Services.CapabilityBindingService>();
 
         // المَيَزاتُ المَرِنَة: خِدمَةُ الرَبطِ والتَّنفيذِ الآنيّ — كُلُّ مَيَزَةٍ
         // تُشغِّلُ مُزَوِّداً أَو أَكثَرَ بِحَسَبِ عَدَدِها (مُزَوِّدٌ واحِدٌ
@@ -282,6 +283,11 @@ public static class MarketplaceTemplateExtensions
             // وَثيقَةُ مَيَزاتِ المَتجَرِ المَرِنَة — مَحصورَةٌ بِالمُستَأجِرِ
             // كَجاراتِها، ومُعَرِّفُها ثابِتٌ واحِدٌ لِكُلِّ مَتجَر.
             opts.Schema.For<Services.Features.FeatureConfigDocument>()
+                .Identity(x => x.Id);
+
+            // الوَثيقَةُ المُوَحَّدَةُ لِرَبطِ القُدُراتِ — نَسَقُها الجَديدُ، وَالقَديمُ يَبقى
+            // مَقروءاً وَمَكتوباً بِجَوارِها خِلالَ التَرحيلِ (‏ADR-052، المَرحَلَة 3).
+            opts.Schema.For<Services.Capabilities.CapabilityBindingDocument>()
                 .Identity(x => x.Id);
 
             opts.Schema.For<Services.Deals.Chains.DealChainConfigDocument>()
