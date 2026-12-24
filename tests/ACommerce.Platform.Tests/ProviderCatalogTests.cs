@@ -43,8 +43,8 @@ public class ProviderCatalogTests
         // **ثَمانِيَةٌ لا تِسعَة مُنذُ ‏2026-10-29 (قَرارُ المالِك د35)**: حُذِفَ `mock_maps` مَعَ مُحاكيه وواجِهَتِه — صِفرُ
         // مُستَهلِكٍ في وَقتِ التَشغيل (‏ADR-018). والتِسعَةُ مَقيسَةٌ قَبلَه بِهذا الفَحصِ نَفسِه أَخضَرَ عِندَ `2a7c0ce`.
         var defs = ProviderCatalog.Definitions;
-        Assert.True(defs.Count == 8,
-            $"أَداة عَمياء: حُمِّلَ {defs.Count} تَعريفاً — والمَقيس ٨.");
+        Assert.True(defs.Count == 12,
+            $"أَداة عَمياء: حُمِّلَ {defs.Count} تَعريفاً — والمَقيس ١٢.");
 
         foreach (var d in defs)
             Assert.True(ProviderDefinitionValidator.IsValid(d),
@@ -182,6 +182,23 @@ public class ProviderCatalogTests
             + "ويَسأَلُ عَن حالِ طَلَبِها — ونُقطَةُ الوارِدِ الَّتي يُعلِنُها التَعريفُ قائِمَةٌ بِمَسارِها الحَرفِيّ. "
             + "وحَقلا البائِعِ يُكتَبانِ مِن سَطحِه في الخُطوَة 7، لا قَبلَها."),
 
+        // ‏2026-12-24: مِراسَةُ كُلِّ مُحَرِّكِ دَفعٍ جَديدٍ سَطرُ تَسجيلِ مُحَرِّكاتِ الدَفعِ في القالِبِ نَفسِه.
+        new("noon_payments",
+            "libs/templates/ACommerce.Templates.Customer.Marketplace/MarketplaceTemplateExtensions.cs",
+            "ACommerce.Kit.Payments.StoreGatewayExtensions.AddStoreGateways(services);",
+            "مُحَرِّكُ Noon Payments المُسَجَّلُ بِهذا السَطرِ يُنشِئُ أَمرَ الدَفعِ ويَجلِبُه ويُلغيهِ بِمِفتاحِ المَتجَرِ المَفكوكِ لِلنِداءِ الواحِد."),
+        new("amazon_payfort",
+            "libs/templates/ACommerce.Templates.Customer.Marketplace/MarketplaceTemplateExtensions.cs",
+            "ACommerce.Kit.Payments.StoreGatewayExtensions.AddStoreGateways(services);",
+            "مُحَرِّكُ Amazon Payment Services المُسَجَّلُ بِهذا السَطرِ يُوقِّعُ طَلَبَ رابِطِ الدَفعِ ويَتَحَقَّقُ مِن تَوقيعِ الرَدّ ويَسأَلُ عَن حَالِ الرابِط."),
+        new("stripe_checkout",
+            "libs/templates/ACommerce.Templates.Customer.Marketplace/MarketplaceTemplateExtensions.cs",
+            "ACommerce.Kit.Payments.StoreGatewayExtensions.AddStoreGateways(services);",
+            "مُحَرِّكُ Stripe Checkout المُسَجَّلُ بِهذا السَطرِ يُنشِئُ جَلسَةَ الدَفعِ المُستَضافَةَ ويَجلِبُها ويُنهيها بِمِفتاحِ المَتجَرِ المَختوم."),
+        new("tap_payments",
+            "libs/templates/ACommerce.Templates.Customer.Marketplace/MarketplaceTemplateExtensions.cs",
+            "ACommerce.Kit.Payments.StoreGatewayExtensions.AddStoreGateways(services);",
+            "مُحَرِّكُ Tap Payments المُسَجَّلُ بِهذا السَطرِ يُنشِئُ الرَسمَ ويَجلِبُه بِمِفتاحِ المَتجَرِ المَختومِ ويُعيدُ حالَه المُوَحَّدَة."),
         // ← الوَحيدُ بِلا مِرساةِ كود، وذلكَ **هُوَ** الدَعوى.
         new("moyasar_hosted",
             "", "",
@@ -240,8 +257,8 @@ public class ProviderCatalogTests
         // إلى سَطرِ تَسجيلِ عَميلِ البَوّابَةِ في المِلَفِّ نَفسِه — نَقلُ مِرساةٍ لا إضافَتُها.
         //
         // **سَبعٌ لا ثَمانٍ مُنذُ ‏2026-10-29 (د35)**: سَقَطَت مِرساةُ `mock_maps` مَعَ تَعريفِها ومُحاكيها. والثَمانُ مَقيسَةٌ قَبلَه عِندَ `2a7c0ce`.
-        Assert.True(checkedAnchors == 7,
-            $"أَداة عَمياء: فُحِصَت {checkedAnchors} مِرساة — والمَقيس ٧.");
+        Assert.True(checkedAnchors == 11,
+            $"أَداة عَمياء: فُحِصَت {checkedAnchors} مِرساة — والمَقيس ١١.");
         Assert.True(breaches.Count == 0,
             "تَعريفُ مُزَوِّدٍ بِلا تَنفيذٍ حَيّ — مَقبَرَةٌ في البَيانات:\n  "
             + string.Join("\n  ", breaches));
@@ -269,7 +286,8 @@ public class ProviderCatalogTests
         // سُؤالُ السَطحِ لا البَيانات (‏`ProviderBindSurface.Offered`) — مُقاسٌ
         // في `ProviderBindSurfaceTests`.
         var offered = ProviderCatalog.TenantBindable(ProviderCapabilities.Payments);
-        Assert.Equal(new[] { "moyasar_hosted", "moyasar_api" }, offered.Select(d => d.Slug).ToArray());
+        Assert.Equal(new[] { "moyasar_hosted", "moyasar_api", "noon_payments", "amazon_payfort", "stripe_checkout", "tap_payments" },
+            offered.Select(d => d.Slug).ToArray());
 
         // وقُدرَةٌ بِلا مُزَوِّدٍ مُتاحٍ لا تُرسَم إطلاقاً — ولا «قَريباً».
         foreach (var c in ProviderCapabilities.All.Where(c => c != ProviderCapabilities.Payments))

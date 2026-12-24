@@ -1,0 +1,72 @@
+{
+  "slug": "noon_payments",
+  "capability": "payments",
+  "label": {
+    "ar": "نون للدفع — Noon Payments",
+    "en": null
+  },
+  "description": {
+    "ar": "مُعَرِّفُ النِشاطِ وَمُعَرِّفُ التَطبيقِ وَمِفتاحُ التَصريحِ مِن لَوحَةِ Noon Payments. اِلصَقها هُنا فَتُختَمُ في خِزانَةِ وَسايِل، ولا يُعرَضُ مِنها بَعدَ الحِفظِ إلّا آخِرُ أَربَعَةِ مَحارِف. اِختَر بيئَةَ test لِلتَّجريبِ أَو live لِلدَفعِ الحَيّ؛ حِسابُ Noon حِسابُك، وَوَسايِلُ لا تَمُرُّ بِمالِه.",
+    "en": null
+  },
+  "docsUrl": "https://docs.noonpayments.com/",
+  "engine": "noon",
+  "physicalGoodsOnly": true,
+  "credential": {
+    "kind": "secret_key",
+    "fields": [
+      {
+        "code": "business_id",
+        "kind": "secret_key",
+        "label": {
+          "ar": "مُعَرِّفُ النِشاطِ (Business Identifier)",
+          "en": null
+        },
+        "isRequired": true,
+        "pattern": null,
+        "hostAllowlist": []
+      },
+      {
+        "code": "app_id",
+        "kind": "secret_key",
+        "label": {
+          "ar": "مُعَرِّفُ التَطبيقِ (Application Identifier)",
+          "en": null
+        },
+        "isRequired": true,
+        "pattern": null,
+        "hostAllowlist": []
+      },
+      {
+        "code": "auth_key",
+        "kind": "secret_key",
+        "label": {
+          "ar": "مِفتاحُ التَصريحِ (Authorization Key)",
+          "en": null
+        },
+        "isRequired": true,
+        "pattern": null,
+        "hostAllowlist": []
+      },
+      {
+        "code": "environment",
+        "kind": "none",
+        "label": {
+          "ar": "البِيئَةُ: test أَو live",
+          "en": null
+        },
+        "isRequired": false,
+        "pattern": "^(test|live)$",
+        "hostAllowlist": []
+      }
+    ]
+  },
+  "webhook": null,
+  "meter": {
+    "presence": "store_binding"
+  },
+  "revocation": {
+    "ar": "اسحَب الرَبطَ هُنا فَيَتَوَقَّفُ عِندَنا الآن، ولا يُبطِلُ ذلكَ المِفتاحَ عِندَ Noon Payments. وإن ضاعَ المِفتاحُ أَو تَسَرَّبَ فَأَنتَ تُبَدِّلُه مِن لَوحَةِ حِسابِك في Noon، ثُمَّ الصَقِ الجَديدَ هُنا إن أَرَدتَ أَن يَبقى الرَبط.",
+    "en": null
+  }
+}

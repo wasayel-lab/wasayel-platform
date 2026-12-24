@@ -51,6 +51,10 @@ public class ProviderNamesTests(ITestOutputHelper output)
     {
         ["s3"] = "s3_object_storage",
         ["moyasar"] = "moyasar_api",
+        ["noon"] = "noon_payments",
+        ["payfort"] = "amazon_payfort",
+        ["stripe"] = "stripe_checkout",
+        ["tap"] = "tap_payments",
         ["paypal"] = "paypal_subscriptions",
         ["paddle"] = "paddle_billing",
         ["oto"] = "oto_vendor_account",

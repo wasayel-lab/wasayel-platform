@@ -161,8 +161,14 @@ public class TenantProviderZeroEquivalenceTests
         // وكِلاهُما مِن نَوعٍ تَختِمُه الخِزانَةُ المَبنِيَّة، فَالحارِسُ نَفسُه أَخضَرُ عِندَ حَدِّه الجَديد.
         // **أَربَعَةٌ ‏2026-10-29** (قَرارُ المالِك د5 (٢) «ج» — ولا يُعادُ حَرفٌ فَوقَه): ومَعَ مِفتاحِ البَوّابَةِ سِرُّ إشعارِ الدَفعِ الَّذي نُصدِرُه (`issued_secret`
         // بِالاسمِ نَفسِه `webhook_secret`) — مِن نَوعٍ تَختِمُه الخِزانَةُ المَبنِيَّة.
-        Assert.Equal(new[] { "refresh_token", "secret_key", "webhook_secret", "webhook_secret" },
-            secret.Select(f => f.Code).OrderBy(c => c, StringComparer.Ordinal).ToArray());
+        // **ثَلاثَةَ عَشَرَ ‏2026-12-24**: أُضيفَت مَحافِظُ بَوّاباتِ الدَفعِ الجَديدَة (Noon وAmazon PayFort وStripe وTap)
+        // وَكُلُّ حَقلٍ سِرِّيٍّ فيها مِن نَوعٍ تَختِمُه الخِزانَةُ المَبنِيَّة.
+        Assert.Equal(new[]
+        {
+            "access_code", "app_id", "auth_key", "business_id", "merchant_identifier",
+            "refresh_token", "secret_key", "secret_key", "secret_key",
+            "sha_request_phrase", "sha_response_phrase", "webhook_secret", "webhook_secret"
+        }, secret.Select(f => f.Code).OrderBy(c => c, StringComparer.Ordinal).ToArray());
 
         foreach (var f in fields.Except(secret))
             Assert.False(CredentialKinds.IsSecretLike(f.Kind),

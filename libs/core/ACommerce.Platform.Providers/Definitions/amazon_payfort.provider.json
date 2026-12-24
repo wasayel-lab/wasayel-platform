@@ -1,0 +1,83 @@
+{
+  "slug": "amazon_payfort",
+  "capability": "payments",
+  "label": {
+    "ar": "أمازون لخدمات الدفع — Amazon Payment Services / PayFort",
+    "en": null
+  },
+  "description": {
+    "ar": "رَمزُ الوُصولِ وَمُعَرِّفُ التاجِرِ وَعِبارَتا التَوقيعِ لِطلَبِ وَاستِجابَةٍ مِن لَوحَةِ Amazon Payment Services. اِلصَقها هُنا فَتُختَمُ في خِزانَةِ وَسايِل، ولا يُعرَضُ مِنها بَعدَ الحِفظِ إلّا آخِرُ أَربَعَةِ مَحارِف. اِختَر بيئَةَ sandbox لِلتَّجريبِ أَو live لِلدَفعِ الحَيّ؛ حِسابُك عِندَ أمازون، ووَسايِلُ لا تَمُرُّ بِمالِه.",
+    "en": null
+  },
+  "docsUrl": "https://paymentservices.amazon.com/docs/api/accepting-payments/payment-link/generate",
+  "engine": "payfort",
+  "physicalGoodsOnly": true,
+  "credential": {
+    "kind": "secret_key",
+    "fields": [
+      {
+        "code": "access_code",
+        "kind": "secret_key",
+        "label": {
+          "ar": "رَمزُ الوُصولِ (Access Code)",
+          "en": null
+        },
+        "isRequired": true,
+        "pattern": null,
+        "hostAllowlist": []
+      },
+      {
+        "code": "merchant_identifier",
+        "kind": "secret_key",
+        "label": {
+          "ar": "مُعَرِّفُ التاجِرِ (Merchant Identifier)",
+          "en": null
+        },
+        "isRequired": true,
+        "pattern": null,
+        "hostAllowlist": []
+      },
+      {
+        "code": "sha_request_phrase",
+        "kind": "secret_key",
+        "label": {
+          "ar": "عِبارَةُ تَوقيعِ الطَلَبِ (SHA Request Phrase)",
+          "en": null
+        },
+        "isRequired": true,
+        "pattern": null,
+        "hostAllowlist": []
+      },
+      {
+        "code": "sha_response_phrase",
+        "kind": "secret_key",
+        "label": {
+          "ar": "عِبارَةُ تَوقيعِ الاستِجابَةِ (SHA Response Phrase)",
+          "en": null
+        },
+        "isRequired": true,
+        "pattern": null,
+        "hostAllowlist": []
+      },
+      {
+        "code": "environment",
+        "kind": "none",
+        "label": {
+          "ar": "البِيئَةُ: sandbox أَو live",
+          "en": null
+        },
+        "isRequired": false,
+        "pattern": "^(sandbox|live)$",
+        "hostAllowlist": []
+      }
+    ]
+  },
+  "webhook": null,
+  "meter": {
+    "presence": "store_binding"
+  },
+  "revocation": {
+    "ar": "اسحَب الرَبطَ هُنا فَيَتَوَقَّفُ عِندَنا الآن، ولا يُبطِلُ ذلكَ رَمزَ الوُصولِ أَو عِباراتِ التَوقيعِ عِندَ أمازون لِخدماتِ الدَفع. وإن ضاعَ سِرٌّ فَأَنتَ تُبَدِّلُه مِن لَوحَةِ تاجِرِك في Amazon Payment Services، ثُمَّ الصَقِ الجَديدَ هُنا إن أَرَدتَ أَن يَبقى الرَبط.",
+    "en": null
+  }
+}

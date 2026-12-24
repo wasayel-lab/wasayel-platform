@@ -108,9 +108,9 @@ public class DefinitionFingerprintCharacterizationTests(ITestOutputHelper output
     {
         var fingerprint = Fingerprint(ProviderDisplay(ProviderCatalog.Definitions));
         output.WriteLine($"[fingerprint] عَرضُ المُزَوِّدين: تَعريفات {ProviderCatalog.Definitions.Count} · رُموزُ المُصادِق {ProviderDefinitionValidator.Codes.Count} · {fingerprint}");
-        Assert.Equal(8, ProviderCatalog.Definitions.Count);
+        Assert.Equal(12, ProviderCatalog.Definitions.Count);
         Assert.Equal(12, ProviderDefinitionValidator.Codes.Count);
-        Assert.Equal("802A9F21D2611019", fingerprint);
+        Assert.Equal("F1830F572AEA797C", fingerprint);
     }
 
     /// <summary><b>الأَداةُ تُقاسُ قَبلَ أَن يُوثَقَ بِها</b> (القاعِدَة ١٠): حَرفٌ واحِدٌ في وَصفِ مُزَوِّدٍ، أَو تَرتيبٌ آخَرُ لِلأَدوار، أَو دَورٌ مُجَسَّدٌ
@@ -126,7 +126,7 @@ public class DefinitionFingerprintCharacterizationTests(ITestOutputHelper output
         var extra = Fingerprint(RoleCatalog.All.Select((t, i) => RoleCatalog.InstantiateRole(t, i + 1)).ToList());
         var shifted = Fingerprint(ProviderDisplay(touched));
         output.WriteLine($"[fingerprint] الحَقن: وَصفٌ بِحَرفٍ زائِد {shifted} · قَوالِبُ مَعكوسَة {reordered} · تَرتيبُ تَجسيدٍ مُزاح {extra}");
-        Assert.NotEqual("802A9F21D2611019", shifted);
+        Assert.NotEqual("F1830F572AEA797C", shifted);
         Assert.NotEqual("AE358FCE10E2A3F5", reordered);
         Assert.NotEqual("76C8B280EBDF299A", extra);
     }

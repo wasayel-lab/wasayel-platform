@@ -43,6 +43,18 @@ public static class ProviderNames
     /// واسمُ المُزَوِّدِ يَنتَهي بِمَقطَعٍ يُمسِكُه. ولا سلاجُ تَعريفِه في الكاتالوج (يُمنَعُ في الكود، <c>ProviderCatalogTests</c>).</summary>
     public const string StoreGateway = "moyasar";
 
+    /// <summary>مُحَرِّكُ مَدخولِ الدَفعِ عِندَ Noon Payments (<c>NoonClient</c>) — رَمزٌ لا اسمُ تَعريفٍ في الكاتالوج.</summary>
+    public const string Noon = "noon";
+
+    /// <summary>مُحَرِّكُ مَدخولِ الدَفعِ عِندَ Amazon Payment Services / PayFort (<c>PayFortClient</c>).</summary>
+    public const string PayFort = "payfort";
+
+    /// <summary>مُحَرِّكُ مَدخولِ الدَفعِ عِندَ Stripe Checkout (<c>StripeClient</c>).</summary>
+    public const string Stripe = "stripe";
+
+    /// <summary>مُحَرِّكُ مَدخولِ الدَفعِ عِندَ Tap Payments (<c>TapClient</c>).</summary>
+    public const string Tap = "tap";
+
     /// <summary>‏(‏2026-11-12، W13-6·١٤) فَوتَرَةُ اشتِراكِ المَتجَرِ في المَنَصَّة عَبرَ PayPal (<c>PayPalPaymentProvider</c>) — اسمُ العُدَّة، لا سلاجُ تَعريفِها.</summary>
     public const string PayPal = "paypal";
 

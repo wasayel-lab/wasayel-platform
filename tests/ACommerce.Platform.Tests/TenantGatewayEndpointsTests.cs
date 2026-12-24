@@ -197,6 +197,7 @@ public class TenantGatewayEndpointsTests(ITestOutputHelper output)
     /// <summary>تَعريفُ الدَفعِ الَّذي يَحمِلُ مِفتاحاً سِرِّيّاً مَختوماً — مِن الكاتالوجِ لا بِسلاجِه.</summary>
     internal static ProviderDefinition SealedKeyDefinition()
         => ProviderCatalog.Definitions.Single(d => d.Capability == ProviderCapabilities.Payments
+            && d.Webhook is not null
             && d.Credential.Fields.Any(f => f.Kind == CredentialKinds.SecretKey && ProviderVault.Seals(f.Kind)));
 
     /// <summary>رَبطُ الدَفعِ كَما تَكتُبُه نُقطَةُ الرَبط — مِن <c>ProviderBindSurface.FromForm</c> نَفسِها، مَختوماً بِسِياقِ

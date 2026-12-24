@@ -132,6 +132,7 @@ public static class MarketplaceTemplateExtensions
         // عَميلُ بَوّابَةِ المُستَأجِر (‏ADR-032 الخُطوَة 8) — يُسَجَّلُ دائِماً بِجِوارِ الخِزانَةِ الَّتي تَفُكُّ مِفتاحَه: لا يَحمِلُ سِرّاً،
         // ومِفتاحُ المُستَأجِرِ يُفَكُّ لِكُلِّ نِداءٍ ويُمَرَّرُ إلَيه. وبابُ البِطاقَةِ يُرسَمُ حَيثُ يُحَلُّ مِفتاحٌ مَختومٌ وتَفُكُّه الخِزانَة.
         ACommerce.Kit.Payments.MoyasarClientExtensions.AddMoyasarGateway(services);
+        ACommerce.Kit.Payments.StoreGatewayExtensions.AddStoreGateways(services);
 
         // ─── الاستِحقاق ──────────────────────────────────────────────────
         // Scoped لا Singleton: بِلا كاش — الرَصيد حالَة تَتَغَيَّر بِكُلّ

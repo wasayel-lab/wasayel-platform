@@ -426,7 +426,10 @@ public class MoyasarClientTests(ITestOutputHelper output)
             .ToList();
         output.WriteLine($"فُحِصَ {scanned} تَعريفاً؛ دَفعٌ بِمِفتاحٍ سِرِّيٍّ مَختوم: {keyed.Count}");
         Assert.True(scanned > 0, "أَداةٌ عَمياء: صِفرُ تَعريف.");
-        Assert.Single(keyed);
+        Assert.Equal(
+            new[] { "amazon_payfort", "moyasar_api", "noon_payments", "stripe_checkout", "tap_payments" },
+            keyed.Select(d => d.Slug).OrderBy(s => s, StringComparer.Ordinal).ToArray());
+        Assert.All(keyed, d => Assert.False(string.IsNullOrWhiteSpace(d.Engine)));
     }
 
     // ═══ ٥) العَمَلِيَّةُ الثالِثَة — إلغاءُ الفاتورَة (‏2026-10-12، مُراجَعَةُ تَيّارِ S9 الثانِيَة) ═══════════════════════

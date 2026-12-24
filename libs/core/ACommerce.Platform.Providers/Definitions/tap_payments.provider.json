@@ -1,0 +1,39 @@
+{
+  "slug": "tap_payments",
+  "capability": "payments",
+  "label": {
+    "ar": "تاب — Tap Payments",
+    "en": null
+  },
+  "description": {
+    "ar": "المِفتاحُ السِرِّيُّ مِن لَوحَةِ Tap Payments يَبدَأُ بِـ sk_test_ لِلتَّجريبِ وَبِـ sk_live_ لِلدَفعِ الحَيّ. اِلصَقْه هُنا فَيُختَمُ في خِزانَةِ وَسايِل، ولا يُعرَضُ مِنه بَعدَ الحِفظِ إلّا آخِرُ أَربَعَةِ مَحارِف. حِسابُ Tap حِسابُك، ووَسايِلُ لا تَمُرُّ بِمالِه.",
+    "en": null
+  },
+  "docsUrl": "https://developers.tap.company/reference/create-a-charge",
+  "engine": "tap",
+  "physicalGoodsOnly": true,
+  "credential": {
+    "kind": "secret_key",
+    "fields": [
+      {
+        "code": "secret_key",
+        "kind": "secret_key",
+        "label": {
+          "ar": "المِفتاحُ السِرِّيُّ (Tap Secret Key)",
+          "en": null
+        },
+        "isRequired": true,
+        "pattern": "^sk_",
+        "hostAllowlist": []
+      }
+    ]
+  },
+  "webhook": null,
+  "meter": {
+    "presence": "store_binding"
+  },
+  "revocation": {
+    "ar": "اسحَب الرَبطَ هُنا فَيَتَوَقَّفُ عِندَنا الآن، ولا يُبطِلُ ذلكَ المِفتاحَ عِندَ Tap Payments. وإن تَسَرَّبَ المِفتاحُ أَو ضاعَ فَأَنتَ تُبَدِّلُه مِن لَوحَةِ حِسابِك في Tap، ثُمَّ الصِقِ الجَديدَ هُنا إن أَرَدتَ أَن يَبقى الرَبط.",
+    "en": null
+  }
+}

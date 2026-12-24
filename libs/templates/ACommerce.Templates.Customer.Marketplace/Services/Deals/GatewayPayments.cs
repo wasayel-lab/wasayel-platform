@@ -249,6 +249,8 @@ public static class GatewayReturn
 /// <para><b>الدَفعُ عِندَ بَوّابَةِ المَتجَر — مِن جِهَةِ الصَفقَة</b>. تَقرَأُ صَفقَةً، وتَفُكُّ مِفتاحَ المَتجَرِ لِلنِداءِ الواحِد،
 /// وتَسأَلُ البَوّابَة. <b>ولا تَكتُبُ في هذِه الخُطوَة</b> — وصِفرُ كِتابَةٍ مَقيسٌ في <c>TenantGatewayEndpointsTests</c>.</para>
 /// </summary>
+internal sealed record StoreGatewaySelection(IStoreGateway Gateway, StoreGatewayCredentials Credentials);
+
 public sealed class GatewayPayments
 {
     // ─── مَراجِعُ الصَفقَةِ ورَمزُ الحارِس — الكاتِبُ والقارِئُ حَرفٌ واحِد (‏ADR-032 الخُطوَة 10، ‏2026-10-12) ─────────
@@ -405,6 +407,7 @@ public sealed class GatewayPayments
     /// <summary>عَميلُ البَوّابَة — و<c>null</c> حينَ لا يُسَجِّلُه المُضيف (‏ADR-032 الخُطوَة 8، ‏2026-10-12): مُدخَلُ «(ج) العَميلُ مُسَجَّل»
     /// في <see cref="CardFactsAsync"/> مَقيساً مِن الحَقنِ نَفسِه لا مِن دَعوى؛ وبِدونِه لا فاتورَةَ ولا جَلبَ — <see cref="MoyasarFailures.NotConfigured"/>.</summary>
     private readonly MoyasarClient? _client;
+    private readonly IReadOnlyDictionary<string, IStoreGateway> _gateways;
     private readonly ILogger<GatewayPayments> _log;
     /// <summary>ساعَةُ «الآن» لِتاريخِ انتِهاءِ الفاتورَة (‏2026-10-29، قَرارُ المالِك د5 (٣)) — نَسَقُ <c>DealShipping</c>: <see cref="TimeProvider.System"/>
     /// ما لَم يُمَرِّر الاختِبارُ ساعَتَه.</summary>
@@ -414,12 +417,14 @@ public sealed class GatewayPayments
     private readonly IMessageBus? _bus;
 
     public GatewayPayments(DealsService deals, TenantProviderService providers, ProviderVault vault, MoyasarClient? client = null,
-        ILogger<GatewayPayments>? log = null, TimeProvider? clock = null, IMessageBus? bus = null)
+        ILogger<GatewayPayments>? log = null, TimeProvider? clock = null, IMessageBus? bus = null,
+        IEnumerable<IStoreGateway>? gateways = null)
     {
         _deals = deals;
         _providers = providers;
         _vault = vault;
         _client = client;
+        _gateways = GatewayMap(client, gateways);
         _log = log ?? NullLogger<GatewayPayments>.Instance;
         _clock = clock ?? TimeProvider.System;
         _bus = bus;
@@ -468,15 +473,16 @@ public sealed class GatewayPayments
         GatewayVerifyResult With(GatewayVerifyResult r)
             => recovered.Count == 0 ? r : r with { Expired = recovered.Concat(r.Expired).Distinct().ToArray() };
 
-        if (_client is null || await SecretKeyAsync(_providers, _vault, _log, tenantSlug, ct) is not { } key)
+        var selected = await GatewayForAsync(_providers, _vault, _log, tenantSlug, _gateways, ct);
+        if (selected is null)
             return With(Logged(tenantSlug, new(deal.Id, null, MoyasarFailures.NotConfigured)));
 
-        var fetched = await _client.FetchInvoiceAsync(GatewayCalls.Fetch(tenantSlug, deal.Refs[GatewayPaymentProof.InvoiceRef], GatewayCalls.Verify, ProviderCall.FreshRequestId()),
-            key, deal.Refs[GatewayPaymentProof.InvoiceRef], ct);
+        var fetched = await selected.Gateway.FetchInvoiceAsync(GatewayCalls.Fetch(tenantSlug, deal.Refs[GatewayPaymentProof.InvoiceRef], GatewayCalls.Verify, ProviderCall.FreshRequestId()),
+            selected.Credentials, deal.Refs[GatewayPaymentProof.InvoiceRef], ct);
         if (!fetched.Ok)
             return With(Logged(tenantSlug, new(deal.Id, null, fetched.Failure!.Code)));
 
-        var invoice = fetched.Value!;
+        var invoice = HydrateInvoiceMetadata(deal, fetched.Value!, selected.Gateway);
         var invoiceDeals = await InvoiceDealsAsync(tenantSlug, deal, invoice, by.ActorId, ct);
         return With(await SettleAsync(tenantSlug, deal, invoice, invoiceDeals, l, ct));
     }
@@ -512,17 +518,18 @@ public sealed class GatewayPayments
         GatewayVerifyResult With(GatewayVerifyResult r)
             => recovered.Count == 0 ? r : r with { Expired = recovered.Concat(r.Expired).Distinct().ToArray() };
 
-        if (_client is null || await SecretKeyAsync(_providers, _vault, _log, tenantSlug, ct) is not { } key)
+        var selected = await GatewayForAsync(_providers, _vault, _log, tenantSlug, _gateways, ct);
+        if (selected is null)
             return With(Logged(tenantSlug, new(deal.Id, null, MoyasarFailures.NotConfigured)));
 
         // (‏2026-11-13، مُراجَعَةُ المَرحَلَةِ ج الثانِيَة · M6C-CNT-R2-1 — ADR-051 §١٩): زِنادُ التَشغيلِ مِن صَفقَةِ الرِسالَةِ لا `null` دائِماً — رِسالَةُ استِئنافٍ
         // بَعدَ النافِذَةِ (`DealsService.ExpireAfterResumeAsync`) تَشغيلٌ جَديدٌ يَجلِبُ ثانِيَةً، وكانَ مُعَرِّفُه مُعَرِّفَ التَشغيلِ الأَوَّلِ فَيَبتَلِعُه `ON CONFLICT`.
-        var fetched = await _client.FetchInvoiceAsync(GatewayCalls.Fetch(tenantSlug, deal.Refs[GatewayPaymentProof.InvoiceRef], GatewayCalls.Expiry, GatewayCalls.ExpiryRun(deal)),
-            key, deal.Refs[GatewayPaymentProof.InvoiceRef], ct);
+        var fetched = await selected.Gateway.FetchInvoiceAsync(GatewayCalls.Fetch(tenantSlug, deal.Refs[GatewayPaymentProof.InvoiceRef], GatewayCalls.Expiry, GatewayCalls.ExpiryRun(deal)),
+            selected.Credentials, deal.Refs[GatewayPaymentProof.InvoiceRef], ct);
         if (!fetched.Ok)
             return With(Logged(tenantSlug, new(deal.Id, null, fetched.Failure!.Code)));
 
-        var invoice = fetched.Value!;
+        var invoice = HydrateInvoiceMetadata(deal, fetched.Value!, selected.Gateway);
         var invoiceDeals = await InvoiceDealsAsync(tenantSlug, deal, invoice, deal.InitiatorId, ct);
         return With(await SettleAsync(tenantSlug, deal, invoice, invoiceDeals, l, ct));
     }
@@ -750,11 +757,15 @@ public sealed class GatewayPayments
     public async Task<CheckoutCardFacts> CardFactsAsync(
         string tenantSlug, bool storeCollects, bool instanceCanCharge, ACommerce.Kit.Cart.Cart? cart = null, string? pattern = null,
         CancellationToken ct = default)
-        => new CheckoutCardFacts(storeCollects,
-               SealedKeyFieldOf(await PaymentsBindingAsync(_providers, tenantSlug, ct)) is not null,
+    {
+        var payments = await PaymentsBindingAsync(_providers, tenantSlug, ct);
+        var registered = payments is null ? _client is not null : _gateways.ContainsKey(EngineOf(payments));
+        return new CheckoutCardFacts(storeCollects,
+               SealedKeyFieldOf(payments) is not null,
                _vault.IsAvailable,
-               _client is not null,
+               registered,
                instanceCanCharge).ForCart(cart).ForPattern(pattern);
+    }
 
     /// <summary>
     /// <para><b>فاتورَةٌ واحِدَةٌ لِسَلَّةِ المُشتَري كُلِّها</b> (‏ADR-032 §٢‑هـ الخُطوَة 10): صَفَقاتُ <paramref name="dealIds"/> — وُلِدَت لِلتَّوّ
@@ -791,14 +802,15 @@ public sealed class GatewayPayments
         DateTimeOffset expiresAt = default;
         if (code is null)
         {
-            if (_client is null || await SecretKeyAsync(_providers, _vault, _log, tenantSlug, ct) is not { } key)
+            var selected = await GatewayForAsync(_providers, _vault, _log, tenantSlug, _gateways, ct);
+            if (selected is null)
                 code = MoyasarFailures.NotConfigured;
             else
             {
                 // وتاريخُ انتِهائِها مَعَها: الآنَ وأَربَعٌ وعِشرون ساعَة (‏2026-10-29، قَرارُ المالِك د5 (٣)).
                 var draft = new MoyasarInvoiceDraft(amount!.Value, l.Format("pay.invoice.description", storeName), returnUrl, returnUrl,
                     GatewayPaymentProof.MetadataFor(deals.Select(d => d.Id).ToArray()), expiresAt = _clock.GetUtcNow() + InvoiceLifetime);
-                var created = await _client.CreateInvoiceAsync(GatewayCalls.Create(tenantSlug, deals[0].Id), key, draft, ct);
+                var created = await selected.Gateway.CreateInvoiceAsync(GatewayCalls.Create(tenantSlug, deals[0].Id), selected.Credentials, draft, ct);
                 if (created.Ok) invoice = created.Value; else code = created.Failure!.Code;
             }
         }
@@ -892,6 +904,71 @@ public sealed class GatewayPayments
             _log.LogError(ex, "[gateway] open invoice {Slug}: deal {Deal} stays active without an invoice ← cancel threw {Error} — it cannot enter Paid; cancel it by hand",
                 tenantSlug, d.Id, ex.GetType().Name);
         }
+    }
+
+    /// <summary>خَريطَةُ مُحَرِّكاتِ الدَفعِ المُسَجَّلَة — مُحَرِّكُ ميسّر يُغلَّفُ حَولَ عَميلِه القائِم، والمُحَرِّكاتُ الأُخرى تُمرَّرُ مِن حَقنِ المُضيف.</summary>
+    internal static IReadOnlyDictionary<string, IStoreGateway> GatewayMap(MoyasarClient? client, IEnumerable<IStoreGateway>? gateways)
+    {
+        var map = new Dictionary<string, IStoreGateway>(StringComparer.Ordinal);
+        if (client is not null) map[ProviderNames.StoreGateway] = new MoyasarStoreGateway(client);
+        foreach (var gateway in gateways ?? Array.Empty<IStoreGateway>())
+            if (!string.IsNullOrWhiteSpace(gateway.Engine)) map[gateway.Engine] = gateway;
+        return map;
+    }
+
+    /// <summary>مُحَرِّكُ تَعريفِ الدَفعِ المُختار — و<c>moyasar</c> لِما لا يُسَمّي مُحَرِّكاً (التَعريفاتُ القَديمَة).</summary>
+    internal static string EngineOf(ResolvedProvider? payments)
+        => string.IsNullOrWhiteSpace(payments?.Definition.Engine)
+            ? ProviderNames.StoreGateway
+            : payments!.Definition.Engine!.Trim();
+
+    /// <summary>المُحَرِّكُ المَنشورُ لِرَبطِ الدَفعِ الفَعّالِ وَحدَه، ومَعَه قِيَمُه مَفكوكَةً لِلنِداءِ الواحِد — أَو <c>null</c> حينَ لا رَبطَ أَو لا مِفتاحَ يُفَكّ أَو لا مُحَرِّكَ مُسَجَّلاً لِمُحَرِّكِه.</summary>
+    internal static async Task<StoreGatewaySelection?> GatewayForAsync(
+        TenantProviderService providers, ProviderVault vault, ILogger log, string tenantSlug,
+        IReadOnlyDictionary<string, IStoreGateway> gateways, CancellationToken ct)
+    {
+        if (!vault.IsAvailable) return null;
+
+        var payments = await PaymentsBindingAsync(providers, tenantSlug, ct);
+        if (SealedKeyFieldOf(payments) is null) return null;
+
+        var values = new Dictionary<string, string>(StringComparer.Ordinal);
+        try
+        {
+            foreach (var field in payments!.Definition.Credential.Fields)
+            {
+                if (field.Kind == CredentialKinds.IssuedSecret) continue;
+                if (!payments.Values.TryGetValue(field.Code, out var stored)) continue;
+                var clear = stored.IsSealed
+                    ? stored.Unseal(vault, ProviderBindSurface.AadFor(tenantSlug, payments.Capability, field.Code))
+                    : stored.Plain;
+                if (!string.IsNullOrWhiteSpace(clear)) values[field.Code] = clear;
+            }
+        }
+        catch (CryptographicException)
+        {
+            log.LogWarning("[gateway] {Slug} payments key does not open — no key", tenantSlug);
+            return null;
+        }
+
+        if (SealedKeyFieldOf(payments) is not { } secretField
+            || !values.TryGetValue(secretField.Code, out var secret) || string.IsNullOrWhiteSpace(secret))
+            return null;
+        if (!gateways.TryGetValue(EngineOf(payments), out var gateway)) return null;
+        return new StoreGatewaySelection(gateway, new StoreGatewayCredentials(values));
+    }
+
+    /// <summary>بَياناتُ الصَفَقاتِ لِمُحَرِّكٍ لا يُعيدُها في فاتورَتِه: تُبنى مِن مَرجِعِ الفاتورَةِ المَحَلِّيّ نَفسِه الَّذي كَتَبَه <see cref="OpenInvoiceAsync"/>.</summary>
+    internal static MoyasarInvoice HydrateInvoiceMetadata(Deal referenced, MoyasarInvoice invoice, IStoreGateway gateway)
+    {
+        if (gateway.EchoesMetadata) return invoice;
+        if (GatewayPaymentProof.DealIdsIn(invoice.Metadata) is { Count: > 0 }) return invoice;
+
+        var ids = (GatewayInvoiceShare.DealsOn(referenced) ?? Array.Empty<Guid>())
+            .Prepend(referenced.Id).Distinct().ToArray();
+        return GatewayPaymentProof.FitsOneInvoice(ids.Length)
+            ? invoice with { Metadata = GatewayPaymentProof.MetadataFor(ids) }
+            : invoice;
     }
 
     /// <summary>
@@ -1210,14 +1287,16 @@ public sealed class GatewayInvoiceCloser
     private readonly ProviderVault _vault;
     /// <summary>عَميلُ البَوّابَة — و<c>null</c> حينَ لا يُسَجِّلُه المُضيف، فَلا جَلبَ ولا إلغاء (<see cref="MoyasarFailures.NotConfigured"/>).</summary>
     private readonly MoyasarClient? _client;
+    private readonly IReadOnlyDictionary<string, IStoreGateway> _gateways;
     private readonly ILogger<GatewayInvoiceCloser> _log;
 
     public GatewayInvoiceCloser(TenantProviderService providers, ProviderVault vault, MoyasarClient? client = null,
-        ILogger<GatewayInvoiceCloser>? log = null)
+        ILogger<GatewayInvoiceCloser>? log = null, IEnumerable<IStoreGateway>? gateways = null)
     {
         _providers = providers;
         _vault = vault;
         _client = client;
+        _gateways = GatewayPayments.GatewayMap(client, gateways);
         _log = log ?? NullLogger<GatewayInvoiceCloser>.Instance;
     }
 
@@ -1251,15 +1330,16 @@ public sealed class GatewayInvoiceCloser
         if (!GatewayPayments.HasInvoice(cancelled))
             return (Logged(tenantSlug, cancelled, DealPayAuthorization.InvoiceMissing), null);
 
-        if (_client is null
-            || await GatewayPayments.SecretKeyAsync(_providers, _vault, _log, tenantSlug, CancellationToken.None) is not { } key)
+        var selected = await GatewayPayments.GatewayForAsync(
+            _providers, _vault, _log, tenantSlug, _gateways, CancellationToken.None);
+        if (selected is null)
             return (Logged(tenantSlug, cancelled, MoyasarFailures.NotConfigured), null);
 
-        var fetched = await _client.FetchInvoiceAsync(
+        var fetched = await selected.Gateway.FetchInvoiceAsync(
             GatewayCalls.Fetch(tenantSlug, cancelled.Refs[GatewayPaymentProof.InvoiceRef], GatewayCalls.Close, cancelled.Id.ToString("N")),
-            key, cancelled.Refs[GatewayPaymentProof.InvoiceRef]);
+            selected.Credentials, cancelled.Refs[GatewayPaymentProof.InvoiceRef]);
         if (!fetched.Ok) return (Logged(tenantSlug, cancelled, fetched.Failure!.Code), null);
-        var invoice = fetched.Value!;
+        var invoice = GatewayPayments.HydrateInvoiceMetadata(cancelled, fetched.Value!, selected.Gateway);
 
         var named = new List<Deal>();
         if (GatewayPaymentProof.DealIdsIn(invoice.Metadata) is { } ids && ids.Count <= GatewayPaymentProof.MaxDealsPerInvoice)
@@ -1280,7 +1360,7 @@ public sealed class GatewayInvoiceCloser
             return (Logged(tenantSlug, cancelled, kept[0].Code), null);
         }
 
-        var closed = await _client.CancelInvoiceAsync(GatewayCalls.Cancel(tenantSlug, invoice.Id), key, invoice.Id);
+        var closed = await selected.Gateway.CancelInvoiceAsync(GatewayCalls.Cancel(tenantSlug, invoice.Id), selected.Credentials, invoice.Id);
         if (!closed.Ok) return (Logged(tenantSlug, cancelled, closed.Failure!.Code), null);
         // و‏200 بِحالٍ غَيرِ «canceled» نَتيجَةٌ بِرَمزِها لا «أُلغِيَت» (‏2026-10-13، مُراجَعَةُ بَوّابَةِ المَوجَة 3b).
         return string.Equals(closed.Value!.Status, MoyasarClient.CanceledStatus, StringComparison.Ordinal)

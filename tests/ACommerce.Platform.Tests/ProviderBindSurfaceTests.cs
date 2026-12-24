@@ -247,7 +247,7 @@ public class ProviderBindSurfaceTests(Xunit.Abstractions.ITestOutputHelper outpu
         var offered = ProviderBindSurface.Offered(ProviderCapabilities.Payments)
             .Select(d => d.Slug).ToArray();
 
-        Assert.Equal(new[] { "moyasar_hosted", "moyasar_api" }, catalog);
+        Assert.Equal(new[] { "moyasar_hosted", "moyasar_api", "noon_payments", "amazon_payfort", "stripe_checkout", "tap_payments" }, catalog);
         Assert.Equal(new[] { "moyasar_hosted" }, offered);
         // ‏(‏2026-10-25، lens-identity-rules-1؛ ولا يُعادُ حَرفٌ فَوقَه: كانَ `OfferedCapabilities()` وحُذِف — والقِسمُ بِلا رَبطٍ هُوَ جَوابُه بِالبِناء.)
         Assert.Equal(new[] { ProviderCapabilities.Payments }, ProviderBindSurface.SectionCapabilities(null, _ => false).ToArray());
@@ -261,7 +261,7 @@ public class ProviderBindSurfaceTests(Xunit.Abstractions.ITestOutputHelper outpu
                                   == ProviderBindSurface.VaultUnavailable;
             Assert.Equal(!offered.Contains(d.Slug), refusedForVault);
         }
-        Assert.True(compared == 2, $"أَداةٌ عَمياء: قورِنَ {compared} مُزَوِّداً.");
+        Assert.True(compared == 6, $"أَداةٌ عَمياء: قورِنَ {compared} مُزَوِّداً.");
     }
 
     /// <summary>والشاشَةُ تَقرَأُ قائِمَةَ السَطحِ لا قائِمَةَ الكاتالوج — وإلّا رَسَمَت
@@ -421,7 +421,7 @@ public class ProviderBindSurfaceTests(Xunit.Abstractions.ITestOutputHelper outpu
         string[] Slugs(ProviderVault? v) =>
             ProviderBindSurface.Offered(ProviderCapabilities.Payments, v).Select(d => d.Slug).ToArray();
 
-        Assert.Equal(new[] { "moyasar_hosted", "moyasar_api" }, Slugs(AvailableVault()));
+        Assert.Equal(new[] { "moyasar_hosted", "moyasar_api", "noon_payments", "amazon_payfort", "stripe_checkout", "tap_payments" }, Slugs(AvailableVault()));
         Assert.Equal(new[] { "moyasar_hosted" }, Slugs(ProviderVault.FromKek(null)));
         Assert.Equal(new[] { "moyasar_hosted" }, Slugs(ProviderVault.FromKek("not base64 !!")));
         Assert.Equal(new[] { "moyasar_hosted" }, Slugs(null));

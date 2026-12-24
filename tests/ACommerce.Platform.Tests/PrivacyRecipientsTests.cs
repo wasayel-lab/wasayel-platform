@@ -216,7 +216,11 @@ public class PrivacyRecipientsTests(ITestOutputHelper output)
             .Where(s => !s.StartsWith("mock_", StringComparison.Ordinal))
             .OrderBy(s => s, StringComparer.Ordinal).ToList();
         output.WriteLine($"تَعريفاتُ دَفعٍ حَقيقِيَّة: {payments.Count} ({string.Join(", ", payments)})");
-        Assert.Equal(new[] { "moyasar_api", "moyasar_hosted", "paddle_billing", "paypal_subscriptions" }, payments);
+        Assert.Equal(new[]
+        {
+            "amazon_payfort", "moyasar_api", "moyasar_hosted", "noon_payments",
+            "paddle_billing", "paypal_subscriptions", "stripe_checkout", "tap_payments"
+        }, payments);
 
         Assert.Contains("PayPal", Ar("platform.privacy.share_payment"), StringComparison.Ordinal);
         Assert.Contains("Paddle", Ar("platform.privacy.share_payment"), StringComparison.Ordinal);
@@ -225,6 +229,11 @@ public class PrivacyRecipientsTests(ITestOutputHelper output)
         Assert.Contains("مُيَسِّر", Ar("platform.privacy.share_gateway"), StringComparison.Ordinal);
         Assert.Contains("Moyasar", Ar("platform.privacy.share_gateway"), StringComparison.Ordinal);
         Assert.Contains("Moyasar", En("platform.privacy.share_gateway"), StringComparison.Ordinal);
+        foreach (var provider in new[] { "Noon Payments", "Amazon Payment Services", "Stripe", "Tap Payments" })
+        {
+            Assert.Contains(provider, Ar("platform.privacy.share_gateway"), StringComparison.Ordinal);
+            Assert.Contains(provider, En("platform.privacy.share_gateway"), StringComparison.Ordinal);
+        }
         // وما يَصِلُ البَوّابَةَ مِنّا هُوَ جِسمُ الفاتورَةِ نَفسُه: المَبلَغُ والوَصفُ والمُعَرِّفات — لا اسمُ المُشتَري ولا هاتِفُه.
         var moyasar = UpgradePromptPriceTests.Code("libs", "kits", "Payments", "ACommerce.Kit.Payments.Core", "MoyasarClient.cs");
         Assert.Contains("[\"description\"] = draft.Description", moyasar, StringComparison.Ordinal);
@@ -275,6 +284,7 @@ public class PrivacyRecipientsTests(ITestOutputHelper output)
         ("2026-12-19", "d0eded7eab5e1938"),
         ("2026-12-22", "10d1dbf74fde2e4b"),
         ("2026-12-23", "3cdd0a88e27bee4e"),
+        ("2026-12-24", "e5ace858846a948e"),
     ];
 
     internal static string PrivacyFingerprint()

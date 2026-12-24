@@ -1,0 +1,39 @@
+{
+  "slug": "stripe_checkout",
+  "capability": "payments",
+  "label": {
+    "ar": "سترايب — Stripe Checkout",
+    "en": null
+  },
+  "description": {
+    "ar": "المِفتاحُ السِرِّيُّ مِن لَوحَةِ Stripe يَبدَأُ بِـ sk_test_ لِلتَّجريبِ وَبِـ sk_live_ لِلدَفعِ الحَيّ — لا المِفتاحُ القابِلُ لِلنَّشرِ (pk_). اِلصَقْه هُنا فَيُختَمُ في خِزانَةِ وَسايِل، ولا يُعرَضُ مِنه بَعدَ الحِفظِ إلّا آخِرُ أَربَعَةِ مَحارِف. حِسابُ Stripe حِسابُك، ووَسايِلُ لا تَمُرُّ بِمالِه.",
+    "en": null
+  },
+  "docsUrl": "https://docs.stripe.com/api/checkout/sessions/create",
+  "engine": "stripe",
+  "physicalGoodsOnly": true,
+  "credential": {
+    "kind": "secret_key",
+    "fields": [
+      {
+        "code": "secret_key",
+        "kind": "secret_key",
+        "label": {
+          "ar": "المِفتاحُ السِرِّيُّ (Stripe Secret Key)",
+          "en": null
+        },
+        "isRequired": true,
+        "pattern": "^sk_(live|test)_",
+        "hostAllowlist": []
+      }
+    ]
+  },
+  "webhook": null,
+  "meter": {
+    "presence": "store_binding"
+  },
+  "revocation": {
+    "ar": "اسحَب الرَبطَ هُنا فَيَتَوَقَّفُ عِندَنا الآن، ولا يُبطِلُ ذلكَ المِفتاحَ عِندَ Stripe. وإن تَسَرَّبَ المِفتاحُ أَو ضاعَ فَـ Stripe تَنصَحُ بِإلغائِهِ وَإِنشاءِ آخَرَ مِن لَوحَةِ API Keys، ثُمَّ الصَقِ الجَديدَ هُنا إن أَرَدتَ أَن يَبقى الرَبط.",
+    "en": null
+  }
+}

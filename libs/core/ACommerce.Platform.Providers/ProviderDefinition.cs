@@ -153,6 +153,9 @@ public sealed record ProviderDefinition
 
     public string? DocsUrl { get; init; }
 
+    /// <summary>مُحَرِّكُ البَوّابَةِ الَّذي يُنَفِّذُ هٰذا التَعريفَ — رَمزٌ مِن <c>ProviderNames</c>، لا اسمُ تَعريفٍ في الكود.</summary>
+    public string? Engine { get; init; }
+
     /// <summary><b>حَقلٌ يُصادَق، لا بَندٌ في عَقد</b>: مُستَأجِرٌ يَبيع
     /// مُحتَوىً رَقَمِيّاً يُسقِط إعفاءَ الدَفعِ لِلبِناءِ المُشتَرَكِ
     /// كُلِّه — آبِل تُعفي السِلَعَ المادِّيَّةَ بِـ«must» في

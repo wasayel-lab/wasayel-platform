@@ -7,6 +7,10 @@
     "paddle_billing",
     "moyasar_hosted",
     "moyasar_api",
-    "oto_vendor_account"
+    "oto_vendor_account",
+    "noon_payments",
+    "amazon_payfort",
+    "stripe_checkout",
+    "tap_payments"
   ]
 }

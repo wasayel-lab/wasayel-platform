@@ -28,12 +28,17 @@ public class PrivacyShareInventoryTests(ITestOutputHelper output)
         // يُسَمّي «عَمَلِيَّةَ الاشتِراكِ» وَحدَها — فَالجَردُ كانَ يَعُدُّ مُسَمّىً ما لا يُسَمّيه النَصّ.
         // ‏(2026-10-25، كوميتُ المِفتاح — نُقِلَ مِن `PinnedUnlisted`): المُستَلِمُ في `DraftFor` والبائِعُ في `RegisterVendorAsync`.
         ["OtoClient"]             = "platform.privacy.share_carrier",
+        ["FeatureShippingService"] = "platform.privacy.share_carrier",
         // ‏(2026-10-29، قَرارُ المالِك د20 «أ» — نُقِلَت مِن `PinnedUnlisted` حَتّى فَرَغَت): كَتَبَ المالِكُ سَطرَ كُلِّ جِهَةٍ بِاسمِها وفِئَتِها.
         ["AnthropicBackend"]      = "platform.privacy.share_llm",
         ["GeminiBackend"]         = "platform.privacy.share_llm",
         ["OpenAIBackend"]         = "platform.privacy.share_llm",
         ["WebPushService"]        = "platform.privacy.share_push",
         ["MoyasarClient"]         = "platform.privacy.share_gateway",
+        ["NoonClient"]            = "platform.privacy.share_gateway",
+        ["PayFortClient"]         = "platform.privacy.share_gateway",
+        ["StripeClient"]          = "platform.privacy.share_gateway",
+        ["TapClient"]             = "platform.privacy.share_gateway",
         // ‏(2026-10-29، د20) والجَردُ كانَ أَعمى عَن عَميلَينِ لا يَحمِلانِ `HttpClient` (القاعِدَة ١٠ — صَفُّ النَمَطِ أَدناه): قَناةُ SMTP تُرسِلُ
         // البَريدَ والرَمزَ إلى مُضيفِها بِـ`SmtpClient`، ومَخزَنُ الصُوَرِ يَرفَعُ الصورَةَ الشَخصِيَّةَ وصُوَرَ الإعلاناتِ بِـ`IAmazonS3` — وهو
         // في الإنتاجِ إلزامِيّ (`docs/DEPLOY.md` §٢·ز: «بِدونِها لا تُرفَع صورَةٌ»). فَلَم يَكُن في `PinnedUnlisted` ولا هُنا، لِأَنَّ الأَداةَ لَم تَرَه.

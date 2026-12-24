@@ -208,6 +208,10 @@ public class ProviderMeterValidatorTests(ITestOutputHelper output)
             ["paddle_billing"] = "platform",
             ["moyasar_hosted"] = "store_binding",
             ["moyasar_api"] = "store_binding",
+            ["noon_payments"] = "store_binding",
+            ["amazon_payfort"] = "store_binding",
+            ["stripe_checkout"] = "store_binding",
+            ["tap_payments"] = "store_binding",
             ["oto_vendor_account"] = "vendor_binding",
         };
         var checkedCount = 0;
@@ -288,7 +292,7 @@ public class ProviderMeterValidatorTests(ITestOutputHelper output)
             .Concat(data.Where(MeterUnitCatalogTests.NamesAPrice))
             .Concat(texts.Where(MeterUnitCatalogTests.NamesAPrice)).ToList();
         output.WriteLine($"[G7] قاعِدَة ١٦: أَنواع {types.Length} · أَسماء {names.Count} · مَفاتيحُ وقِيَمُ المِترِ في المِلَفّات {data.Count} · نُصوص {texts.Count} · تُسَمّي سِعراً {priced.Count}");
-        Assert.True(names.Count > 20 && data.Count == 16 && texts.Count >= 7, $"أَداةٌ عَمياء: {names.Count} اسماً و{data.Count} مِفتاحاً وقيمَة و{texts.Count} نَصّاً.");
+        Assert.True(names.Count > 20 && data.Count == 24 && texts.Count >= 7, $"أَداةٌ عَمياء: {names.Count} اسماً و{data.Count} مِفتاحاً وقيمَة و{texts.Count} نَصّاً.");
         Assert.True(priced.Count == 0, "مِترُ المُزَوِّدِ يُسَمّي سِعراً: " + string.Join("، ", priced));
     }
 }
