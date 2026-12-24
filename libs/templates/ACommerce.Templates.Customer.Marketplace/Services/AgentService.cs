@@ -4,6 +4,8 @@ using ACommerce.Kit.Roles;
 using ACommerce.Kit.Tenants;
 using ACommerce.Platform.I18n;
 using ACommerce.Platform.Shared;
+using ACommerce.Templates.Customer.Marketplace.Services.Agents;
+using ACommerce.Templates.Customer.Marketplace.Services.Scopes;
 using Marten;
 
 namespace ACommerce.Templates.Customer.Marketplace.Services;
@@ -914,9 +916,20 @@ public sealed class AgentToolExecutor
     /// <c>set_roles</c> دَوراً أَلَّفَه المُستَأجِر لا يَعرِفُه
     /// الكاتالوج. وهي أَيضاً مَن يَكتُب تَعريف <c>define_role</c>.</summary>
     private readonly TenantRoleService _roles;
+    private readonly StoreCompositionService _compositions;
+    private readonly UseCasePipeline _pipeline;
 
-    public AgentToolExecutor(IDocumentStore store, TenantRoleService roles)
-    { _store = store; _roles = roles; }
+    public AgentToolExecutor(
+        IDocumentStore store,
+        TenantRoleService roles,
+        StoreCompositionService? compositions = null,
+        UseCasePipeline? pipeline = null)
+    {
+        _store = store;
+        _roles = roles;
+        _compositions = compositions ?? new StoreCompositionService(store);
+        _pipeline = pipeline ?? new UseCasePipeline();
+    }
 
     public Task<(bool Ok, string Message)> ExecuteAsync(
         string toolName, string inputJson, CancellationToken ct = default)
@@ -984,24 +997,111 @@ public sealed class AgentToolExecutor
             }
 
             var inputChars = inputJson.Length;
-            return toolName switch
-            {
-                "create_tenant"  => await CreateTenantAsync(root, ownerUserId, createdBy, ct),
-                "set_categories" => await SetCategoriesAsync(root, ownerUserId, inputChars, ct),
-                "set_branding"   => await SetBrandingAsync(root, ownerUserId, inputChars, ct),
-                "set_regions"    => await SetRegionsAsync(root, ownerUserId, inputChars, ct),
-                "set_roles"      => await SetRolesAsync(root, roleSet, ownerUserId, inputChars, ct),
-                "define_role"    => await DefineRoleAsync(root, ownerUserId, inputChars, ct),
-                "set_attributes" => await SetAttributesAsync(root, ownerUserId, inputChars, ct),
-                "set_pwa"        => await SetPwaAsync(root, ownerUserId, inputChars, ct),
-                "set_features"   => await SetFeaturesAsync(root, ownerUserId, inputChars, ct),
-                _ => (false, $"أَداة غَير مَعروفَة: {toolName}")
-            };
+            var signals = LegacyScopeSignals(toolName, root, ownerUserId, createdBy);
+            var handler = new LegacyToolHandler(
+                this, roleSet, ownerUserId, createdBy, inputChars);
+            var registry = StudioAgentToolCatalog.CreateRegistry(
+                handler,
+                ScopedStoreAgentTools.Registrations(_compositions));
+            var runtime = new ScopedAgentRuntime(_pipeline, registry);
+            var outcome = await runtime.ExecuteAsync(
+                toolName,
+                inputJson,
+                signals,
+                AgentToolStage.Apply,
+                schemaAlreadyValidated: true,
+                ct);
+            return (outcome.Ok, outcome.Message);
         }
         catch (Exception ex)
         {
             return (false, "خَطَأ في تَنفيذ الأَداة: " + ex.Message);
         }
+    }
+
+    private static ScopeSignals LegacyScopeSignals(
+        string toolName, JsonElement root, Guid? ownerUserId, Guid? createdBy)
+    {
+        var isOwner = ownerUserId is Guid owner && owner != Guid.Empty;
+        var actor = isOwner
+            ? ScopePrincipal.StoreOwner(ownerUserId!.Value)
+            : ScopePrincipal.PlatformAdmin(createdBy ?? ownerUserId ?? Guid.Empty);
+
+        if (toolName == "create_tenant")
+        {
+            return new ScopeSignals(
+                TenantSlug: null,
+                RequestedKind: ScopeKind.Platform,
+                StoreOwnerUserId: isOwner ? ownerUserId : null,
+                PlatformArea: "studio",
+                Principal: actor);
+        }
+
+        var slug = Str(root, "slug").ToLowerInvariant();
+        var area = ownerUserId is null ? "admin" : "studio";
+        return new ScopeSignals(
+            TenantSlug: slug,
+            RequestedKind: ScopeKind.Store,
+            StoreOwnerUserId: isOwner ? ownerUserId : null,
+            PlatformArea: area,
+            Principal: actor);
+    }
+
+    private sealed class LegacyToolHandler : IScopedAgentToolHandler
+    {
+        private readonly AgentToolExecutor _executor;
+        private readonly TenantRoleSet _roleSet;
+        private readonly Guid? _ownerUserId;
+        private readonly Guid? _createdBy;
+        private readonly int _inputChars;
+
+        public LegacyToolHandler(
+            AgentToolExecutor executor,
+            TenantRoleSet roleSet,
+            Guid? ownerUserId,
+            Guid? createdBy,
+            int inputChars)
+        {
+            _executor = executor;
+            _roleSet = roleSet;
+            _ownerUserId = ownerUserId;
+            _createdBy = createdBy;
+            _inputChars = inputChars;
+        }
+
+        public Task<AgentToolHandlerResult> ExecuteAsync(
+            AgentToolDescriptor descriptor,
+            AgentToolStage stage,
+            ScopeContext context,
+            JsonElement input,
+            CancellationToken ct)
+            => _executor.DispatchLegacyAsync(
+                descriptor.Name, input, _roleSet, _ownerUserId, _createdBy, _inputChars, ct);
+    }
+
+    private async Task<AgentToolHandlerResult> DispatchLegacyAsync(
+        string toolName,
+        JsonElement root,
+        TenantRoleSet roleSet,
+        Guid? ownerUserId,
+        Guid? createdBy,
+        int inputChars,
+        CancellationToken ct)
+    {
+        var (ok, message) = toolName switch
+        {
+            "create_tenant"  => await CreateTenantAsync(root, ownerUserId, createdBy, ct),
+            "set_categories" => await SetCategoriesAsync(root, ownerUserId, inputChars, ct),
+            "set_branding"   => await SetBrandingAsync(root, ownerUserId, inputChars, ct),
+            "set_regions"    => await SetRegionsAsync(root, ownerUserId, inputChars, ct),
+            "set_roles"      => await SetRolesAsync(root, roleSet, ownerUserId, inputChars, ct),
+            "define_role"    => await DefineRoleAsync(root, ownerUserId, inputChars, ct),
+            "set_attributes" => await SetAttributesAsync(root, ownerUserId, inputChars, ct),
+            "set_pwa"        => await SetPwaAsync(root, ownerUserId, inputChars, ct),
+            "set_features"   => await SetFeaturesAsync(root, ownerUserId, inputChars, ct),
+            _ => (false, $"أَداة غَير مَعروفَة: {toolName}")
+        };
+        return ok ? AgentToolHandlerResult.Success(message) : AgentToolHandlerResult.Fail(message);
     }
 
     /// <summary>مِفتاحُ رَدِّ <c>create_tenant</c> عِندَ حَدِّ المَتاجِر — «{0} مِن {1}» = <c>Used</c> و<c>Limit</c> مِن <c>CheckBuildAsync</c>.</summary>
@@ -1532,8 +1632,7 @@ public sealed class AgentToolExecutor
     /// يَقول «بَدِّل الصَلاحِيَّة»، و<c>slug_shadows_platform_catalog</c>
     /// يَقول «بَدِّل الاسم». هذا هو نَفس عَقد بَقِيَّة الأَدَوات.</para>
     /// </summary>
-    private async Task<(bool, string)> DefineRoleAsync(
-        JsonElement root, Guid? ownerUserId, int inputChars, CancellationToken ct)
+    private async Task<(bool, string)> DefineRoleAsync(JsonElement root, Guid? ownerUserId, int inputChars, CancellationToken ct)
     {
         var slug = Str(root, "slug").ToLowerInvariant();
         if (!root.TryGetProperty("definition", out var defEl) ||

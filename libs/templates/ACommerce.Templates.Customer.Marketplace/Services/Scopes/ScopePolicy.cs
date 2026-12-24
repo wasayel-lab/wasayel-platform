@@ -89,6 +89,8 @@ public static class ScopePolicy
         if (requirement.Kind == ScopeKind.Platform)
         {
             if (actor.Kind == ScopeActorKind.PlatformAdmin) return ScopeDecision.Permit();
+            if (actor.Kind == ScopeActorKind.StoreOwner && requirement.AllowStoreOwner)
+                return AuthorizeOwner(context, requirement);
             if (requirement.AllowSystem && actor.Kind == ScopeActorKind.System) return ScopeDecision.Permit();
             return ScopeDecision.Deny(actor.Kind == ScopeActorKind.Anonymous
                 ? ScopeRefusalCodes.Unauthenticated

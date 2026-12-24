@@ -129,6 +129,19 @@ public static class MarketplaceTemplateExtensions
         services.AddSingleton<Services.Scopes.IScopeResolver, Services.Scopes.ScopeResolver>();
         services.AddSingleton<Services.Scopes.IScopeShadowSink, Services.ScopeShadowRecorder>();
         services.AddSingleton<Services.Scopes.UseCasePipeline>();
+
+        // الوَكيلُ المَنطِقيُّ وَسِجلُّ الأَدَواتِ (‏ADR-052 المَرحَلَةُ 7):
+        // سِجلٌّ واحِدٌ لِأَدَواتِ الاستوديو وَالتَركيبِ المَحصورَةِ بِالنِّطاق،
+        // وَمُشَغِّلٌ واحِدٌ يُنادِي حالاتِ الاستِخدامِ تَحتَ ScopeContext.
+        services.AddSingleton<Services.Agents.AgentToolRegistry>(sp =>
+        {
+            var studioHandler = new Services.Agents.RegisteredStudioToolHandler(
+                sp.GetRequiredService<ACommerce.Templates.Customer.Marketplace.Services.AgentToolExecutor>());
+            var storeTools = Services.Agents.ScopedStoreAgentTools.Registrations(
+                sp.GetRequiredService<ACommerce.Templates.Customer.Marketplace.Services.StoreCompositionService>());
+            return Services.Agents.StudioAgentToolCatalog.CreateRegistry(studioHandler, storeTools);
+        });
+        services.AddSingleton<Services.Agents.ScopedAgentRuntime>();
         services.AddSingleton<Services.Capabilities.ICapabilityHandler, Services.Features.Adapters.SmsCapabilityHandler>();
         services.AddSingleton<Services.Capabilities.ICapabilityHandler, Services.Features.Adapters.EmailCapabilityHandler>();
         services.AddSingleton<Services.Capabilities.ICapabilityHandler, Services.Features.Adapters.NotificationCapabilityHandler>();
