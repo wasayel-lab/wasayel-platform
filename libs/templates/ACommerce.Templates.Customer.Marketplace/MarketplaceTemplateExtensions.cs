@@ -113,6 +113,10 @@ public static class MarketplaceTemplateExtensions
         services.AddSingleton<ACommerce.Templates.Customer.Marketplace.Services.TenantProviderService>();
         services.AddSingleton<ACommerce.Templates.Customer.Marketplace.Services.CapabilityBindingService>();
 
+        // تَركيبُ المَتجَرِ الطَبَقِيّ (‏ADR-052 المَرحَلَةُ 5): مَفتوحٌ
+        // لِمُستَدعٍ واحِدٍ الآن — كي تُبنى فَوقَه المَراحِلُ التالِيَة.
+        services.AddSingleton<ACommerce.Templates.Customer.Marketplace.Services.StoreCompositionService>();
+
         // المَيَزاتُ المَرِنَة: خِدمَةُ الرَبطِ والتَّنفيذِ الآنيّ — كُلُّ مَيَزَةٍ
         // تُشغِّلُ مُزَوِّداً أَو أَكثَرَ بِحَسَبِ عَدَدِها (مُزَوِّدٌ واحِدٌ
         // لِلدَفعِ، واحِدٌ لِكُلِّ عَمَلِيَّةِ شَحنٍ، وَعِدَّةٌ مَعاً لِلرَسائِلِ).
