@@ -118,6 +118,13 @@ public static class MarketplaceTemplateExtensions
         // لِلدَفعِ، واحِدٌ لِكُلِّ عَمَلِيَّةِ شَحنٍ، وَعِدَّةٌ مَعاً لِلرَسائِلِ).
         services.AddSingleton<ACommerce.Templates.Customer.Marketplace.Services.Features.TenantFeatureService>();
         services.AddSingleton<Services.Capabilities.CapabilityDispatcher>();
+
+        // نَموذَجُ النِّطاقاتِ (‏ADR-052 المَرحَلَةُ 4): مُحَلِّلٌ نَقِيّ،
+        // وَسِجلُّ ظِلٍّ يُنَبِّهُ عَلى أَوَّلِ اختِلافٍ، وَخَطُّ أَنابيبَ
+        // تُشَغَّلُ في وَضعِ الظِلِّ فَلا تَغلِبُ القَرارَ القائِم.
+        services.AddSingleton<Services.Scopes.IScopeResolver, Services.Scopes.ScopeResolver>();
+        services.AddSingleton<Services.Scopes.IScopeShadowSink, Services.ScopeShadowRecorder>();
+        services.AddSingleton<Services.Scopes.UseCasePipeline>();
         services.AddSingleton<Services.Capabilities.ICapabilityHandler, Services.Features.Adapters.SmsCapabilityHandler>();
         services.AddSingleton<Services.Capabilities.ICapabilityHandler, Services.Features.Adapters.EmailCapabilityHandler>();
         services.AddSingleton<Services.Capabilities.ICapabilityHandler, Services.Features.Adapters.NotificationCapabilityHandler>();

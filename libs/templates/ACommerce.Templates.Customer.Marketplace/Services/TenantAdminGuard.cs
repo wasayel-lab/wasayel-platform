@@ -4,6 +4,7 @@ using ACommerce.Kit.Roles;
 using ACommerce.Kit.Tenants;
 using ACommerce.Platform.Shared.Metering;
 using ACommerce.Templates.Customer.Marketplace.Services.Incubator;
+using ACommerce.Templates.Customer.Marketplace.Services.Scopes;
 using Marten;
 using Microsoft.AspNetCore.Http;
 
@@ -42,6 +43,7 @@ public sealed class TenantAdminGuard
     private readonly IDocumentStore _store;
     private readonly StudioAuth _studioAuth;
     private readonly IHttpContextAccessor _http;
+    private readonly UseCasePipeline _pipeline;
 
     // ذاكِرَة القَرار لِلطَّلَب الواحِد. صَفحَة الإدارَة تَسأَل مَرَّتَين
     // (مَرَّة في @code لِتَمنَع تَحميل البَيانات، وَمَرَّة في
@@ -55,11 +57,14 @@ public sealed class TenantAdminGuard
     private HttpContext? _cachedContext;
     private readonly Dictionary<string, bool> _cache = new(StringComparer.Ordinal);
 
-    public TenantAdminGuard(IDocumentStore store, StudioAuth studioAuth, IHttpContextAccessor http)
+    public TenantAdminGuard(
+        IDocumentStore store, StudioAuth studioAuth, IHttpContextAccessor http,
+        UseCasePipeline? pipeline = null)
     {
         _store = store;
         _studioAuth = studioAuth;
         _http = http;
+        _pipeline = pipeline ?? new UseCasePipeline();
     }
 
     /// <summary>نُسخَة الحَقن — تَقرَأ الطَّلَب الحاليّ مِن
@@ -77,7 +82,9 @@ public sealed class TenantAdminGuard
         }
         if (_cache.TryGetValue(slug, out var cached)) return cached;
 
-        var allowed = await CanAdministerAsync(_store, _studioAuth, ctx.Request, slug);
+        var evaluation = await EvaluateAsync(_store, _studioAuth, ctx.Request, slug);
+        RecordShadow(evaluation, slug);
+        var allowed = evaluation.Allowed;
         _cache[slug] = allowed;
         return allowed;
     }
@@ -96,24 +103,84 @@ public sealed class TenantAdminGuard
     public static async Task<bool> CanAdministerAsync(
         IDocumentStore docStore, StudioAuth studioAuth, HttpRequest req, string slug)
     {
+        var evaluation = await EvaluateAsync(docStore, studioAuth, req, slug);
+        return evaluation.Allowed;
+    }
+
+    private sealed record TenantAdminEvaluation(
+        bool Allowed,
+        Tenant? Tenant,
+        Guid? StudioUserId,
+        Guid? UserId,
+        string? ActiveRole,
+        bool HasManage,
+        bool IsOwner);
+
+    private static async Task<TenantAdminEvaluation> EvaluateAsync(
+        IDocumentStore docStore, StudioAuth studioAuth, HttpRequest req, string slug)
+    {
         await using var globalQs = docStore.QuerySession();
         var tenant = await globalQs.LoadAsync<Tenant>(slug);
-        if (tenant is null) return false;
+        if (tenant is null)
+            return new(false, null, null, null, null, false, false);
 
         // (أ) مالِك المَتجَر مُسَجَّل دُخولاً عَبر Studio.
         studioAuth.Load();
-        if (IsStudioOwner(tenant, studioAuth.UserId)) return Admit(tenant, MeterSentinels.Entrepreneur);
+        var studioUserId = studioAuth.UserId;
+        if (IsStudioOwner(tenant, studioUserId))
+            return new(Admit(tenant, MeterSentinels.Entrepreneur),
+                tenant, studioUserId, null, MeterSentinels.Entrepreneur, false, true);
 
         // (ب) مُستَخدِم مُسَجَّل دُخولاً في نَفس المَتجَر بِدَور إداريّ.
         var token = AuthSession.ResolveToken(req, slug);
         var parsed = AuthHandlers.ParseToken(token);
-        if (parsed is null) return false;
+        if (parsed is null)
+            return new(false, tenant, studioUserId, null, null, false, false);
         var (userId, tenantSlug, _) = parsed.Value;
-        if (tenantSlug != slug) return false;
+        if (tenantSlug != slug)
+            return new(false, tenant, studioUserId, userId, null, false, false);
 
         await using var tenantQs = docStore.QuerySession(slug);
         var me = await tenantQs.LoadAsync<User>(userId);
-        return HasTenantManage(tenant, me) && Admit(tenant, me!.ActiveRole);
+        if (!HasTenantManage(tenant, me))
+            return new(false, tenant, studioUserId, userId, me?.ActiveRole, false, false);
+        return new(Admit(tenant, me!.ActiveRole),
+            tenant, studioUserId, userId, me.ActiveRole, true, false);
+    }
+
+    private void RecordShadow(TenantAdminEvaluation evaluation, string slug)
+    {
+        var principal = evaluation.IsOwner && evaluation.StudioUserId is { } ownerStudio
+            ? ScopePrincipal.StoreOwner(ownerStudio)
+            : evaluation.HasManage && evaluation.UserId is { } memberUser
+                ? ScopePrincipal.StoreMember(memberUser, evaluation.ActiveRole, new[] { "tenant.manage" })
+                : evaluation.StudioUserId is { } otherStudio
+                    ? ScopePrincipal.User(otherStudio)
+                    : evaluation.UserId is { } otherMember
+                        ? ScopePrincipal.StoreMember(otherMember, evaluation.ActiveRole)
+                        : ScopePrincipal.Anonymous;
+
+        var norm = ScopeRef.NormalizeSlug(slug);
+        var scopeKey = $"store:{norm}";
+        var legacy = evaluation.Allowed
+            ? LegacyScopeDecision.Allow(scopeKey)
+            : LegacyScopeDecision.Deny(
+                principal.IsAuthenticated ? ScopeRefusalCodes.Forbidden : ScopeRefusalCodes.Unauthenticated,
+                scopeKey);
+
+        var signals = new ScopeSignals(
+            TenantSlug: slug,
+            RequestedKind: ScopeKind.Store,
+            StoreOwnerUserId: evaluation.Tenant?.OwnerUserId,
+            Principal: principal);
+
+        _pipeline.Evaluate(
+            new UseCaseDescriptor(
+                "tenant.admin",
+                ScopeRequirement.StoreScope("tenant.manage", allowPlatformAdmin: false),
+                ScopeMode.Shadow),
+            signals,
+            legacy);
     }
 
     /// <summary>‏(‏2026-11-12، W13-6·٨) القَبولُ يَملَأُ حامِلَ العَدِّ بِما في يَدِ الحارِس — المَتجَرُ، ومالِكُه، والدَورُ الَّذي قُبِلَ بِه — ثُمَّ يُعيدُ

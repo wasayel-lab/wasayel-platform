@@ -1,5 +1,6 @@
 using ACommerce.Platform.Shared.Metering;
 using ACommerce.Templates.Customer.Marketplace.Services.Incubator;
+using ACommerce.Templates.Customer.Marketplace.Services.Scopes;
 using Marten;
 using Microsoft.AspNetCore.Http;
 
@@ -62,6 +63,7 @@ public sealed class PlatformAdminGuard
     private readonly IDocumentStore _store;
     private readonly StudioAuth _studioAuth;
     private readonly IHttpContextAccessor _http;
+    private readonly UseCasePipeline _pipeline;
 
     // ذاكِرَة القَرار لِلطَّلَب الواحِد — نَفس عِلَّة TenantAdminGuard:
     // الصَفحَة قَد تَسأَل مَرَّتَين (تَصيير + مَنع تَحميل البَيانات).
@@ -72,11 +74,14 @@ public sealed class PlatformAdminGuard
     private HttpContext? _cachedContext;
     private PlatformAdminDecision? _cached;
 
-    public PlatformAdminGuard(IDocumentStore store, StudioAuth studioAuth, IHttpContextAccessor http)
+    public PlatformAdminGuard(
+        IDocumentStore store, StudioAuth studioAuth, IHttpContextAccessor http,
+        UseCasePipeline? pipeline = null)
     {
         _store = store;
         _studioAuth = studioAuth;
         _http = http;
+        _pipeline = pipeline ?? new UseCasePipeline();
     }
 
     /// <summary>نُسخَة الحَقن — تَقرَأ الطَّلَب الحاليّ مِن
@@ -91,6 +96,7 @@ public sealed class PlatformAdminGuard
         if (_cached is { } hit) return hit;
 
         var decision = await EvaluateAsync(_store, _studioAuth);
+        RecordShadow(decision);
         _cached = decision;
         return decision;
     }
@@ -111,6 +117,39 @@ public sealed class PlatformAdminGuard
         var outcome = Decide(user);
         if (outcome == PlatformAdminOutcome.Allowed) MeterScope.Current?.FillPlatformRole(MeterSentinels.PlatformAdmin);
         return new(outcome, user);
+    }
+
+    private void RecordShadow(PlatformAdminDecision decision)
+    {
+        var principal = decision.Allowed
+            ? ScopePrincipal.PlatformAdmin(decision.User?.Id ?? _studioAuth.UserId ?? Guid.Empty)
+            : decision.Outcome == PlatformAdminOutcome.Anonymous
+                ? ScopePrincipal.Anonymous
+                : decision.User is { } user
+                    ? ScopePrincipal.User(user.Id)
+                    : _studioAuth.UserId is { } studioId
+                        ? ScopePrincipal.User(studioId)
+                        : ScopePrincipal.Anonymous;
+
+        var legacy = decision.Allowed
+            ? LegacyScopeDecision.Allow("platform")
+            : LegacyScopeDecision.Deny(
+                decision.Outcome == PlatformAdminOutcome.Anonymous
+                    ? ScopeRefusalCodes.Unauthenticated
+                    : ScopeRefusalCodes.Forbidden,
+                "platform");
+
+        _pipeline.Evaluate(
+            new UseCaseDescriptor(
+                "platform.admin",
+                ScopeRequirement.Platform(),
+                ScopeMode.Shadow),
+            new ScopeSignals(
+                TenantSlug: ScopeSlugs.Admin,
+                RequestedKind: ScopeKind.Platform,
+                PlatformArea: "admin",
+                Principal: principal),
+            legacy);
     }
 
     /// <summary>نِصف القَرار النَقِيّ، بِلا I/O — عَلَيه تَقَع الوَحَدات.
