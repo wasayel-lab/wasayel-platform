@@ -240,6 +240,8 @@ public static class CompositionLayerValidator
         return violations;
     }
 
+    public static bool IsValidLayer(CompositionLayer? layer) => ValidateLayer(layer).Count == 0;
+
     private static void ValidateTheme(
         CompositionLayer layer, List<CompositionViolation> violations)
     {

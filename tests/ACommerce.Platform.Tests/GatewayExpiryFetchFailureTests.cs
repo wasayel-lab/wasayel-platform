@@ -13,6 +13,7 @@ using Wolverine;
 using Xunit;
 using Xunit.Abstractions;
 using static ACommerce.Platform.Tests.TenantGatewayEndpointsTests;
+using ACommerce.Modules.Capabilities;
 
 namespace ACommerce.Platform.Tests;
 
@@ -40,7 +41,7 @@ public class GatewayExpiryFetchFailureTests(ITestOutputHelper output)
             case "unreadable": w.Moyasar.Then(HttpStatusCode.OK, "not json"); break;
             case "401":        w.Moyasar.Then(HttpStatusCode.Unauthorized, "{\"type\":\"authentication_error\"}"); break;
             case "no_key":
-                Assert.True(w.Docs.Docs.Remove(DocWorld.KeyOf(typeof(TenantProviderBinding), ProviderCapabilities.Payments)));
+                Assert.True(w.Docs.Docs.Remove(DocWorld.KeyOf(typeof(CapabilityBindingDocument), CapabilityBindingDocument.DocumentId)));
                 break;
             default: throw new ArgumentOutOfRangeException(nameof(kind));
         }

@@ -48,7 +48,7 @@ public static class StoreHostName
     public static readonly IReadOnlySet<string> InStoreSegments = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     {
         "api", "auth", "cart", "chats", "checkout", "create-listing", "deals", "drivers", "edit-listing", "explore", "favorites", "legal",
-        "listings", "login", "manage", "me", "notifications", "offers", "pay", "payments", "plans", "r", "searches", "shipping", "support",
+        "listings", "login", "manage", "me", "notifications", "offers", "pay", "payments", "plans", "preview", "r", "searches", "shipping", "support",
         "terms", "trips", "users", "vendor",
     };
 

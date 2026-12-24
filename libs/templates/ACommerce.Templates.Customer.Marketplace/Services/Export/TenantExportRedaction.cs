@@ -141,30 +141,35 @@ public static class TenantExportRedaction
         // ٣) رَبطُ المُزَوِّد: القيمَةُ تُعاد بِناؤُها مُعَتَّمَةً
         //    بِالبِناء. **ولا يُمَرَّرُ الصَفُّ خاماً**: التَصييرُ
         //    يَنسَخُ الحَقلَ كَما هُوَ ولا يَعرِف حَقلاً مِن حَقل.
-        if (typeName == "TenantProviderBinding" && row["values"] is JsonObject values)
+        if (typeName == "CapabilityBindingDocument" && row["entries"] is JsonObject entries)
         {
-            var censored = new JsonObject();
-            foreach (var (field, node) in values)
+            foreach (var (_, node) in entries)
             {
-                var kind = node?["kind"]?.GetValue<string>() ?? CredentialKinds.None;
-                var plain = node?["plain"]?.GetValue<string>();
-
-                // والمَختومُ (عَمودُ `cipher` مَملوء) يَخرُجُ بِالوَجهِ الَّذي يَعرِضُه الاستوديو — القِناعُ
-                // والذَيلُ المَحفوظ (`StoredValue.Censored`) — لا فارِغاً كَما كانَ حَتّى ‏2026-10-12:
-                // `plain` لَه null فَكانَ `Censor` يُعيدُ "". ولا عَمودَ ظَرفٍ يَخرُجُ في الحالَين.
-                var isSealed = node?["cipher"] is not null;
-                censored[field] = new JsonObject
-                {
-                    ["kind"] = kind,
-                    ["value"] = isSealed
-                        ? ProviderSecrecy.CensorSealed(kind, node?["tail4"]?.GetValue<string>())
-                        : ProviderSecrecy.Censor(kind, plain),
-                };
+                if (node is JsonObject entry && entry["values"] is JsonObject values)
+                    entry["values"] = CensorValues(values);
             }
-            row["values"] = censored;
         }
 
         return row;
+    }
+
+    private static JsonObject CensorValues(JsonObject values)
+    {
+        var censored = new JsonObject();
+        foreach (var (field, node) in values)
+        {
+            var kind = node?["kind"]?.GetValue<string>() ?? CredentialKinds.None;
+            var plain = node?["plain"]?.GetValue<string>();
+            var isSealed = node?["cipher"] is not null;
+            censored[field] = new JsonObject
+            {
+                ["kind"] = kind,
+                ["value"] = isSealed
+                    ? ProviderSecrecy.CensorSealed(kind, node?["tail4"]?.GetValue<string>())
+                    : ProviderSecrecy.Censor(kind, plain),
+            };
+        }
+        return censored;
     }
 
     private static void RemoveIgnoringCase(JsonObject row, string property)

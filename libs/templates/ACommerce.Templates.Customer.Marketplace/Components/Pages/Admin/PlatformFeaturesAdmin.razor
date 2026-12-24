@@ -2,6 +2,7 @@
 @using ACommerce.Templates.Customer.Marketplace.Services.Feedback
 @inject ACommerce.Templates.Customer.Marketplace.Services.PlatformAdminGuard PlatformGuard
 @inject PlatformFeedbackService Feedback
+@inject ACommerce.Kit.Culture.ICultureContext Culture
 @inject L L
 
 @*
@@ -46,7 +47,7 @@
                             <span class="st-chip ac-chip-muted">@L.Markup("platform.features.priority") @PriorityLabel(f.Priority)</span>
                             <span class="st-chip ac-chip-muted">@f.Votes @L.Markup("platform.features.votes_unit")</span>
                             · @(string.IsNullOrEmpty(f.AuthorLabel) ? f.AuthorId.ToString() : f.AuthorLabel)
-                            · @L.Markup("platform.features.created") @f.CreatedAt.ToString("yyyy-MM-dd")
+                            · @L.Markup("platform.features.created") @Culture.FormatTime(f.CreatedAt, "yyyy-MM-dd")
                         </span>
                         <p style="margin:8px 0;white-space:pre-wrap;">@f.Body</p>
                         <form method="post" action="/admin/features/@(f.Id)/update">

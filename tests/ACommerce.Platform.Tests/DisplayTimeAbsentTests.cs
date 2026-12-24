@@ -205,7 +205,9 @@ public class DisplayTimeAbsentTests(ITestOutputHelper output)
         // ‏2026-11-12 (الموجَة ١٣ W13-6·٥ — ADR-051 §١٣): ‏29 ← 31 — `MeterIndex.razor` و`MeterStore.razor` (آخِرُ سَحبٍ لِلمُجَمِّعِ بِـ`Culture.FormatTime`
         // مِن اللَحظَةِ المُخَزَّنَة `meter.agg_cursor.pulled_at`).
         // ‏2026-12-22: ‏32 ← 33 — `PlanReminderService.cs` (تاريخا الانتِهاء والإخفاء في تَنبيهِ البَريد بِـ`CultureTime.FormatTime` مِن اللَحظَتَينِ المُخَزَّنَتَين).
-        Assert.Equal(33, callers.Count);
+        // ‏2026-12-25: ‏33 ← 32 — `fa0bf034` أَزالَ `Culture.FormatTime` مِن `IncubatorHome.razor` مَعَ إيقافِ وَكيلِ التَحليلِ وَإعادَةِ صَفحَةِ الحاضِنَةِ إِلى قَوقَعَةِ الإشرافِ — لا عَرضَ وَقتٍ فَقدَ تَنسيقَه.
+        // ‏2026-12-25: ‏32 ← 38 — خَمسُ صَفَحاتِ الدَعمِ وَالشَكاوى وَطَلَباتِ المَيزاتِ (`Culture.FormatTime`) وَ`FeatureShippingService` (`CultureTime.FormatTime`.
+        Assert.Equal(38, callers.Count);
         Assert.Contains(callers, c => c.File.EndsWith("Components/Pages/Admin/OperatingPricing.razor", StringComparison.Ordinal) && c.N == 2);
         Assert.Contains(callers, c => c.File.EndsWith("Services/PlanNotices/PlanReminderService.cs", StringComparison.Ordinal) && c.N == 2);
         Assert.Contains(callers, c => c.File.EndsWith("Chats.razor", StringComparison.Ordinal));

@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Text;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using ACommerce.Modules.Capabilities;
 using ACommerce.Platform.I18n;
 using ACommerce.Platform.Providers;
 using ACommerce.Templates.Customer.Marketplace.Services.Audit;
@@ -521,7 +522,7 @@ public class TenantExportTests(ITestOutputHelper output)
     [Fact]
     public void An_exported_provider_binding_carries_no_envelope_columns()
     {
-        var binding = new TenantProviderBinding
+        var entry = CapabilityBindingEntry.FromTenantProvider(new TenantProviderBinding
         {
             Id = "payments.hosted_link", Slug = "payments.hosted_link",
             TenantSlug = "ejar", ProviderSlug = "moyasar_hosted",
@@ -534,10 +535,12 @@ public class TenantExportTests(ITestOutputHelper output)
                     Cipher = "CIPHERTEXT", Nonce = "NONCE", Tag = "TAG", KekVersion = 3
                 }
             }
-        };
+        });
+        var document = new CapabilityBindingDocument { TenantSlug = "ejar" };
+        document.Upsert(entry);
 
         var row = TenantExportRedaction.Apply(
-            "TenantProviderBinding", TenantExportRedaction.ToJson(binding));
+            "CapabilityBindingDocument", TenantExportRedaction.ToJson(document));
         Assert.NotNull(row);
         var text = row!.ToJsonString(TenantExportRedaction.Json);
 
@@ -558,16 +561,18 @@ public class TenantExportTests(ITestOutputHelper output)
             System.Security.Cryptography.RandomNumberGenerator.GetBytes(ProviderVault.KekBytes)));
         var key = StoredValue.Sealed(vault, CredentialKinds.SecretKey, "sk_live_9f3b7c2d41aa58e6",
             ProviderVault.AadOf("ejar", ProviderCapabilities.Payments, "secret_key"));
-        var binding = new TenantProviderBinding
+        var entry = CapabilityBindingEntry.FromTenantProvider(new TenantProviderBinding
         {
             Id = ProviderCapabilities.Payments, Slug = ProviderCapabilities.Payments,
             TenantSlug = "ejar", ProviderSlug = "moyasar_api",
             Values = { ["secret_key"] = key },
-        };
+        });
+        var document = new CapabilityBindingDocument { TenantSlug = "ejar" };
+        document.Upsert(entry);
 
         var row = TenantExportRedaction.Apply(
-            "TenantProviderBinding", TenantExportRedaction.ToJson(binding));
-        var exported = row!["values"]!["secret_key"]!["value"]!.GetValue<string>();
+            "CapabilityBindingDocument", TenantExportRedaction.ToJson(document));
+        var exported = row!["entries"]![entry.Key]!["values"]!["secret_key"]!["value"]!.GetValue<string>();
 
         Assert.Equal(ProviderSecrecy.Mask + "58e6", key.Censored);      // ما يَعرِضُه الاستوديو
         Assert.Equal(key.Censored, exported);                             // هُوَ ما يَخرُجُ في التَصدير

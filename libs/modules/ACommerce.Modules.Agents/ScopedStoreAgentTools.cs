@@ -343,7 +343,7 @@ public static class ScopedStoreAgentTools
     {
         var detail = violations.Count == 0
             ? null
-            : " | " + string.Join(" | ", violations.Select(v => $"{v.Code}: {v.Message}"));
+            : " | " + string.Join(" | ", violations.Select(v => $"{v.Code}: {v.MessageAr}"));
         var code = refusal ?? violations.FirstOrDefault()?.Code ?? "composition_refused";
         return AgentToolHandlerResult.Fail(message + detail, code);
     }

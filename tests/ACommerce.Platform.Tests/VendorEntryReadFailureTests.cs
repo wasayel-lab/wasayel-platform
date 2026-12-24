@@ -1,4 +1,5 @@
 using ACommerce.Kit.Delivery;
+using ACommerce.Modules.Capabilities;
 using ACommerce.Platform.Providers;
 using ACommerce.Templates.Customer.Marketplace.Services;
 using ACommerce.Templates.Customer.Marketplace.Services.Deals;
@@ -184,7 +185,12 @@ public class VendorEntryReadFailureTests(ITestOutputHelper output)
 
         Assert.Equal(VendorShippingService.EntryReadFailed, res.Code);
         Assert.Equal(1, thrown());
-        Assert.Same(kept, VendorTokenRefusedTests.Entry(w));
+        var afterPaste = VendorTokenRefusedTests.Entry(w)!;
+        Assert.Equal(kept.Values[VendorShippingSurface.RefreshField!].Cipher,
+            afterPaste.Values[VendorShippingSurface.RefreshField!].Cipher);
+        Assert.Equal(kept.Values[VendorShippingSurface.WebhookField!].Cipher,
+            afterPaste.Values[VendorShippingSurface.WebhookField!].Cipher);
+        Assert.Equal(kept.WebhookId, afterPaste.WebhookId);
         Assert.Equal(0, w.Docs.Wrote<TenantProviderBinding>());
         Assert.Equal(1, w.Oto.CallsTo(OtoClient.RefreshTokenPath));
         Assert.Equal(0, w.Oto.CallsTo(OtoClient.WebhookPath));
@@ -197,7 +203,9 @@ public class VendorEntryReadFailureTests(ITestOutputHelper output)
     }
 
     private static string TokenOf(DealShipTests.World w, Guid owner)
-        => w.Docs.Read<TenantProviderBinding>(TenantProviderBinding.VendorEntryId(ProviderCapabilities.Delivery, owner))!
+        => w.Docs.Read<CapabilityBindingDocument>(CapabilityBindingDocument.DocumentId)!
+            .FindVendor(ProviderCapabilities.Delivery, owner)!
+            .ToTenantProvider(Slug)
             .Values[VendorShippingSurface.RefreshField!]
             .Unseal(w.Vault, VendorShippingSurface.AadFor(Slug, VendorShippingSurface.RefreshField!, owner));
 }

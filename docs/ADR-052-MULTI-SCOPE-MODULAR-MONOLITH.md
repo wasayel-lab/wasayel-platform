@@ -35,10 +35,11 @@ Adopt a **multi-scope modular monolith** with a unified capability model:
 - **One dispatch seam.** `ICapabilityHandler` and `CapabilityDispatcher` route an operation to a
   provider adapter. Existing feature services delegate to adapters; HTTP, metering, privacy and
   refusal codes stay where they are.
-- **One binding document.** `CapabilityBindingDocument` is the target store for scoped provider
-  bindings. Existing `TenantProviderBinding` and `FeatureConfigDocument` remain readable and
-  writable through adapters. Secrets are never re-encrypted during migration and existing AAD
-  formats are preserved.
+- **One binding document.** `CapabilityBindingDocument` is the sole persisted store for scoped
+  provider/feature/vendor bindings. `TenantProviderBinding` and `FeatureConfigDocument` are
+  in-memory compatibility views only; they are no longer persisted or mirrored. Secrets are never
+  re-encrypted during migration and existing AAD formats are preserved. A one-time startup cutover
+  imports legacy rows and drops their tables; demo stores are normalised into the unified document.
 - **One scope model.** `ScopeRef`/`ScopeContext` express Platform → Store → Seller → User/Customer
   scopes. Use cases resolve and authorize the scope before touching storage. Current `Tenant`
   maps to Store; `_admin`/`_platform` map to Platform. Shadow comparisons precede enforcement.
@@ -73,7 +74,8 @@ Adopt a **multi-scope modular monolith** with a unified capability model:
 0. Guardrails: architecture contract tests and this ADR.
 1. Unified capability catalogue read facade over existing catalogues.
 2. Capability dispatcher and provider adapters; feature dispatch becomes routing.
-3. Unified binding document with dual-read, dual-write, backfill and AAD preservation.
+3. Unified binding document as the only persisted representation: one-time import of legacy rows,
+   table drop, demo-store normalisation and AAD preservation.
 4. Scope context, resolver and use-case pipeline with shadow mode first.
 5. Layered store composition with revisions, preview, publish and rollback.
 6. Flow engine unification and financial chain stages with ledger and payment plan.
@@ -85,5 +87,6 @@ Adopt a **multi-scope modular monolith** with a unified capability model:
 - Positive: one vocabulary for platform, store and seller features; provider additions become
   adapter/data changes; scoped agents and composition reuse one pipeline; migration is incremental
   and reversible.
-- Cost: temporary dual representations during phases 3–6; strict boundary tests must be maintained
-  so legacy adapters do not become new sources of truth.
+- Cost: legacy binding tables are removed by the one-time cutover, so old binaries cannot read the
+  unified document; strict boundary tests must be maintained so compatibility views never become a
+  second source of truth.

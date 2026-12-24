@@ -2,6 +2,7 @@
 @using ACommerce.Templates.Customer.Marketplace.Services.Feedback
 @inject Services.Incubator.StudioAuth Auth
 @inject PlatformFeedbackService Feedback
+@inject ACommerce.Kit.Culture.ICultureContext Culture
 @inject L L
 
 @*
@@ -70,8 +71,8 @@
                                     <strong>@t.Subject</strong>
                                     <span>
                                         <span class="st-chip @StatusClass(t.Status)">@StatusLabel(t.Status)</span>
-                                        · @L.Markup("platform.support.created_at") @t.CreatedAt.ToString("yyyy-MM-dd HH:mm")
-                                        · @L.Markup("platform.support.updated_at") @t.UpdatedAt.ToString("yyyy-MM-dd HH:mm")
+                                        · @L.Markup("platform.support.created_at") @Culture.FormatTime(t.CreatedAt, "yyyy-MM-dd HH:mm")
+                                        · @L.Markup("platform.support.updated_at") @Culture.FormatTime(t.UpdatedAt, "yyyy-MM-dd HH:mm")
                                     </span>
                                     <p style="margin:8px 0;white-space:pre-wrap;">@t.Body</p>
                                     @if (t.Replies.Count > 0)
@@ -91,7 +92,7 @@
                                                     }
                                                 </strong>
                                                 <span class="st-chip ac-chip-muted" style="margin-inline-start:8px;">
-                                                    @r.At.ToString("yyyy-MM-dd HH:mm")
+                                                    @Culture.FormatTime(r.At, "yyyy-MM-dd HH:mm")
                                                 </span>
                                                 <p style="margin:8px 0 0;white-space:pre-wrap;">@r.Body</p>
                                             </div>

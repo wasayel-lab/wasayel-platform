@@ -10,6 +10,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 using Xunit.Abstractions;
 using static ACommerce.Platform.Tests.TenantGatewayEndpointsTests;
+using ACommerce.Modules.Capabilities;
 
 namespace ACommerce.Platform.Tests;
 
@@ -412,7 +413,7 @@ public class GatewayInvoiceExpiryTests(ITestOutputHelper output)
                 var bare = await w.Deals.StartAsync(Slug, "marketplace", Buyer, "مُشتَرٍ", null, "سِلعَة", 10m, new());
                 target = bare.Id; expected = DealPayAuthorization.InvoiceMissing; break;
             case "no_key":
-                Assert.True(w.Docs.Docs.Remove(DocWorld.KeyOf(typeof(TenantProviderBinding), ProviderCapabilities.Payments))); expected = MoyasarFailures.NotConfigured; break;
+                Assert.True(w.Docs.Docs.Remove(DocWorld.KeyOf(typeof(CapabilityBindingDocument), CapabilityBindingDocument.DocumentId))); expected = MoyasarFailures.NotConfigured; break;
             case "gateway_refused":
                 w.Moyasar.Then(HttpStatusCode.Unauthorized, "{\"type\":\"authentication_error\"}"); expected = MoyasarFailures.Refused; break;
             default: throw new ArgumentOutOfRangeException(nameof(kind));

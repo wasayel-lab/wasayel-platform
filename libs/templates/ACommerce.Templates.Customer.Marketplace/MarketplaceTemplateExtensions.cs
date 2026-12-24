@@ -309,23 +309,8 @@ public static class MarketplaceTemplateExtensions
             // مُستَأجِرٍ لا يُصادِف مِفتاحَ آخَر.
             opts.Schema.For<Api.ApiIdempotencyRecord>().Identity(x => x.Id);
 
-            // ورَبطُ المُزَوِّدِ <b>مَحصورٌ بِالمُستَأجِر</b>
-            // بِالسِياسَةِ العامَّة (`AllDocumentsAreMultiTenanted`)،
-            // فَالعَزلُ مَجّانِيٌّ بِصِفرِ سَطر: لا استِعلامَ عابِراً
-            // لِلمُستَأجِرينَ مُمكِنٌ أَصلاً. ومُعَرِّفُه <b>هُوَ
-            // القُدرَة</b> — رَبطٌ فَعّالٌ واحِدٌ لِكُلّ قُدرَة.
-            // ومَدخَلُ البائِعِ الوَثيقَةُ نَفسُها بِمُعَرِّفٍ مُرَكَّبٍ `{capability}:{listing_owner}` (‏ADR-033 الخُطوَة 7، ‏2026-10-12) —
-            // لا يُصادِفُ مُعَرِّفَ قُدرَة، ومُجموعَةُ المَتجَرِ تَتَجاوَزُه بِقاعِدَةٍ مُسَمّاة (`TenantProviderBinding.IsVendorEntryId`).
-            opts.Schema.For<ACommerce.Platform.Providers.TenantProviderBinding>()
-                .Identity(x => x.Id);
-
-            // وَثيقَةُ مَيَزاتِ المَتجَرِ المَرِنَة — مَحصورَةٌ بِالمُستَأجِرِ
-            // كَجاراتِها، ومُعَرِّفُها ثابِتٌ واحِدٌ لِكُلِّ مَتجَر.
-            opts.Schema.For<ACommerce.Modules.Capabilities.FeatureConfigDocument>()
-                .Identity(x => x.Id);
-
-            // الوَثيقَةُ المُوَحَّدَةُ لِرَبطِ القُدُراتِ — نَسَقُها الجَديدُ، وَالقَديمُ يَبقى
-            // مَقروءاً وَمَكتوباً بِجَوارِها خِلالَ التَرحيلِ (‏ADR-052، المَرحَلَة 3).
+            // الوَثيقَةُ الوَحيدَةُ لِرَبطِ القُدُراتِ — مَحصورَةٌ بِالمُستَأجِرِ
+            // كَجاراتِها، ومُعَرِّفُها ثابِتٌ واحِدٌ لِكُلِّ مَتجَر (‏ADR-052، المَرحَلَة 3).
             opts.Schema.For<ACommerce.Modules.Capabilities.CapabilityBindingDocument>()
                 .Identity(x => x.Id);
 
@@ -4547,7 +4532,8 @@ public static class MarketplaceTemplateExtensions
         app.MapPost("/support/create", async (
             HttpRequest req, Services.Incubator.StudioAuth auth,
             Services.Feedback.PlatformFeedbackService feedback,
-            Services.Audit.AuditWriter audit) =>
+            Services.Audit.AuditWriter audit,
+            Services.Queries.StudioQueries studioNames) =>
         {
             auth.Load();
             if (!auth.IsAuthenticated) return Results.Redirect("/studio/auth");
@@ -4560,7 +4546,8 @@ public static class MarketplaceTemplateExtensions
             if (!result.Ok)
                 return Results.Redirect($"{page}?err={Uri.EscapeDataString(result.Error ?? "failed")}");
             await audit.WriteAsync(Services.Audit.AuditWriter.PlatformScope, auth.UserId,
-                auth.UserName ?? "studio", "feedback.support_create", "support_request",
+                await studioNames.ActorNameAsync(auth.UserId, req.HttpContext.RequestAborted) ?? "studio",
+                "feedback.support_create", "support_request",
                 result.Id?.ToString() ?? "-", note: kind,
                 ip: req.HttpContext.Connection.RemoteIpAddress?.ToString());
             return Results.Redirect($"{page}?msg=created");
@@ -4569,7 +4556,8 @@ public static class MarketplaceTemplateExtensions
         app.MapPost("/support/{id:guid}/reply", async (
             Guid id, HttpRequest req, Services.Incubator.StudioAuth auth,
             Services.Feedback.PlatformFeedbackService feedback,
-            Services.Audit.AuditWriter audit) =>
+            Services.Audit.AuditWriter audit,
+            Services.Queries.StudioQueries studioNames) =>
         {
             auth.Load();
             if (!auth.IsAuthenticated) return Results.Redirect("/studio/auth");
@@ -4580,7 +4568,8 @@ public static class MarketplaceTemplateExtensions
             if (!result.Ok)
                 return Results.Redirect($"{page}?err={Uri.EscapeDataString(result.Error ?? "failed")}");
             await audit.WriteAsync(Services.Audit.AuditWriter.PlatformScope, auth.UserId,
-                auth.UserName ?? "studio", "feedback.support_reply", "support_request",
+                await studioNames.ActorNameAsync(auth.UserId, req.HttpContext.RequestAborted) ?? "studio",
+                "feedback.support_reply", "support_request",
                 id.ToString(), ip: req.HttpContext.Connection.RemoteIpAddress?.ToString());
             return Results.Redirect($"{page}?msg=replied");
         }).RequireFormBody().DisableAntiforgery();
@@ -4588,7 +4577,8 @@ public static class MarketplaceTemplateExtensions
         app.MapPost("/features/create", async (
             HttpRequest req, Services.Incubator.StudioAuth auth,
             Services.Feedback.PlatformFeedbackService feedback,
-            Services.Audit.AuditWriter audit) =>
+            Services.Audit.AuditWriter audit,
+            Services.Queries.StudioQueries studioNames) =>
         {
             auth.Load();
             if (!auth.IsAuthenticated) return Results.Redirect("/studio/auth");
@@ -4598,7 +4588,8 @@ public static class MarketplaceTemplateExtensions
             if (!result.Ok)
                 return Results.Redirect($"/features?err={Uri.EscapeDataString(result.Error ?? "failed")}");
             await audit.WriteAsync(Services.Audit.AuditWriter.PlatformScope, auth.UserId,
-                auth.UserName ?? "studio", "feedback.feature_create", "feature_request",
+                await studioNames.ActorNameAsync(auth.UserId, req.HttpContext.RequestAborted) ?? "studio",
+                "feedback.feature_create", "feature_request",
                 result.Id?.ToString() ?? "-", ip: req.HttpContext.Connection.RemoteIpAddress?.ToString());
             return Results.Redirect("/features?msg=created");
         }).RequireFormBody().DisableAntiforgery();
@@ -4606,7 +4597,8 @@ public static class MarketplaceTemplateExtensions
         app.MapPost("/features/{id:guid}/vote", async (
             Guid id, HttpRequest req, Services.Incubator.StudioAuth auth,
             Services.Feedback.PlatformFeedbackService feedback,
-            Services.Audit.AuditWriter audit) =>
+            Services.Audit.AuditWriter audit,
+            Services.Queries.StudioQueries studioNames) =>
         {
             auth.Load();
             if (!auth.IsAuthenticated) return Results.Redirect("/studio/auth");
@@ -4615,7 +4607,8 @@ public static class MarketplaceTemplateExtensions
             if (!result.Ok)
                 return Results.Redirect($"/features?err={Uri.EscapeDataString(result.Error ?? "failed")}");
             await audit.WriteAsync(Services.Audit.AuditWriter.PlatformScope, auth.UserId,
-                auth.UserName ?? "studio", "feedback.feature_vote", "feature_request",
+                await studioNames.ActorNameAsync(auth.UserId, req.HttpContext.RequestAborted) ?? "studio",
+                "feedback.feature_vote", "feature_request",
                 id.ToString(), ip: req.HttpContext.Connection.RemoteIpAddress?.ToString());
             return Results.Redirect("/features?msg=voted");
         }).RequireFormBody().DisableAntiforgery();

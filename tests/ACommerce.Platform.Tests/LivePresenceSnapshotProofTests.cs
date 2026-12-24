@@ -13,6 +13,7 @@ using ACommerce.Platform.Providers;
 using ACommerce.Platform.Shared.Metering;
 using ACommerce.Templates.Customer.Marketplace;
 using ACommerce.Templates.Customer.Marketplace.Services.Api;
+using ACommerce.Modules.Capabilities;
 using ACommerce.Templates.Customer.Marketplace.Services.Metering;
 using Marten;
 using Microsoft.AspNetCore.Builder;
@@ -154,17 +155,21 @@ public class LivePresenceSnapshotProofTests(ITestOutputHelper output)
             a.Store(new TenantThemeDefinition { Id = "t2", Slug = "t2", DefinitionJson = "{}", Status = ApprovalFlow.Approved, CreatedBy = "t" });
             a.Store(new TenantThemeDefinition { Id = "t3", Slug = "t3", DefinitionJson = "{}", Status = ApprovalFlow.Pending, CreatedBy = "t" });
             a.Store(new TenantPlanDefinition { Id = "p1", Slug = "p1", DefinitionJson = "{}", Status = ApprovalFlow.Approved, CreatedBy = "t" });
-            a.Store(new TenantProviderBinding { Id = ProviderCapabilities.Payments, Slug = ProviderCapabilities.Payments, TenantSlug = StoreA, ProviderSlug = "moyasar_api", BoundBy = "t" });
-            a.Store(new TenantProviderBinding { Id = ProviderCapabilities.Files, Slug = ProviderCapabilities.Files, TenantSlug = StoreA, ProviderSlug = "local_files", BoundBy = "t" });
+            var docA = new CapabilityBindingDocument { TenantSlug = StoreA };
+            docA.Upsert(CapabilityBindingEntry.FromTenantProvider(new TenantProviderBinding { Id = ProviderCapabilities.Payments, Slug = ProviderCapabilities.Payments, TenantSlug = StoreA, ProviderSlug = "moyasar_api", BoundBy = "t" }));
+            docA.Upsert(CapabilityBindingEntry.FromTenantProvider(new TenantProviderBinding { Id = ProviderCapabilities.Files, Slug = ProviderCapabilities.Files, TenantSlug = StoreA, ProviderSlug = "local_files", BoundBy = "t" }));
             foreach (var (vendor, status) in new[] { (Vendor1, TenantProviderBinding.StatusActive), (Vendor2, TenantProviderBinding.StatusActive),
                                                      (Guid.Parse("bbbbbbbb-cccc-4ddd-8eee-ffffffffffff"), TenantProviderBinding.StatusRevoked) })
-                a.Store(new TenantProviderBinding { Id = TenantProviderBinding.VendorEntryId(ProviderCapabilities.Delivery, vendor), Slug = ProviderCapabilities.Delivery,
-                                                    TenantSlug = StoreA, ProviderSlug = "oto_vendor_account", Status = status, BoundBy = "t" });
+                docA.Upsert(CapabilityBindingEntry.FromTenantProvider(new TenantProviderBinding { Id = TenantProviderBinding.VendorEntryId(ProviderCapabilities.Delivery, vendor), Slug = ProviderCapabilities.Delivery,
+                                                    TenantSlug = StoreA, ProviderSlug = "oto_vendor_account", Status = status, BoundBy = "t" }));
+            a.Store(docA);
             await a.SaveChangesAsync();
         }
         await using (var z = store.LightweightSession(StoreS))
         {
-            z.Store(new TenantProviderBinding { Id = ProviderCapabilities.Payments, Slug = ProviderCapabilities.Payments, TenantSlug = StoreS, ProviderSlug = "moyasar_api", BoundBy = "t" });
+            var docS = new CapabilityBindingDocument { TenantSlug = StoreS };
+            docS.Upsert(CapabilityBindingEntry.FromTenantProvider(new TenantProviderBinding { Id = ProviderCapabilities.Payments, Slug = ProviderCapabilities.Payments, TenantSlug = StoreS, ProviderSlug = "moyasar_api", BoundBy = "t" }));
+            z.Store(docS);
             await z.SaveChangesAsync();
         }
     }
@@ -643,7 +648,7 @@ public class LivePresenceSnapshotProofTests(ITestOutputHelper output)
                     s.Insert(new Tenant { Id = StoreC, Name = "بِلا", OwnerUserId = Guid.Empty, AuthChannel = "email" });
                     await s.SaveChangesAsync();
                 }
-                var definitions = new[] { "mt_doc_apikeydocument", "mt_doc_tenantroledefinition", "mt_doc_tenantthemedefinition", "mt_doc_tenantplandefinition", "mt_doc_tenantproviderbinding" };
+                var definitions = new[] { "mt_doc_apikeydocument", "mt_doc_tenantroledefinition", "mt_doc_tenantthemedefinition", "mt_doc_tenantplandefinition", "mt_doc_capabilitybindingdocument" };
                 Task<List<string>> Present() => RowsAsync(cs, "select n from unnest(@n) n where to_regclass('platform.' || n) is not null order by n", ("n", definitions));
                 var before = await Present();
                 var day = new DateOnly(2030, 7, 1);

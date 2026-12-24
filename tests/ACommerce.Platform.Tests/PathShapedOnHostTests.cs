@@ -91,7 +91,9 @@ public class PathShapedOnHostTests(ITestOutputHelper output)
         output.WriteLine($"قَوالِبُ صَفَحاتِ المَتجَر: {templates.Count} · مُضيفات: {hosts.Length} · حُوِّلَ إلى النَظيف: {moved} · بَقِيَ بِشَكلِه: {kept}");
         foreach (var row in keptRows) output.WriteLine("  بَقِيَ: " + row);
         Assert.True(moved > 0);
-        Assert.All(keptRows, row => Assert.Contains("/terms", row, StringComparison.Ordinal));
+        Assert.All(keptRows, row => Assert.True(
+            ReservedTenantSlugs.PlatformAreas.Any(area => row.Contains($"/{area}", StringComparison.Ordinal)),
+            $"صَفٌّ بَقِيَ بِشَكلِهِ وَلَيسَ مَنطِقَةَ مَنَصَّة: {row}"));
     }
 
     [Theory]

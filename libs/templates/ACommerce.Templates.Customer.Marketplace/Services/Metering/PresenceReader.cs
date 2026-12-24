@@ -5,6 +5,7 @@ using ACommerce.Kit.Tenants;
 using ACommerce.Kit.Theme;
 using ACommerce.Platform.Flows;
 using ACommerce.Platform.Providers;
+using ACommerce.Modules.Capabilities;
 using ACommerce.Platform.Shared.Metering;
 using ACommerce.Templates.Customer.Marketplace.Services.Api;
 using Marten;
@@ -111,7 +112,7 @@ public static class PresenceReader
     public static async Task<IReadOnlyList<PresenceStoreFacts>> ReadAsync(IDocumentStore store, CancellationToken ct = default)
     {
         var stored = await StoredAsync(store, [typeof(Tenant), typeof(ApiKeyDocument), typeof(TenantRoleDefinition), typeof(TenantThemeDefinition),
-                                               typeof(TenantPlanDefinition), typeof(TenantProviderBinding)], ct);
+                                               typeof(TenantPlanDefinition), typeof(CapabilityBindingDocument)], ct);
         if (!stored.Contains(typeof(Tenant))) return [];
         IReadOnlyList<Tenant> tenants;
         IReadOnlyList<ApiKeyDocument> keys = [];
@@ -138,13 +139,33 @@ public static class PresenceReader
                 ? await s.Query<TenantThemeDefinition>().Where(d => d.Status == ApprovalFlow.Approved).CountAsync(ct) : 0;
             var plans = stored.Contains(typeof(TenantPlanDefinition))
                 ? await s.Query<TenantPlanDefinition>().Where(d => d.Status == ApprovalFlow.Approved).CountAsync(ct) : 0;
-            IReadOnlyList<TenantProviderBinding> bindings = stored.Contains(typeof(TenantProviderBinding))
-                ? await s.Query<TenantProviderBinding>().Where(b => b.Status == TenantProviderBinding.StatusActive).ToListAsync(ct) : [];
+            var bindings = new List<PresenceBindingFact>();
+            if (stored.Contains(typeof(CapabilityBindingDocument)))
+            {
+                var document = await s.LoadAsync<CapabilityBindingDocument>(
+                    CapabilityBindingDocument.DocumentId, ct);
+                if (document is not null)
+                {
+                    foreach (var entry in document.Entries.Values.Where(e =>
+                                 e.Surface == CapabilityBindingSurface.TenantProvider && e.IsActive))
+                    {
+                        var capability = string.IsNullOrWhiteSpace(entry.SourceCapability)
+                            ? entry.CapabilityKey
+                            : entry.SourceCapability;
+                        var id = entry.ListingOwner is { } owner
+                            ? ProviderCapabilities.Contains(capability)
+                                ? TenantProviderBinding.VendorEntryId(capability, owner)
+                                : $"{capability}{TenantProviderBinding.VendorEntrySeparator}{owner:D}"
+                            : capability;
+                        bindings.Add(new PresenceBindingFact(id, entry.ProviderSlug));
+                    }
+                }
+            }
 
             var set = TenantRoleSet.FromDocuments(t.Id, roleDocs);
             var roles = set.Materialize(t.Roles).Select(r => new PresenceRoleFact(r.Slug, r.CatalogSlug)).ToList();
             facts.Add(new(t.Id, t.OwnerUserId, false, t.AuthChannel, set, roles, set.TenantAuthored.Count, themes, plans,
-                [.. bindings.OrderBy(b => b.Id, StringComparer.Ordinal).Select(b => new PresenceBindingFact(b.Id, b.ProviderSlug))],
+                [.. bindings.OrderBy(b => b.Id, StringComparer.Ordinal)],
                 ApiKeysOf(keys, t.Id, at)));
         }
         return facts;

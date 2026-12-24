@@ -11,6 +11,7 @@ using Xunit;
 using Xunit.Abstractions;
 using ACommerce.Platform.Shared.Metering;
 using static ACommerce.Platform.Tests.TenantGatewayEndpointsTests;
+using ACommerce.Modules.Capabilities;
 
 namespace ACommerce.Platform.Tests;
 
@@ -138,7 +139,7 @@ public class GatewayPaymentNoticeTests(ITestOutputHelper output)
 
     // ═══ ٣) التَسجيلُ بَعدَ الرَبط — السِرُّ يُختَمُ حينَ تَقبَلُه البَوّابَةُ وَحدَه ═══════════════════════════════════════
 
-    private static TenantProviderBinding Binding(World w) => w.Docs.Read<TenantProviderBinding>(ProviderCapabilities.Payments)!;
+    private static CapabilityBindingEntry Binding(World w) => w.Docs.Read<CapabilityBindingDocument>(CapabilityBindingDocument.DocumentId)!.FindProvider(ProviderCapabilities.Payments)!;
 
     /// <summary><b>المُوجِب</b>: رَبطٌ بِمِفتاح ← سِرٌّ جَديدٌ يُسَجَّلُ بِعُنوانِ الوارِد ← البَوّابَةُ تَقبَل ← السِرُّ مَختومٌ في الرَبطِ بِسِياقِه ومَعَه مُعَرِّفُ التَسجيل،
     /// والمِفتاحُ كَما كان؛ و<see cref="GatewayPayments.NoticeSecretAsync"/> يُعيدُ السِرَّ الَّذي أُرسِلَ نَفسَه — فَالوارِدُ يُطابِقُه.</summary>
@@ -199,7 +200,7 @@ public class GatewayPaymentNoticeTests(ITestOutputHelper output)
         var w = await PaidCart();
         w.Moyasar.Then(HttpStatusCode.Created, "{\"id\":\"wh-1\"}");
         Assert.Null(await w.Gateway.ConnectNoticesAsync(Slug, ProviderCapabilities.Payments, "https://store.example"));
-        static string Print(TenantProviderBinding b) => string.Join("|", b.Values.OrderBy(v => v.Key, StringComparer.Ordinal)
+        static string Print(CapabilityBindingEntry b) => string.Join("|", b.Values.OrderBy(v => v.Key, StringComparer.Ordinal)
             .Select(v => $"{v.Key}={v.Value.Kind}:{v.Value.Plain}:{v.Value.Nonce}:{v.Value.Cipher}:{v.Value.Tag}:{v.Value.Aad}:{v.Value.KekVersion}"))
             + $"#{b.WebhookId}#{b.WebhookRefusal}#{b.Status}";
         var before = Print(Binding(w));

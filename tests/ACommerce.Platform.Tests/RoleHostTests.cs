@@ -99,7 +99,8 @@ public class RoleHostTests(ITestOutputHelper output)
         output.WriteLine($"قَوالِبُ صَفَحاتِ الدَور: {Pages.Templates.Count} · صُفوفُ الكِتابَة: {rows} · GET بِالدَور: {gets} · مَنطِقَةُ مَنَصَّة: {string.Join(", ", platform)}");
         Assert.True(Pages.Templates.Count >= 30, "أَداةٌ عَمياء");
         Assert.Equal(Pages.Templates.Count - platform.Count, gets);
-        Assert.Equal(["/terms"], platform);
+        // ‏2026-12-25: مُنذُ bec16e02 صارَت `/support` مَنطِقَةَ مَنَصَّةٍ أَيضاً مَعَ `/terms`، فَتَسقُطُ مِن صُفوفِ الدَورِ كَما تَسقُطُ الشُروط.
+        Assert.Equal(["/support", "/terms"], platform);
     }
 
     /// <summary><b>G5 — لِكُلِّ صَفحَةِ دَورٍ تَوأَمُها بِلا دَور</b>، وكُلُّ مَقطَعٍ في القَوالِبِ شَكلٌ تَعرِفُه المُطابَقَة. يَطبَعُ العَدَدَين.</summary>

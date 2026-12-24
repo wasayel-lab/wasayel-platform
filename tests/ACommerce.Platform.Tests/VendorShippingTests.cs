@@ -15,6 +15,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Xunit;
 using Xunit.Abstractions;
+using ACommerce.Modules.Capabilities;
 
 namespace ACommerce.Platform.Tests;
 
@@ -75,7 +76,8 @@ public class VendorShippingTests(ITestOutputHelper output)
         => new(new Microsoft.Extensions.Caching.Memory.MemoryCache(new Microsoft.Extensions.Caching.Memory.MemoryCacheOptions()));
 
     private static TenantProviderBinding? Entry(DealShipTests.World w, Guid? owner = null)
-        => w.Docs.Read<TenantProviderBinding>(TenantProviderBinding.VendorEntryId(ProviderCapabilities.Delivery, owner ?? Seller));
+        => w.Docs.Read<CapabilityBindingDocument>(CapabilityBindingDocument.DocumentId)?
+            .FindVendor(ProviderCapabilities.Delivery, owner ?? Seller)?.ToTenantProvider(Slug);
 
     private static (HttpMethod Method, JsonElement Body)[] WebhookCalls(OtoRouteHandler oto)
         => oto.Calls.Select((c, i) => (c, i)).Where(x => x.c.Path == OtoClient.WebhookPath)
@@ -335,7 +337,7 @@ public class VendorShippingTests(ITestOutputHelper output)
     }
 
     /// <summary>كَم مَرَّةً سُئِلَ عالَمُ الوَثائِقِ استِعلاماً (<c>Query</c>) — «لَم تُسأَلْ مَداخِلُ المَتجَر» شَرطٌ يُعَدّ لا يُستَنتَج.</summary>
-    private static int Asked(DealShipTests.World w) => w.Docs.Members.Count(m => m == "Query");
+    private static int Asked(DealShipTests.World w) => w.Docs.Members.Count(m => m == "LoadAsync");
 
     /// <summary>
     /// <para><b>والقاعِدَةُ هي ما يُسكِتُ القِراءَة — مَقيسَة</b>: بِلا القاعِدَةِ كانَ المَدخَلُ يَسقُطُ أَيضاً (مُعَرِّفُه لا يُساوي قُدرَةً) ولَكِن
@@ -369,15 +371,18 @@ public class VendorShippingTests(ITestOutputHelper output)
     public async Task A_pasted_token_is_sealed_and_the_inbound_is_registered_with_a_new_sealed_secret()
     {
         var w = await DealShipTests.ConfirmedCashDeal(vendorEntry: false);
-        var stored = w.Docs.Wrote<TenantProviderBinding>();
+        var stored = w.Docs.Wrote<CapabilityBindingDocument>();
 
         var res = await Surface(w).SaveTokenAsync(Slug, Vendor(), "  " + Pasted + "  ", Inbound);
 
         Assert.True(res.Ok, res.Code);
         Assert.Null(res.Before);
         var entry = Entry(w)!;
-        Assert.Same(entry, res.After);
-        Assert.Equal(2, w.Docs.Wrote<TenantProviderBinding>() - stored);   // قَبلَ التَسجيلِ وبَعدَه
+        Assert.Equal(2, w.Docs.Wrote<CapabilityBindingDocument>() - stored);   // قَبلَ التَسجيلِ وبَعدَه
+        Assert.Equal(0, w.Docs.Wrote<TenantProviderBinding>());
+        Assert.NotNull(res.After);
+        Assert.Equal(entry.Values.Count, res.After!.Values.Count);
+        Assert.Equal(entry.WebhookId, res.After.WebhookId);
         Assert.Equal((ProviderCapabilities.Delivery, Slug, TenantProviderBinding.StatusActive, Seller.ToString("D")),
             (entry.Slug, entry.TenantSlug, entry.Status, entry.BoundBy));
         Assert.All(entry.Values.Values, v => { Assert.True(v.IsSealed); Assert.Null(v.Plain); });
@@ -729,14 +734,23 @@ public class VendorShippingTests(ITestOutputHelper output)
         var w = await DealShipTests.ConfirmedCashDeal();
         Assert.Null(DealShipping.VendorTokenFor(Opts(), store));
         var asked = Asked(w);
+        w.Docs.BeforeMember = name =>
+        {
+            if (name == "LoadAsync") throw new InvalidOperationException("فَشَلُ «LoadAsync» بِالعَمد");
+        };
 
-        var stderr = await StderrOfAsync(async () => Assert.False(await w.Shipping.CarrierReadyForStoreAsync(store)));
+        string stderr;
+        try
+        {
+            stderr = await StderrOfAsync(async () => Assert.False(await w.Shipping.CarrierReadyForStoreAsync(store)));
+        }
+        finally { w.Docs.BeforeMember = null; }
 
         output.WriteLine($"سُؤالُ المَداخِل: {Asked(w) - asked} · مَجرى الخَطَإ: «{stderr.Trim()}»");
         Assert.Equal(asked + 1, Asked(w));
         Assert.Contains("[providers]", stderr, StringComparison.Ordinal);
         Assert.Contains($"«{store}»", stderr, StringComparison.Ordinal);
-        Assert.Contains("«Query»", stderr, StringComparison.Ordinal);       // جَلسَةُ الاختِبارِ لا تُنَفِّذُ الاستِعلام — CI لا يَرى الجَواب
+        Assert.Contains("«LoadAsync»", stderr, StringComparison.Ordinal);
     }
 
     /// <summary>
@@ -750,7 +764,14 @@ public class VendorShippingTests(ITestOutputHelper output)
         const string store = "owner-test";
         var w = await DealShipTests.ConfirmedCashDeal();
         var asked = Asked(w);
-        Assert.Equal(StoreCarrier.Unreadable, await w.Shipping.StoreCarrierAsync(store));
+        w.Docs.BeforeMember = name =>
+        {
+            if (name == "LoadAsync") throw new InvalidOperationException("فَشَلُ «LoadAsync» بِالعَمد");
+        };
+        StoreCarrier unreadable;
+        try { unreadable = await w.Shipping.StoreCarrierAsync(store); }
+        finally { w.Docs.BeforeMember = null; }
+        Assert.Equal(StoreCarrier.Unreadable, unreadable);
         Assert.Equal(asked + 1, Asked(w));
         Assert.False(await w.Shipping.CarrierReadyForStoreAsync(store));
         Assert.Equal(StoreCarrier.Ready, await w.Shipping.StoreCarrierAsync(Slug));
@@ -1631,7 +1652,7 @@ public class LiveVendorShippingProofTests(ITestOutputHelper output)
             foreach (var slug in new[] { withEntry, empty, storeOnly, revoked })
             {
                 await using var s = store.LightweightSession(slug);
-                foreach (var b in await s.Query<TenantProviderBinding>().ToListAsync()) s.Delete(b);
+                foreach (var b in await s.Query<CapabilityBindingDocument>().ToListAsync()) s.Delete(b);
                 await s.SaveChangesAsync();
             }
         }
@@ -1674,7 +1695,7 @@ public class LiveVendorShippingProofTests(ITestOutputHelper output)
         finally
         {
             await using var s = store.LightweightSession(slug);
-            foreach (var b in await s.Query<TenantProviderBinding>().ToListAsync()) s.Delete(b);
+            foreach (var b in await s.Query<CapabilityBindingDocument>().ToListAsync()) s.Delete(b);
             await s.SaveChangesAsync();
         }
     }
@@ -1727,7 +1748,7 @@ public class LiveVendorShippingProofTests(ITestOutputHelper output)
         finally
         {
             await using var s = store.LightweightSession(slug);
-            foreach (var b in await s.Query<TenantProviderBinding>().ToListAsync()) s.Delete(b);
+            foreach (var b in await s.Query<CapabilityBindingDocument>().ToListAsync()) s.Delete(b);
             foreach (var a in await s.Query<ACommerce.Templates.Customer.Marketplace.Services.Audit.AuditEntry>().ToListAsync()) s.Delete(a);
             await s.SaveChangesAsync();
         }

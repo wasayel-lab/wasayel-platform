@@ -206,7 +206,7 @@ public sealed class StoreManifestRuntime
                 return new(false, null, refusal ?? CompositionCodes.RevisionInvalid,
                     "بَيانُ المُراجَعَةِ المُطَلَّبَةِ غَيرُ صالِح.",
                     manifestViolations
-                        .Select(v => new CompositionViolation(v.Code, v.Message))
+                        .Select(v => new CompositionViolation(v.Code, v.MessageAr))
                         .ToList());
 
             var chainPreflight = await PreflightChainAsync(slug, compiled!, ct);
@@ -374,21 +374,12 @@ public sealed class StoreManifestRuntime
         unified.TenantSlug = slug;
 
         var unifiedDirty = false;
-        var legacyDirty = false;
 
         foreach (var (canonical, provider) in plans)
         {
-            var legacyId = ProviderCapabilities.Contains(provider.SourceCapability)
-                ? provider.SourceCapability
-                : canonical;
-            var legacy = ProviderCapabilities.Contains(legacyId)
-                ? await s.LoadAsync<TenantProviderBinding>(legacyId, ct)
-                : null;
             var existing = unified.FindProvider(canonical);
             var sameUnified = existing is not null &&
                               existing.ProviderSlug == provider.Slug;
-            var sameLegacy = legacy is not null &&
-                             legacy.ProviderSlug == provider.Slug;
             var required = provider.Fields.Any(f => f.IsRequired);
 
             CapabilityBindingEntry entry;
@@ -396,17 +387,11 @@ public sealed class StoreManifestRuntime
             {
                 entry = existing;
             }
-            else if (sameLegacy && legacy!.IsActive)
-            {
-                entry = CapabilityBindingEntry.FromTenantProvider(legacy);
-            }
             else
             {
                 var values = sameUnified
                     ? CapabilityBindingEntry.CloneValues(existing!.Values)
-                    : sameLegacy
-                        ? CapabilityBindingEntry.CloneValues(legacy!.Values)
-                        : new Dictionary<string, StoredValue>(StringComparer.Ordinal);
+                    : new Dictionary<string, StoredValue>(StringComparer.Ordinal);
                 entry = new CapabilityBindingEntry
                 {
                     CapabilityKey = canonical,
@@ -425,8 +410,8 @@ public sealed class StoreManifestRuntime
                         ? existing.BoundBy
                         : by,
                     RevokedAt = null,
-                    WebhookId = sameUnified ? existing?.WebhookId : legacy?.WebhookId,
-                    WebhookRefusal = sameUnified ? existing?.WebhookRefusal : legacy?.WebhookRefusal
+                    WebhookId = sameUnified ? existing?.WebhookId : null,
+                    WebhookRefusal = sameUnified ? existing?.WebhookRefusal : null
                 };
             }
 
@@ -435,46 +420,11 @@ public sealed class StoreManifestRuntime
                 unified.Upsert(entry);
                 unifiedDirty = true;
             }
-
-            if (entry.IsActive)
-            {
-                if (legacy is null)
-                {
-                    var created = entry.ToTenantProvider(slug);
-                    created.Id = legacyId;
-                    created.Slug = legacyId;
-                    s.Store(created);
-                    legacyDirty = true;
-                }
-                else if (legacy.ProviderSlug != provider.Slug ||
-                         legacy.Status != TenantProviderBinding.StatusActive ||
-                         !CapabilityBindingDocument.SameValues(legacy.Values, entry.Values))
-                {
-                    legacy.ProviderSlug = provider.Slug;
-                    legacy.Status = TenantProviderBinding.StatusActive;
-                    legacy.Values = CapabilityBindingEntry.CloneValues(entry.Values);
-                    legacy.BoundAt = entry.BoundAt;
-                    legacy.BoundBy = entry.BoundBy;
-                    legacy.RevokedAt = null;
-                    legacy.WebhookId = entry.WebhookId;
-                    legacy.WebhookRefusal = entry.WebhookRefusal;
-                    s.Store(legacy);
-                    legacyDirty = true;
-                }
-            }
-            else if (legacy is not null &&
-                     legacy.Status != TenantProviderBinding.StatusRevoked)
-            {
-                legacy.Status = TenantProviderBinding.StatusRevoked;
-                legacy.RevokedAt = now;
-                s.Store(legacy);
-                legacyDirty = true;
-            }
         }
 
-        if (unifiedDirty) s.Store(unified);
-        if (unifiedDirty || legacyDirty)
+        if (unifiedDirty)
         {
+            s.Store(unified);
             await s.SaveChangesAsync(ct);
             _providers.Invalidate(slug);
         }
@@ -506,7 +456,7 @@ public sealed class StoreManifestRuntime
             refusal = ManifestCodes.StoreSlugInvalid;
             violations = new[]
             {
-                new StoreManifestViolation(
+                StoreManifestViolation.At(
                     ManifestCodes.StoreSlugInvalid,
                     "$.store.slug",
                     $"Store slug «{expectedStoreSlug}» is outside the closed pattern.")
@@ -530,7 +480,7 @@ public sealed class StoreManifestRuntime
             refusal = StoreManifestRuntimeCodes.StoreMismatch;
             violations = new[]
             {
-                new StoreManifestViolation(
+                StoreManifestViolation.At(
                     StoreManifestRuntimeCodes.StoreMismatch,
                     "$.store.slug",
                     $"Manifest targets «{validation.Manifest.Store.Slug}», not «{slug}».")
@@ -556,8 +506,8 @@ public sealed class StoreManifestRuntime
         IReadOnlyList<CompositionViolation> violations) =>
         violations.Count == 0
             ? Array.Empty<StoreManifestViolation>()
-            : violations.Select(v => new StoreManifestViolation(
-                v.Code, "$.composition", v.Message)).ToList();
+            : violations.Select(v => StoreManifestViolation.At(
+                v.Code, "$.composition", v.MessageAr)).ToList();
 
     private static StoreManifestRollbackResult FailRollback(string refusal, string message) =>
         new(false, null, refusal, message, Array.Empty<CompositionViolation>());

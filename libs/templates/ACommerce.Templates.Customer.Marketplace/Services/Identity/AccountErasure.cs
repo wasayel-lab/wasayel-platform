@@ -646,8 +646,15 @@ public static class AccountErasure
         foreach (var r in imported) s.Delete(r);
         // ‏(‏2026-11-04، الموجَة ١٢ G1 · ١٠ — B-8؛ تَوصيفُه 519731b) ومَدخَلُه عِندَ OTO — رَمزُ تَحديثِ حِسابِه مَختوماً وتَسجيلُ وارِدِه — يُحذَفُ لا يُسحَبُ إلى «مُبطَل»: كانَ يَبقى
         // فَعّالاً بِلا صاحِب (سابِقَتُه د56 في مَفاتيحِ الرَبط). ولا نِداءَ إلى OTO: الوارِدُ لِمَدخَلٍ غائِبٍ يُجيبُ 404 أَصلاً، وحِسابُه عِندَها يَبقى عِندَها (تَقولُه صَفحَةُ الحَذف).
-        var carrier = await s.LoadAsync<ACommerce.Platform.Providers.TenantProviderBinding>(CarrierEntryId(userId), ct);
-        if (carrier is not null) s.Delete(carrier);
+        var unifiedBindings = await s.LoadAsync<ACommerce.Modules.Capabilities.CapabilityBindingDocument>(
+            ACommerce.Modules.Capabilities.CapabilityBindingDocument.DocumentId, ct);
+        var carrier = unifiedBindings?.FindVendor(
+            ACommerce.Platform.Providers.ProviderCapabilities.Delivery, userId);
+        if (carrier is not null && unifiedBindings is not null)
+        {
+            unifiedBindings.Entries.Remove(carrier.Key);
+            s.Store(unifiedBindings);
+        }
 
         // ‏(‏2026-10-30، تَدقيقُ الموجَة ١١ G-2) والصَفقَةُ الَّتي فَعَلَ فيها ولَيسَ طَرَفَها (`others`) تَربِطُ إشعاراتِها كَصَفقَةِ الطَرَف — `RelatedUrls`.
         var urls = RelatedUrls(deals.Concat(others), convs, matches);

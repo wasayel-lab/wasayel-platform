@@ -1,3 +1,4 @@
+using ACommerce.Modules.Capabilities;
 using ACommerce.Platform.Providers;
 using ACommerce.Templates.Customer.Marketplace.Services;
 using Microsoft.AspNetCore.Routing;
@@ -24,6 +25,10 @@ public class ProviderRevokeVendorEntryTests(ITestOutputHelper output)
     private const string Slug = "revoke-shop";
     private static readonly Guid Vendor = Guid.Parse("6f0e3c55-1d2b-4a7e-9c41-2b8d5e7f9a10");
     private static string EntryId => TenantProviderBinding.VendorEntryId(ProviderCapabilities.Delivery, Vendor);
+
+    private static CapabilityBindingEntry Entry(DocWorld w, string id)
+        => w.Read<CapabilityBindingDocument>(CapabilityBindingDocument.DocumentId)!
+            .Entries.Values.Single(e => e.ToTenantProvider(Slug).Id == id);
 
     /// <summary>مَتجَرٌ بِرَبطِ تَوصيلٍ لَه، ومَدخَلُ بائِعٍ فَعّالٌ لِلقُدرَةِ نَفسِها — كَما يَكتُبُهُما <c>BindProviderAsync</c> و<c>BindVendorAsync</c>.</summary>
     private static DocWorld StoreWithVendorEntry()
@@ -62,13 +67,13 @@ public class ProviderRevokeVendorEntryTests(ITestOutputHelper output)
     {
         var w = StoreWithVendorEntry();
         var revoked = await new TenantProviderService(w.Store).RevokeAsync(Slug, EntryId);
-        var entry = w.Read<TenantProviderBinding>(EntryId)!;
+        var entry = Entry(w, EntryId);
         output.WriteLine($"السَحب: {(revoked is null ? "مَردود" : revoked.Id)} · المَدخَل: {entry.Status} · حِفظات: {w.SaveCalls} · لَمَسات: {w.Touches.Count}");
         Assert.Null(revoked);
         Assert.Equal(TenantProviderBinding.StatusActive, entry.Status);
         Assert.Equal(0, w.SaveCalls);
         Assert.Empty(w.Touches);   // ‏لا جَلسَةَ تُفتَح — الرَدُّ قَبلَ القِراءَة
-        Assert.Equal(TenantProviderBinding.StatusActive, w.Read<TenantProviderBinding>(ProviderCapabilities.Delivery)!.Status);
+        Assert.Equal(TenantProviderBinding.StatusActive, Entry(w, ProviderCapabilities.Delivery).Status);
     }
 
     /// <summary><b>قُلِبَ</b> (‏2026-10-13) — كانَ <c>Today_the_current_binding_read_with_a_vendor_entry_id_returns_the_vendors_entry</c> (‏<c>308937b</c>):
@@ -91,11 +96,11 @@ public class ProviderRevokeVendorEntryTests(ITestOutputHelper output)
         var providers = new TenantProviderService(w.Store);
         Assert.Equal(ProviderCapabilities.Delivery, (await providers.CurrentAsync(Slug, ProviderCapabilities.Delivery))?.Id);
         var revoked = await providers.RevokeAsync(Slug, ProviderCapabilities.Delivery);
-        output.WriteLine($"السَحب: {revoked?.Id} · رَبطُ المَتجَر: {w.Read<TenantProviderBinding>(ProviderCapabilities.Delivery)!.Status} · المَدخَل: {w.Read<TenantProviderBinding>(EntryId)!.Status}");
+        output.WriteLine($"السَحب: {revoked?.Id} · رَبطُ المَتجَر: {Entry(w, ProviderCapabilities.Delivery).Status} · المَدخَل: {Entry(w, EntryId).Status}");
         Assert.Equal(ProviderCapabilities.Delivery, revoked?.Id);
-        Assert.Equal(TenantProviderBinding.StatusRevoked, w.Read<TenantProviderBinding>(ProviderCapabilities.Delivery)!.Status);
+        Assert.Equal(TenantProviderBinding.StatusRevoked, Entry(w, ProviderCapabilities.Delivery).Status);
         Assert.Equal(1, w.SaveCalls);
-        Assert.Equal(TenantProviderBinding.StatusActive, w.Read<TenantProviderBinding>(EntryId)!.Status);
+        Assert.Equal(TenantProviderBinding.StatusActive, Entry(w, EntryId).Status);
     }
 
     /// <summary>السالِب: كُلُّ ما لَيسَ قُدرَةً مِن المَعجَمِ — مَدخَلُ بائِعٍ لِقُدرَةٍ أُخرى، ولاحِقَةٌ غَيرُ مُعَرِّف، وقُدرَةٌ بِحالَةِ حَرفٍ أُخرى، واسمٌ خارِجَ
@@ -113,7 +118,7 @@ public class ProviderRevokeVendorEntryTests(ITestOutputHelper output)
         var providers = new TenantProviderService(w.Store);
         Assert.Null(await providers.CurrentAsync(Slug, id));
         Assert.Null(await providers.RevokeAsync(Slug, id));
-        Assert.Equal(TenantProviderBinding.StatusActive, w.Read<TenantProviderBinding>(id)!.Status);
+        Assert.Equal(TenantProviderBinding.StatusActive, Entry(w, id).Status);
         Assert.Equal(0, w.SaveCalls);
     }
 }

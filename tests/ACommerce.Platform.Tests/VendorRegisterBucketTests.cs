@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Xunit;
 using Xunit.Abstractions;
+using ACommerce.Modules.Capabilities;
 
 namespace ACommerce.Platform.Tests;
 
@@ -193,7 +194,7 @@ public class LiveVendorRegisterBucketProofTests(ITestOutputHelper output)
         finally
         {
             await using var s = store.LightweightSession(slug);
-            foreach (var b in await s.Query<ACommerce.Platform.Providers.TenantProviderBinding>().ToListAsync()) s.Delete(b);
+            foreach (var b in await s.Query<CapabilityBindingDocument>().ToListAsync()) s.Delete(b);
             foreach (var a in await s.Query<ACommerce.Templates.Customer.Marketplace.Services.Audit.AuditEntry>().ToListAsync()) s.Delete(a);
             await s.SaveChangesAsync();
         }

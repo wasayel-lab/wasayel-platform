@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 using Xunit.Abstractions;
 using static ACommerce.Platform.Tests.TenantGatewayEndpointsTests;
+using ACommerce.Modules.Capabilities;
 
 namespace ACommerce.Platform.Tests;
 
@@ -338,7 +339,7 @@ public class LiveGatewayInvoiceShareProofTests(ITestOutputHelper output)
     {
         await using var s = store.LightweightSession(slug);
         foreach (var d in await Marten.QueryableExtensions.ToListAsync(s.Query<Deal>())) s.Delete(d);
-        foreach (var b in await Marten.QueryableExtensions.ToListAsync(s.Query<TenantProviderBinding>())) s.Delete(b);
+        foreach (var b in await Marten.QueryableExtensions.ToListAsync(s.Query<CapabilityBindingDocument>())) s.Delete(b);
         await s.SaveChangesAsync();
     }
 

@@ -17,6 +17,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Xunit;
 using Xunit.Abstractions;
+using ACommerce.Modules.Capabilities;
 
 namespace ACommerce.Platform.Tests;
 
@@ -1306,17 +1307,23 @@ public class OtoOrderStatusTests(ITestOutputHelper output)
     {
         var w = await ShippedCashDeal();
         var calls = w.Oto.Calls.Count;
-        var asked = w.Docs.Members.Count(m => m == "Query");
+        var asked = w.Docs.Members.Count(m => m == "LoadAsync");
         var tripwire = new BodyTripwire(throws: true);
-        // `w.Shipping` بِخِزانَةٍ ومَداخِل، و«owner-test» لا رَمزَ تَهيئَةٍ لَه — فَتُسأَلُ مَداخِلُه، وعالَمُ الوَثائِقِ يَرمي عِندَ الاستِعلامِ عَمداً.
+        w.Docs.BeforeMember = name =>
+        {
+            if (name == "LoadAsync") throw new InvalidOperationException("عُطلُ قِراءَةٍ مَصنوع");
+        };
         await using var host = await OtoHost.StartAsync(w.Shipping, tripwire);
 
-        using var resp = await host.PostAsync("owner-test", NoticeJson(w.Id.ToString("N")));
+        HttpResponseMessage resp;
+        try { resp = await host.PostAsync("owner-test", NoticeJson(w.Id.ToString("N"))); }
+        finally { w.Docs.BeforeMember = null; }
+        using var _ = resp;
 
-        output.WriteLine($"قاعِدَةٌ تَرمي: {(int)resp.StatusCode} · سُؤالُ المَداخِل: {w.Docs.Members.Count(m => m == "Query") - asked} · قِراءاتُ الجِسم: {tripwire.Reads}");
+        output.WriteLine($"قاعِدَةٌ تَرمي: {(int)resp.StatusCode} · سُؤالُ المَداخِل: {w.Docs.Members.Count(m => m == "LoadAsync") - asked} · قِراءاتُ الجِسم: {tripwire.Reads}");
         Assert.Equal(HttpStatusCode.ServiceUnavailable, resp.StatusCode);
         Assert.Equal("", await resp.Content.ReadAsStringAsync());
-        Assert.Equal(asked + 1, w.Docs.Members.Count(m => m == "Query"));
+        Assert.Equal(asked + 1, w.Docs.Members.Count(m => m == "LoadAsync"));
         Assert.Equal(0, tripwire.Reads);
         Assert.Equal(calls, w.Oto.Calls.Count);
     }
@@ -1366,10 +1373,11 @@ public class OtoOrderStatusTests(ITestOutputHelper output)
         var onFailure = await w.Shipping.ReceiveAsync(Slug, Notice(w.Id));
         w.Docs.BeforeMember = null;
 
-        var entry = w.Docs.Read<TenantProviderBinding>(TenantProviderBinding.VendorEntryId(ProviderCapabilities.Delivery, Seller))!;
-        entry.Status = TenantProviderBinding.StatusRevoked;
+        var entry = w.Docs.Read<CapabilityBindingDocument>(CapabilityBindingDocument.DocumentId)!
+            .FindVendor(ProviderCapabilities.Delivery, Seller)!;
+        entry.Status = CapabilityBindingStatuses.Revoked;
         var onRevoked = await w.Shipping.ReceiveAsync(Slug, Notice(w.Id));
-        entry.Status = TenantProviderBinding.StatusActive;
+        entry.Status = CapabilityBindingStatuses.Active;
         var onRead = await w.Shipping.ReceiveAsync(Slug, Notice(w.Id));
         output.WriteLine($"عُطل: {onFailure.Code} ({OtoOrderStatusGate.StatusFor(onFailure.Code)}) · مَسحوب: {onRevoked.Code} " +
                          $"({OtoOrderStatusGate.StatusFor(onRevoked.Code)}) · قِراءَة: {onRead.Code}");
@@ -1780,7 +1788,7 @@ public class LiveOtoOrderStatusProofTests(ITestOutputHelper output)
     {
         await using var s = store.LightweightSession(slug);
         foreach (var d in await s.Query<Deal>().ToListAsync()) s.Delete(d);
-        foreach (var b in await s.Query<TenantProviderBinding>().ToListAsync()) s.Delete(b);
+        foreach (var b in await s.Query<CapabilityBindingDocument>().ToListAsync()) s.Delete(b);
         await s.SaveChangesAsync();
     }
 

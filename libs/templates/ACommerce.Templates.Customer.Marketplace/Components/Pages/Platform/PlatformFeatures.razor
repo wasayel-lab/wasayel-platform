@@ -2,6 +2,7 @@
 @using ACommerce.Templates.Customer.Marketplace.Services.Feedback
 @inject Services.Incubator.StudioAuth Auth
 @inject PlatformFeedbackService Feedback
+@inject ACommerce.Kit.Culture.ICultureContext Culture
 @inject L L
 
 @*
@@ -90,7 +91,7 @@
                                 </span>
                                 <p style="margin:8px 0;white-space:pre-wrap;">@f.Body</p>
                                 <span style="color:var(--st-muted);font-size:13px;">
-                                    @L.Markup("platform.features.created") @f.CreatedAt.ToString("yyyy-MM-dd")
+                                    @L.Markup("platform.features.created") @Culture.FormatTime(f.CreatedAt, "yyyy-MM-dd")
                                     @if (!string.IsNullOrEmpty(f.AuthorLabel))
                                     {
                                         <text>· @f.AuthorLabel</text>

@@ -49,7 +49,11 @@ public class MeterCrossTenantReadersTests(ITestOutputHelper output)
         ["libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Metering/MeterClassification.cs"] =
             (1, "نَصُّ سَبَبٍ في دَفتَرِ التَصنيف يُسَمّي mt_events — لا جُملَة"),
         ["libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Identity/DuplicatePhones.cs"] =
-            (25, "دَمجُ الهَواتِفِ المُكَرَّرَة: جُمَلٌ خامٌّ مَحصورَةٌ بِمُستَأجِرٍ مُسَمّى، وحَصرُ الجَداوِلِ ذاتِ tenant_id مِن information_schema"),
+            (26, "دَمجُ الهَواتِفِ المُكَرَّرَة: جُمَلٌ خامٌّ مَحصورَةٌ بِمُستَأجِرٍ مُسمّى، وحَصرُ الجَداوِلِ ذاتِ tenant_id مِن information_schema، وَوَثيقَةُ الرَبطِ المُوَحَّدَة"),
+        ["libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Migrations/LegacyBindingCutover.cs"] =
+            (2, "هجرَةٌ تُنفَّذُ مَرَّةً واحِدَةً: قِراءَةُ جَدوَلَيِ الرَبطِ القَديمَينِ ثُمَّ حَذفُهُما — عَبرَ المَتاجِرِ لِأَنَّها جُمَعٌ عامَّة"),
+        ["libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Migrations/DemoStoreReset.cs"] =
+            (1, "ضَبطُ الرَبطِ المُوَحَّدِ لِلمَتاجِرِ التَجرِيبِيَّة: سُؤالُ to_regclass قَبلَ القِراءَة"),
         ["apps/V1.App/Seed/AppearanceBaselineSeeder.cs"] = (3, "بَصمَةُ البَذرِ قَبلَه وبَعدَه: عَدُّ صُفوفِ جَداوِلِ Marten لِكُلِّ مُستَأجِر"),
         ["tools/ACommerce.Importer/TargetWriter.cs"] = (2, "إعادَةُ الاستيراد: حَذفُ أَحداثِ المُستَأجِرِ ومَجاريه (TargetWriter.cs:96-97)"),
         ["scripts/bench-search.cs"] = (15, "قِياسُ البَحثِ عَلى نُسخَةٍ مِن mt_doc_listing في مُخَطَّطٍ مُؤَقَّت"),

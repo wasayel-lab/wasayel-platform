@@ -657,14 +657,6 @@ public class StoreManifestTests
         Assert.Single(revision.Layers);
         Assert.Equal("#0f766e", revision.Layers[0].Tokens["color.primary"]);
 
-        var featureDoc = world.Read<FeatureConfigDocument>(FeatureConfigDocument.DocumentId)!;
-        Assert.Equal(
-            FeatureBindingStatuses.Active,
-            featureDoc.Entries[FeatureConfigDocument.EntryKey("notifications", "notifications_email")].Status);
-        Assert.Equal(
-            FeatureBindingStatuses.Pending,
-            featureDoc.Entries[FeatureConfigDocument.EntryKey("sms", "sms_twilio_primary")].Status);
-
         var chain = world.Read<DealChainConfigDocument>(DealChainConfigDocument.DocumentId)!;
         Assert.Equal("marketplace", chain.Pattern);
         Assert.Equal(
@@ -686,7 +678,8 @@ public class StoreManifestTests
         var payment = unified.FindProvider("payments")!;
         Assert.Equal("moyasar_api", payment.ProviderSlug);
         Assert.Equal(CapabilityBindingStatuses.Pending, payment.Status);
-        Assert.Null(world.Read<TenantProviderBinding>("payments"));
+        Assert.Equal(0, world.Wrote<TenantProviderBinding>());
+        Assert.Equal(0, world.Wrote<FeatureConfigDocument>());
 
         var head = await runtime.CurrentHeadAsync("demo");
         Assert.NotNull(head);
@@ -717,17 +710,20 @@ public class StoreManifestTests
         Assert.Equal(0, world.SaveCalls);
 
         var (world2, runtime2) = BuildRuntime();
-        world2.Put(new FeatureConfigDocument
+        world2.Put(new CapabilityBindingDocument
         {
-            Id = FeatureConfigDocument.DocumentId,
+            Id = CapabilityBindingDocument.DocumentId,
             TenantSlug = "demo",
-            Entries = new Dictionary<string, FeatureBindingEntry>(StringComparer.Ordinal)
+            Entries = new Dictionary<string, CapabilityBindingEntry>(StringComparer.Ordinal)
             {
-                [FeatureConfigDocument.EntryKey("shipping", "shipping_standard")] = new()
+                [CapabilityBindingEntry.KeyOf(
+                    "shipping", "shipping_standard", CapabilityBindingSurface.Feature)] = new()
                 {
-                    FeatureKey = "shipping",
+                    CapabilityKey = "shipping",
+                    SourceCapability = "shipping",
                     ProviderSlug = "shipping_standard",
-                    Status = FeatureBindingStatuses.Active,
+                    Surface = CapabilityBindingSurface.Feature,
+                    Status = CapabilityBindingStatuses.Active,
                     BoundBy = "seed",
                     BoundAt = DateTime.UtcNow
                 }
@@ -738,37 +734,46 @@ public class StoreManifestTests
         Assert.True(published.Ok, published.Message + " " + published.Refusal);
         var chain = world2.Read<DealChainConfigDocument>(DealChainConfigDocument.DocumentId)!;
         Assert.Equal("shipping_standard", chain.OperationShippingProvider);
-        var features = world2.Read<FeatureConfigDocument>(FeatureConfigDocument.DocumentId)!;
+        var features = world2.Read<CapabilityBindingDocument>(CapabilityBindingDocument.DocumentId)!;
         Assert.Equal(
-            FeatureBindingStatuses.Active,
-            features.Entries[FeatureConfigDocument.EntryKey("shipping", "shipping_standard")].Status);
+            CapabilityBindingStatuses.Active,
+            features.FindFeature("shipping", "shipping_standard")!.Status);
     }
 
     [Fact]
-    public async Task Runtime_provider_switch_preserves_and_rolls_back_full_manifest()
+    public async Task Runtime_provider_switch_and_rollback_restore_manifest()
     {
         var (world, runtime) = BuildRuntime();
         var at = new DateTime(2026, 2, 1, 0, 0, 0, DateTimeKind.Utc);
-        world.Put(new TenantProviderBinding
+        world.Put(new CapabilityBindingDocument
         {
-            Id = "payments",
-            Slug = "payments",
+            Id = CapabilityBindingDocument.DocumentId,
             TenantSlug = "demo",
-            ProviderSlug = "moyasar_api",
-            Status = TenantProviderBinding.StatusActive,
-            Values = new Dictionary<string, StoredValue>(StringComparer.Ordinal)
+            Entries = new Dictionary<string, CapabilityBindingEntry>(StringComparer.Ordinal)
             {
-                ["secret_key"] = new StoredValue
+                [CapabilityBindingEntry.KeyOf(
+                    "payments", "", CapabilityBindingSurface.TenantProvider)] = new()
                 {
-                    Kind = CredentialKinds.SecretKey,
-                    Cipher = "cipher",
-                    Nonce = "nonce",
-                    Tag = "tag",
-                    Aad = "aad"
+                    CapabilityKey = "payments",
+                    SourceCapability = "payments",
+                    ProviderSlug = "moyasar_api",
+                    Surface = CapabilityBindingSurface.TenantProvider,
+                    Status = CapabilityBindingStatuses.Active,
+                    Values = new Dictionary<string, StoredValue>(StringComparer.Ordinal)
+                    {
+                        ["secret_key"] = new StoredValue
+                        {
+                            Kind = CredentialKinds.SecretKey,
+                            Cipher = "cipher",
+                            Nonce = "nonce",
+                            Tag = "tag",
+                            Aad = "aad"
+                        }
+                    },
+                    BoundBy = "seed",
+                    BoundAt = at
                 }
-            },
-            BoundBy = "seed",
-            BoundAt = at
+            }
         });
 
         var first = await runtime.PublishAsync("demo", Base(), "tester", at, "first");
@@ -777,9 +782,7 @@ public class StoreManifestTests
         var unified = world.Read<CapabilityBindingDocument>(CapabilityBindingDocument.DocumentId)!;
         Assert.Equal("moyasar_api", unified.FindProvider("payments")!.ProviderSlug);
         Assert.Equal(CapabilityBindingStatuses.Active, unified.FindProvider("payments")!.Status);
-        var legacy = world.Read<TenantProviderBinding>("payments")!;
-        Assert.Equal(TenantProviderBinding.StatusActive, legacy.Status);
-        Assert.Equal("cipher", legacy.Values["secret_key"].Cipher);
+        Assert.Equal("cipher", unified.FindProvider("payments")!.Values["secret_key"].Cipher);
 
         var secondJson = Base(r =>
         {
@@ -801,9 +804,8 @@ public class StoreManifestTests
         var payment2 = unified2.FindProvider("payments")!;
         Assert.Equal("tap_payments", payment2.ProviderSlug);
         Assert.Equal(CapabilityBindingStatuses.Pending, payment2.Status);
-        var legacy2 = world.Read<TenantProviderBinding>("payments")!;
-        Assert.Equal(TenantProviderBinding.StatusRevoked, legacy2.Status);
-        Assert.Contains("secret_key", legacy2.Values.Keys);
+        Assert.Equal("tap_payments", unified2.FindProvider("payments")!.ProviderSlug);
+        Assert.Empty(payment2.Values);
 
         var chain2 = world.Read<DealChainConfigDocument>(DealChainConfigDocument.DocumentId)!;
         Assert.DoesNotContain("Shipping", chain2.Stages);
@@ -845,10 +847,8 @@ public class StoreManifestTests
         var unified3 = world.Read<CapabilityBindingDocument>(CapabilityBindingDocument.DocumentId)!;
         var payment3 = unified3.FindProvider("payments")!;
         Assert.Equal("moyasar_api", payment3.ProviderSlug);
-        Assert.Equal(CapabilityBindingStatuses.Active, payment3.Status);
-        var legacy3 = world.Read<TenantProviderBinding>("payments")!;
-        Assert.Equal(TenantProviderBinding.StatusActive, legacy3.Status);
-        Assert.Equal("moyasar_api", legacy3.ProviderSlug);
+        Assert.Equal(CapabilityBindingStatuses.Pending, payment3.Status);
+        Assert.Empty(payment3.Values);
 
         var chain3 = world.Read<DealChainConfigDocument>(DealChainConfigDocument.DocumentId)!;
         Assert.Contains("Shipping", chain3.Stages);

@@ -110,7 +110,7 @@ public sealed class CompositionLayer
     };
 }
 
-public sealed record CompositionViolation(string Code, string Message);
+public sealed record CompositionViolation(string Code, string MessageAr);
 
 public static class CompositionCodes
 {

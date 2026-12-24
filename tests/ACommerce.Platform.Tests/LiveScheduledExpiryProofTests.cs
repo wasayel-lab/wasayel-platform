@@ -17,6 +17,7 @@ using Wolverine.Marten;
 using Xunit;
 using Xunit.Abstractions;
 using static ACommerce.Platform.Tests.TenantGatewayEndpointsTests;
+using ACommerce.Modules.Capabilities;
 
 namespace ACommerce.Platform.Tests;
 
@@ -237,7 +238,7 @@ public class LiveScheduledExpiryProofTests(ITestOutputHelper output)
             await using var cleanup = LiveDealConcurrencyProofTests.BuildStore();
             await using var s = cleanup.LightweightSession(slug);
             foreach (var d in await Marten.QueryableExtensions.ToListAsync(s.Query<Deal>())) s.Delete(d);
-            foreach (var b in await Marten.QueryableExtensions.ToListAsync(s.Query<TenantProviderBinding>())) s.Delete(b);
+            foreach (var b in await Marten.QueryableExtensions.ToListAsync(s.Query<CapabilityBindingDocument>())) s.Delete(b);
             foreach (var n in await Marten.QueryableExtensions.ToListAsync(s.Query<Notification>())) s.Delete(n);
             await s.SaveChangesAsync();
         }
@@ -375,7 +376,7 @@ public class LiveScheduledExpiryProofTests(ITestOutputHelper output)
             await using (var s = cleanup.LightweightSession(slug))
             {
                 foreach (var d in await Marten.QueryableExtensions.ToListAsync(s.Query<Deal>())) s.Delete(d);
-                foreach (var b in await Marten.QueryableExtensions.ToListAsync(s.Query<TenantProviderBinding>())) s.Delete(b);
+                foreach (var b in await Marten.QueryableExtensions.ToListAsync(s.Query<CapabilityBindingDocument>())) s.Delete(b);
                 foreach (var n in await Marten.QueryableExtensions.ToListAsync(s.Query<Notification>())) s.Delete(n);
                 await s.SaveChangesAsync();
             }
@@ -465,7 +466,7 @@ public class LiveScheduledExpiryProofTests(ITestOutputHelper output)
             await using (var s = cleanup.LightweightSession(slug))
             {
                 foreach (var d in await Marten.QueryableExtensions.ToListAsync(s.Query<Deal>())) s.Delete(d);
-                foreach (var b in await Marten.QueryableExtensions.ToListAsync(s.Query<TenantProviderBinding>())) s.Delete(b);
+                foreach (var b in await Marten.QueryableExtensions.ToListAsync(s.Query<CapabilityBindingDocument>())) s.Delete(b);
                 foreach (var n in await Marten.QueryableExtensions.ToListAsync(s.Query<Notification>())) s.Delete(n);
                 await s.SaveChangesAsync();
             }

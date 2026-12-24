@@ -240,7 +240,7 @@ public sealed class FeatureShippingService
         var accountNumber = Field(entry, tenantSlug, "account_number");
         var payload = new
         {
-            plannedShippingDateAndTime = DateTime.UtcNow.AddHours(3).ToString("yyyy-MM-dd'T'HH:mm:ss"),
+            plannedShippingDateAndTime = ACommerce.Kit.Culture.CultureTime.FormatTime(DateTime.UtcNow, "yyyy-MM-dd'T'HH:mm:ss", ACommerce.Kit.Culture.CultureTime.DefaultTimeZone, System.Globalization.CultureInfo.InvariantCulture),
             pickup = new { isRequested = false },
             productCode = "P",
             accounts = new[]

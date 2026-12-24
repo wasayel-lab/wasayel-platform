@@ -35,29 +35,22 @@ public sealed class TenantFeatureService
         try
         {
             await using var s = _store.QuerySession(tenantSlug);
-            var legacy = await s.LoadAsync<FeatureConfigDocument>(FeatureConfigDocument.DocumentId, ct)
-                ?? new FeatureConfigDocument { TenantSlug = tenantSlug };
             var unified = await s.LoadAsync<CapabilityBindingDocument>(
                 CapabilityBindingDocument.DocumentId, ct);
-            if (unified is null) return legacy;
+            var doc = new FeatureConfigDocument
+            {
+                Id = FeatureConfigDocument.DocumentId,
+                TenantSlug = tenantSlug,
+            };
+            if (unified is null) return doc;
 
-            FeatureConfigDocument? merged = null;
             foreach (var entry in unified.ForSurface(CapabilityBindingSurface.Feature))
             {
                 var featureEntry = entry.ToFeature();
-                var key = FeatureConfigDocument.EntryKey(
-                    featureEntry.FeatureKey, featureEntry.ProviderSlug);
-                if (legacy.Entries.ContainsKey(key)) continue;
-                merged ??= new FeatureConfigDocument
-                {
-                    Id = FeatureConfigDocument.DocumentId,
-                    TenantSlug = tenantSlug,
-                    Entries = new Dictionary<string, FeatureBindingEntry>(
-                        legacy.Entries, StringComparer.Ordinal),
-                };
-                merged.Entries[key] = featureEntry;
+                doc.Entries[FeatureConfigDocument.EntryKey(
+                    featureEntry.FeatureKey, featureEntry.ProviderSlug)] = featureEntry;
             }
-            return merged ?? legacy;
+            return doc;
         }
         catch (Exception ex)
         {
@@ -107,44 +100,45 @@ public sealed class TenantFeatureService
         var now = DateTime.UtcNow;
 
         await using var s = _store.LightweightSession(tenantSlug);
-        var doc = await s.LoadAsync<FeatureConfigDocument>(FeatureConfigDocument.DocumentId, ct)
-            ?? new FeatureConfigDocument { Id = FeatureConfigDocument.DocumentId, TenantSlug = tenantSlug };
+        var unified = await s.LoadAsync<CapabilityBindingDocument>(
+            CapabilityBindingDocument.DocumentId, ct)
+            ?? new CapabilityBindingDocument { TenantSlug = tenantSlug };
+        unified.TenantSlug = tenantSlug;
 
         if (feature.Cardinality == FeatureCardinality.Single)
         {
-            foreach (var other in doc.Entries.Values
-                         .Where(e => e.FeatureKey == feature.Key
-                                  && e.ProviderSlug != provider.Slug
-                                  && e.IsActive)
+            foreach (var other in unified.FeaturesFor(feature.Key)
+                         .Where(e => e.ProviderSlug != provider.Slug && e.IsActive)
                          .ToList())
             {
-                other.Status = FeatureBindingStatuses.Revoked;
+                other.Status = CapabilityBindingStatuses.Revoked;
                 other.RevokedAt = now;
             }
         }
 
-        var key = FeatureConfigDocument.EntryKey(feature.Key, provider.Slug);
-        doc.Entries.TryGetValue(key, out var entry);
+        var entry = unified.FindFeature(feature.Key, provider.Slug);
         if (entry is null)
         {
-            entry = new FeatureBindingEntry
+            entry = new CapabilityBindingEntry
             {
-                FeatureKey = feature.Key,
-                ProviderSlug = provider.Slug
+                CapabilityKey = CapabilityCatalog.CanonicalKey(feature.Key),
+                SourceCapability = feature.Key,
+                ProviderSlug = provider.Slug,
+                Surface = CapabilityBindingSurface.Feature,
             };
-            doc.Entries[key] = entry;
         }
 
-        entry.Status = FeatureBindingStatuses.Active;
+        entry.Status = CapabilityBindingStatuses.Active;
         entry.BoundAt = now;
         entry.BoundBy = by;
         entry.RevokedAt = null;
-        entry.Values = read.Values.ToDictionary(p => p.Key, p => p.Value, StringComparer.Ordinal);
+        entry.Values = CapabilityBindingEntry.CloneValues(
+            read.Values.ToDictionary(p => p.Key, p => p.Value, StringComparer.Ordinal));
+        unified.Upsert(entry);
 
-        s.Store(doc);
-        await MirrorFeatureAsync(s, tenantSlug, doc, feature.Key, ct);
+        s.Store(unified);
         await s.SaveChangesAsync(ct);
-        return new(true, null, "تَمَّ الرَبط.", entry);
+        return new(true, null, "تَمَّ الرَبط.", entry.ToFeature());
     }
 
     public async Task<FeatureBindingEntry?> RevokeAsync(
@@ -154,39 +148,18 @@ public sealed class TenantFeatureService
             return null;
 
         await using var s = _store.LightweightSession(tenantSlug);
-        var doc = await s.LoadAsync<FeatureConfigDocument>(FeatureConfigDocument.DocumentId, ct);
-        var entry = doc is null ? null : FindEntry(doc, featureKey, providerSlug);
-        if (doc is null)
-        {
-            var unifiedOnly = await s.LoadAsync<CapabilityBindingDocument>(
-                CapabilityBindingDocument.DocumentId, ct);
-            var unifiedEntry = unifiedOnly?.FindFeature(featureKey, providerSlug);
-            if (unifiedOnly is null || unifiedEntry is null ||
-                !(unifiedEntry.IsActive || unifiedEntry.IsPending))
-                return null;
-
-            doc = new FeatureConfigDocument
-            {
-                Id = FeatureConfigDocument.DocumentId,
-                TenantSlug = tenantSlug,
-            };
-            foreach (var featureEntry in unifiedOnly.ForSurface(CapabilityBindingSurface.Feature))
-            {
-                var converted = featureEntry.ToFeature();
-                doc.Entries[FeatureConfigDocument.EntryKey(
-                    converted.FeatureKey, converted.ProviderSlug)] = converted;
-            }
-            entry = FindEntry(doc, featureKey, providerSlug)!;
-        }
-        if (entry is null || !(entry.IsActive || entry.IsPending))
+        var unified = await s.LoadAsync<CapabilityBindingDocument>(
+            CapabilityBindingDocument.DocumentId, ct);
+        var entry = unified?.FindFeature(featureKey, providerSlug);
+        if (unified is null || entry is null || !(entry.IsActive || entry.IsPending))
             return null;
 
-        entry.Status = FeatureBindingStatuses.Revoked;
+        entry.Status = CapabilityBindingStatuses.Revoked;
         entry.RevokedAt = DateTime.UtcNow;
-        s.Store(doc);
-        await MirrorFeatureAsync(s, tenantSlug, doc, featureKey, ct);
+        unified.TenantSlug = tenantSlug;
+        s.Store(unified);
         await s.SaveChangesAsync(ct);
-        return entry;
+        return entry.ToFeature();
     }
 
     public async Task<FeatureBindResult> ApplySelectionsAsync(
@@ -197,8 +170,10 @@ public sealed class TenantFeatureService
     {
         var now = DateTime.UtcNow;
         await using var s = _store.LightweightSession(tenantSlug);
-        var doc = await s.LoadAsync<FeatureConfigDocument>(FeatureConfigDocument.DocumentId, ct)
-            ?? new FeatureConfigDocument { Id = FeatureConfigDocument.DocumentId, TenantSlug = tenantSlug };
+        var unified = await s.LoadAsync<CapabilityBindingDocument>(
+            CapabilityBindingDocument.DocumentId, ct)
+            ?? new CapabilityBindingDocument { TenantSlug = tenantSlug };
+        unified.TenantSlug = tenantSlug;
 
         foreach (var (featureKey, providerSlugs) in selections)
         {
@@ -218,50 +193,41 @@ public sealed class TenantFeatureService
                     return new(false, FeatureBindSurface.PaymentManagedCanonically,
                         "هذِه المَيزَةُ تَقبَلُ مُزَوِّداً واحِداً فَقَط.", null);
 
-                var key = FeatureConfigDocument.EntryKey(featureKey, slug);
-                var isNew = !doc.Entries.TryGetValue(key, out var entry);
-                if (isNew)
+                var entry = unified.FindFeature(featureKey, slug);
+                var isNew = entry is null;
+                if (entry is null)
                 {
-                    entry = new FeatureBindingEntry
+                    entry = new CapabilityBindingEntry
                     {
-                        FeatureKey = featureKey,
-                        ProviderSlug = slug
+                        CapabilityKey = CapabilityCatalog.CanonicalKey(featureKey),
+                        SourceCapability = featureKey,
+                        ProviderSlug = slug,
+                        Surface = CapabilityBindingSurface.Feature,
                     };
-                    doc.Entries[key] = entry;
+                    unified.Upsert(entry);
                 }
 
-                if (!isNew && entry!.IsActive) continue;
+                if (!isNew && entry.IsActive) continue;
 
-                if (provider.Fields.Any(f => f.IsRequired))
-                {
-                    entry.Status = FeatureBindingStatuses.Pending;
-                    entry.BoundAt = now;
-                    entry.BoundBy = by;
-                    entry.RevokedAt = null;
-                }
-                else
-                {
-                    entry.Status = FeatureBindingStatuses.Active;
-                    entry.BoundAt = now;
-                    entry.BoundBy = by;
-                    entry.RevokedAt = null;
-                }
+                entry.Status = provider.Fields.Any(f => f.IsRequired)
+                    ? CapabilityBindingStatuses.Pending
+                    : CapabilityBindingStatuses.Active;
+                entry.BoundAt = now;
+                entry.BoundBy = by;
+                entry.RevokedAt = null;
             }
 
-            foreach (var other in doc.Entries.Values
-                         .Where(e => e.FeatureKey == featureKey
-                                  && !wanted.Contains(e.ProviderSlug, StringComparer.Ordinal)
-                                  && (e.IsActive || e.IsPending))
+            foreach (var other in unified.FeaturesFor(featureKey)
+                         .Where(e => !wanted.Contains(e.ProviderSlug, StringComparer.Ordinal) &&
+                                     (e.IsActive || e.IsPending))
                          .ToList())
             {
-                other.Status = FeatureBindingStatuses.Revoked;
+                other.Status = CapabilityBindingStatuses.Revoked;
                 other.RevokedAt = now;
             }
         }
 
-        s.Store(doc);
-        foreach (var (featureKey, _) in selections)
-            await MirrorFeatureAsync(s, tenantSlug, doc, featureKey, ct);
+        s.Store(unified);
         await s.SaveChangesAsync(ct);
         return new(true, null, "تَمَّ حِفظُ اختِيارِ المَيَزاتِ.", null);
     }
@@ -304,17 +270,4 @@ public sealed class TenantFeatureService
                 tenantSlug, entry.FeatureKey, entry.ProviderSlug, fieldCode))
             : value.Plain;
     }
-    private static async Task MirrorFeatureAsync(
-        Marten.IDocumentSession session, string tenantSlug,
-        FeatureConfigDocument doc, string featureKey, CancellationToken ct)
-    {
-        var unified = await session.LoadAsync<CapabilityBindingDocument>(
-            CapabilityBindingDocument.DocumentId, ct)
-            ?? new CapabilityBindingDocument { TenantSlug = tenantSlug };
-        unified.TenantSlug = tenantSlug;
-        foreach (var entry in doc.Entries.Values.Where(e => e.FeatureKey == featureKey))
-            unified.Upsert(CapabilityBindingEntry.FromFeature(entry));
-        session.Store(unified);
-    }
-
 }

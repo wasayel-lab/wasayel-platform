@@ -59,7 +59,7 @@ public static class StoreManifestCompiler
             if (layerRef is null)
                 return StoreManifestCompilationResult.Fail(new[]
                 {
-                    new StoreManifestViolation(
+                    StoreManifestViolation.At(
                         ManifestCodes.LayerInvalid, "$.composition.layers",
                         $"Unsupported layer kind «{source.Kind}».")
                 });
@@ -90,7 +90,7 @@ public static class StoreManifestCompiler
         var compositionViolations = CompositionRevisionValidator.Validate(slug, layers);
         if (compositionViolations.Count > 0)
             return StoreManifestCompilationResult.Fail(compositionViolations
-                .Select(v => new StoreManifestViolation(v.Code, "$.composition", v.Message))
+                .Select(v => StoreManifestViolation.At(v.Code, "$.composition", v.MessageAr))
                 .ToList());
 
         var definition = Deals.DealPatternCatalog.For(manifest.Chain.Pattern);

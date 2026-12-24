@@ -1,4 +1,5 @@
 using ACommerce.Kit.Auth;
+using ACommerce.Modules.Capabilities;
 using ACommerce.Platform.Providers;
 using Marten;
 using Xunit;
@@ -31,12 +32,14 @@ public class LiveAccountErasureCarrierBindingProofTests(ITestOutputHelper output
         var other = new User { Id = Guid.NewGuid(), TenantSlug = slug, FullName = "بائِعٌ آخَرُ مَربوط", Phone = "+966500000652", PhoneVerified = true };
         await using var s = store.LightweightSession(slug);
         s.Store(vendor, other);
+        var doc = new CapabilityBindingDocument { TenantSlug = slug };
         foreach (var u in new[] { vendor, other })
-            s.Store(new TenantProviderBinding
+            doc.Upsert(CapabilityBindingEntry.FromTenantProvider(new TenantProviderBinding
             {
                 Id = TenantProviderBinding.VendorEntryId(ProviderCapabilities.Delivery, u.Id), Slug = ProviderCapabilities.Delivery, TenantSlug = slug,
                 ProviderSlug = "oto", Status = TenantProviderBinding.StatusActive, BoundBy = u.Id.ToString("D"), WebhookId = "wh-" + u.Id.ToString("N")[..6],
-            });
+            }));
+        s.Store(doc);
         await s.SaveChangesAsync();
         return new Seeded(slug, vendor, other);
     }
@@ -45,7 +48,7 @@ public class LiveAccountErasureCarrierBindingProofTests(ITestOutputHelper output
     {
         await using (var s = store.LightweightSession(slug))
         {
-            s.DeleteWhere<TenantProviderBinding>(b => b.Id != "");
+            s.DeleteWhere<CapabilityBindingDocument>(b => b.Id != "");
             await s.SaveChangesAsync();
         }
         await LiveZeroRoleAdminProofTests.CleanAsync(store, slug);
@@ -64,13 +67,15 @@ public class LiveAccountErasureCarrierBindingProofTests(ITestOutputHelper output
             var confirm = ("confirm", ACommerce.Platform.I18n.LocaleCatalog.Text(ACommerce.Platform.I18n.LocaleCatalog.Arabic, "account.delete.confirm_word"));
             var (status, at) = await host.PostFormAsync(LiveAccountErasureFilesProofTests.DeleteDoor, new Dictionary<string, string> { ["slug"] = seeded.Slug }, seeded.Slug, token, confirm);
             await using var q = host.Store.QuerySession(seeded.Slug);
-            var mine = await q.LoadAsync<TenantProviderBinding>(seeded.VendorEntry);
-            var others = await q.LoadAsync<TenantProviderBinding>(seeded.OtherEntry);
+            var bindings = await q.LoadAsync<CapabilityBindingDocument>(CapabilityBindingDocument.DocumentId);
+            var mine = bindings?.FindVendor(ProviderCapabilities.Delivery, seeded.Vendor.Id);
+            var others = bindings?.FindVendor(ProviderCapabilities.Delivery, seeded.Other.Id);
             var me = (await q.LoadAsync<User>(seeded.Vendor.Id))!;
             output.WriteLine($"البابُ: {status} → {at.Replace(seeded.Slug, "{slug}")} · مَدخَلُه {(mine is null ? "مَحذوف" : mine.Status)} · مَدخَلُ الآخَر {(others is null ? "مَحذوف" : others.Status)}");
             Assert.Equal((302, $"/{seeded.Slug}?deleted=1"), (status, at));
             Assert.NotNull(me.DeletedAt);
-            Assert.Equal(TenantProviderBinding.StatusActive, others?.Status);
+            Assert.Null(mine);
+            Assert.Equal(CapabilityBindingStatuses.Active, others?.Status);
         }
         finally { await CleanAsync(host.Store, seeded.Slug); }
     }

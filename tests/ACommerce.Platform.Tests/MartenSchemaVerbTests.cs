@@ -79,7 +79,7 @@ public class MartenSchemaVerbTests(Xunit.Abstractions.ITestOutputHelper output)
         => Assert.Equal(AutoCreate.All,
             await WithComposedStore(Environments.Development, s => s.Options.AutoCreateSchemaObjects));
 
-    /// <summary><b>الكائِناتُ المُهَيَّأَةُ تَحمِلُ وَثائِقَ القالِبِ ولا تَحمِلُ غَيرَ المُسَجَّل</b>: <c>Deal</c> و<c>TenantProviderBinding</c>
+    /// <summary><b>الكائِناتُ المُهَيَّأَةُ تَحمِلُ وَثائِقَ القالِبِ ولا تَحمِلُ غَيرَ المُسَجَّل</b>: <c>Deal</c> و<c>CapabilityBindingDocument</c>
     /// يُسَجِّلُهُما <c>ConfigureMarten</c> القالِب (فَالفِعلُ يَبلُغُهُما بِالنِداءِ الثاني)، و<c>IncubatorSession</c> و<c>AuditEntry</c>
     /// لا يُسَجَّلانِ فَيُنشِئُهُما التَطبيقُ عِندَ أَوَّلِ استِعمال — وهُما المُسَمَّيانِ في رَأسِ الفِعلِ و§٤‑د. فَإن سُجِّلا يَوماً
     /// حَمِرَ هذا الصَفُّ لِتُصَحَّحَ الجُملَتان.</summary>
@@ -91,7 +91,9 @@ public class MartenSchemaVerbTests(Xunit.Abstractions.ITestOutputHelper output)
 
         Assert.True(ids.Count > 0, "أَداةٌ عَمياء: صِفرُ كائِنٍ مُهَيَّأ.");
         Assert.Contains("platform.mt_doc_deal", ids);
-        Assert.Contains("platform.mt_doc_tenantproviderbinding", ids);
+        Assert.Contains("platform.mt_doc_capabilitybindingdocument", ids);
+        Assert.DoesNotContain("platform.mt_doc_tenantproviderbinding", ids);
+        Assert.DoesNotContain("platform.mt_doc_featureconfigdocument", ids);
         Assert.Contains("platform.mt_doc_tenant", ids);
         Assert.DoesNotContain("platform.mt_doc_incubatorsession", ids);
         Assert.DoesNotContain("platform.mt_doc_auditentry", ids);

@@ -499,7 +499,9 @@ public class EndpointBodyBleedTests
         // مَعَ خُروجِ أَبوابِ التَحليلِ الأَربَعَةِ (‏-58 سَطراً). والباقي
         // دَينٌ قائِمٌ في HEAD مِن نُقَطِ الدَعمِ والميزاتِ الَّتي سُجِّلَت بِلا
         // رَفعِ السِجِلّ.
-        new("libs/templates/ACommerce.Templates.Customer.Marketplace/MarketplaceTemplateExtensions.cs", 2894),
+        // ‏2894 ← 2902 يَوم ‏2026-12-25: أَربَعُ نِقاطِ تَدقيقٍ لِلدَعمِ وَطَلَباتِ المَيزاتِ تَقرَأُ اسمَ الفاعِلِ
+        // مِن وَثيقَةِ `StudioUser` (`StudioQueries.ActorNameAsync`) لا مِنَ الكَعكَة — سَطرا تَوقيعٍ وَنِداءٌ لِكُلٍّ (‏+8)، بِلا مَنطِقٍ جَديد.
+        new("libs/templates/ACommerce.Templates.Customer.Marketplace/MarketplaceTemplateExtensions.cs", 2902),
 
         // ─── مِلَفٌّ ثانٍ يَحمِل نِقاطاً — الأَوَّلُ مُنذُ نَشأَةِ
         //     هذا العَدّاد، ويُقال لِماذا ────────────────────────────
@@ -1341,7 +1343,8 @@ public class EndpointBodyBleedTests
     // وَسَحبِ مُزَوِّدِها في `FeatureEndpoints.cs` (46 سَطراً).
     // ‏3314 ← 3377 يَوم ‏2026-12-23: نُقطَتا سِلسِلَةِ الصَّفقَةِ
     // (`DealChainEndpoints.cs`، 63 سَطراً): حِفظُ السِلسِلَةِ وَالبَدءُ مِنَ المُعايَنَة.
-    private const int PinnedTotal = 3377;
+    // ‏3377 ← 3385 يَوم ‏2026-12-25: قراءة اسم الفاعل من وثيقة StudioUser في أربع نقاط دعم/ميزات (+8).
+    private const int PinnedTotal = 3385;
 
     /// <summary>وعَدَد النِقاط نَفسِها — سَقفٌ ثانٍ. فَنَقلُ المَنطِق
     /// إلى مُعالِج يُنقِص الأَسطُر <b>والنِقاط</b> مَعاً، ونُقطَةٌ

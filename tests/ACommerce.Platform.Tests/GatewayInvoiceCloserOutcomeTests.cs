@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 using Xunit.Abstractions;
 using static ACommerce.Platform.Tests.TenantGatewayEndpointsTests;
+using ACommerce.Modules.Capabilities;
 
 namespace ACommerce.Platform.Tests;
 
@@ -83,7 +84,8 @@ public class GatewayInvoiceCloserOutcomeTests(ITestOutputHelper output)
         w.Moyasar.Then(HttpStatusCode.OK, PaidInvoice(w, "initiated"));
         if (where == "vault_kek_version")
         {
-            var binding = w.Docs.Read<TenantProviderBinding>(ProviderCapabilities.Payments)!;
+            var binding = w.Docs.Read<CapabilityBindingDocument>(CapabilityBindingDocument.DocumentId)!
+                .FindProvider(ProviderCapabilities.Payments)!;
             var sealedValues = binding.Values.Values.Where(v => v.IsSealed).ToList();
             Assert.NotEmpty(sealedValues);
             foreach (var v in sealedValues) v.KekVersion += 1;

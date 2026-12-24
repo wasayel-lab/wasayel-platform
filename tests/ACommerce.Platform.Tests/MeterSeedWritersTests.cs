@@ -239,6 +239,12 @@ public class MeterSeedWritersTests(ITestOutputHelper output)
         foreach (var f in Directory.EnumerateFiles(seedDir, "*.cs").Order(StringComparer.Ordinal)) files.Add((Rel(f), Group.Seeder, File.ReadAllText(f)));
         var ownership = Path.Combine(Root, "libs", "templates", "ACommerce.Templates.Customer.Marketplace", "Services", "Incubator", "StudioOwnershipSeeder.cs");
         files.Add((Rel(ownership), Group.Seeder, File.ReadAllText(ownership)));
+        var migrations = Path.Combine(Root, "libs", "templates", "ACommerce.Templates.Customer.Marketplace", "Services", "Migrations");
+        foreach (var name in new[] { "LegacyBindingCutover.cs", "DemoStoreReset.cs" })
+        {
+            var migration = Path.Combine(migrations, name);
+            files.Add((Rel(migration), Group.Seeder, File.ReadAllText(migration)));
+        }
         foreach (var f in Directory.EnumerateFiles(Path.Combine(Root, "scripts"), "*.cs").Order(StringComparer.Ordinal)) files.Add((Rel(f), Group.Script, File.ReadAllText(f)));
         foreach (var f in Directory.EnumerateFiles(Path.Combine(Root, "tools", "ACommerce.Importer"), "*.cs").Order(StringComparer.Ordinal)) files.Add((Rel(f), Group.Importer, File.ReadAllText(f)));
         return files;
@@ -311,6 +317,11 @@ public class MeterSeedWritersTests(ITestOutputHelper output)
         new(Seed + "TestDataSeeder.cs", "s.Store(new Deal", "Deal", Fate.SeedBirth),
         // ─── StudioOwnershipSeeder: يَتامى قُرِئوا في جَلسَةِ قِراءَةٍ ويُكتَبونَ في أُخرى — Tenant لا يُعَدُّ إلّا مِن Inserts، فَهذا تَحديثٌ لا وِلادَة ───
         new(Ownership, "ws.Store(t", "Tenant", Fate.UpdateOnly),                                                           // مُعلَن: foreach عَلى Query<Tenant>
+        // ─── ترحيل الربط الموحد وضبط المتاجر التجريبية ───
+        new("libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Migrations/LegacyBindingCutover.cs",
+            "s.Store(unified", "CapabilityBindingDocument", Fate.NotCounted),
+        new("libs/templates/ACommerce.Templates.Customer.Marketplace/Services/Migrations/DemoStoreReset.cs",
+            "s.Store(doc", "CapabilityBindingDocument", Fate.NotCounted),
         // ─── السكربتات: لا تَلِدُ مَعدوداً ───
         new("scripts/repair-commercial-categories.cs", "s.Store(live", "Tenant", Fate.UpdateOnly),
         new("scripts/repair-plan-day-end.cs", "s.Store(live", "TenantPlan", Fate.NotCounted),

@@ -1,4 +1,5 @@
 using ACommerce.Kit.Delivery;
+using ACommerce.Modules.Capabilities;
 using ACommerce.Platform.I18n;
 using ACommerce.Platform.Providers;
 using ACommerce.Templates.Customer.Marketplace.Services;
@@ -28,6 +29,10 @@ public class VendorTokenRecoveryTests(ITestOutputHelper output)
     private static VendorShippingView? View(VendorShippingService surface, Guid owner)
         => surface.ViewAsync(Slug, owner).GetAwaiter().GetResult();
 
+    private static TenantProviderBinding? Entry(DocWorld docs, Guid owner)
+        => docs.Read<CapabilityBindingDocument>(CapabilityBindingDocument.DocumentId)?
+            .FindVendor(ProviderCapabilities.Delivery, owner)?.ToTenantProvider(Slug);
+
     /// <summary><b>قُلِبَ بِاسمِه</b> (كانَ <c>Today_a_register_whose_token_is_lost_escapes_and_leaves_the_activation_link_for_the_next_view</c>): «Register» نَجَحَ والخَتمُ
     /// تَعَثَّرَ ثَلاثاً ⇒ <c>vendor_register_token_lost</c> بِلا استِثناء، <b>ولا رابِطَ تَفعيلٍ في وِعاءِ العَرض</b>، ومَدخَلٌ فَعّالٌ بِلا رَمزٍ يَفتَحُ بابَ اللَصق؛
     /// وإعادَةُ التَسجيلِ لا تَفتَحُ حِساباً ثانِياً — <c>vendor_entry_unreadable</c> بِلا نِداء.
@@ -49,10 +54,10 @@ public class VendorTokenRecoveryTests(ITestOutputHelper output)
             Assert.Equal(VendorShippingService.RegisterTokenLost, res.Code);
         });
         var link = surface.TakeActivationLink(Slug, owner);
-        var entry = w.Docs.Read<TenantProviderBinding>(TenantProviderBinding.VendorEntryId(ProviderCapabilities.Delivery, owner));
+        var entry = Entry(w.Docs, owner);
         var lostView = View(surface, owner)!;
         var retry = await surface.RegisterAsync(Slug, VendorShippingTests.Registrant(owner), VendorShippingTests.Form(), Inbound);
-        var after = w.Docs.Read<TenantProviderBinding>(TenantProviderBinding.VendorEntryId(ProviderCapabilities.Delivery, owner))!;
+        var after = Entry(w.Docs, owner)!;
         var retryLink = surface.TakeActivationLink(Slug, owner);
 
         output.WriteLine($"الاستِثناء: {error?.GetType().Name ?? "لا"} · رابِطُ التَفعيل: {link ?? "لا"} · المَدخَل: {(entry is null ? "لا" : entry.Status + "/" + entry.Values.Count)} · " +

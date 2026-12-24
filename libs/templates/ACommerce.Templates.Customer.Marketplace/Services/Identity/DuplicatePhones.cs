@@ -189,6 +189,7 @@ public static class DuplicatePhones
     [
         new("id_without_dashes",       "صَفّاً بِالمُعَرِّفِ بِلا شَرطات", false),
         new("row_id_holds_loser",      "صَفّاً مُعَرِّفُه يَحمِلُ مُعَرِّفَ المُندَمِج", false),
+        new("binding_holds_loser",     "وَثيقَةَ رَبطٍ تَذكُرُ المُندَمِج", false),
         new("listing_mention",         "إعلاناً يَذكُرُه في غَيرِ مالِكِه", false),
         new("row_names_both",          "صَفّاً يَجمَعُ الحِسابَين", false),
         new("aggregate_stream",        "صَفّاً مِن مَجرى أَحداثٍ غَيرِ الإعلان", false),
@@ -248,6 +249,13 @@ public static class DuplicatePhones
             foreach (var t in tables)
             {
                 if (t.Name is "mt_doc_user" or "mt_doc_auditentry") continue;
+                if (t.Name == "mt_doc_capabilitybindingdocument")
+                {
+                    var held = await CountAsync(conn, $"select count(*) from platform.{t.Name} where tenant_id = @t and (data::text like @d or data::text like @n)", ct,
+                        ("t", tenant), ("d", $"%{l}%"), ("n", $"%{loser:N}%"));
+                    if (held > 0) blocks.Add($"{t.Name}: {held} وَثيقَةَ رَبطٍ تَذكُرُ المُندَمِج");
+                    continue;
+                }
                 if (t.Name == "mt_doc_favorite")
                 {
                     favorites += (int)await CountAsync(conn, "select count(*) from platform.mt_doc_favorite where tenant_id = @t and data->>'UserId' = @u", ct,

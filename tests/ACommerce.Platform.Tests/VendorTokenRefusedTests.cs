@@ -1,5 +1,6 @@
 using System.Net;
 using ACommerce.Kit.Delivery;
+using ACommerce.Modules.Capabilities;
 using ACommerce.Platform.Providers;
 using ACommerce.Templates.Customer.Marketplace.Services;
 using ACommerce.Templates.Customer.Marketplace.Services.Shipping;
@@ -41,7 +42,8 @@ public class VendorTokenRefusedTests(ITestOutputHelper output)
     internal static ListingVendor Vendor() => ListingVendorGate.Admit(DealShipTests.Seller, "بائِع", 1).Vendor!;
 
     internal static TenantProviderBinding? Entry(DealShipTests.World w)
-        => w.Docs.Read<TenantProviderBinding>(TenantProviderBinding.VendorEntryId(ProviderCapabilities.Delivery, DealShipTests.Seller));
+        => w.Docs.Read<CapabilityBindingDocument>(CapabilityBindingDocument.DocumentId)?
+            .FindVendor(ProviderCapabilities.Delivery, DealShipTests.Seller)?.ToTenantProvider(DealShipTests.Slug);
 
     /// <summary>OTO تَرُدُّ الرَمزَ عِندَ «Refresh Token» — ‏401 كَما تَرُدُّ رَمزاً لا تَعرِفُه.</summary>
     internal static void RefuseTheToken(DealShipTests.World w)
@@ -86,8 +88,10 @@ public class VendorTokenRefusedTests(ITestOutputHelper output)
         var res = await PasteSurface(w).SaveTokenAsync(Slug, Vendor(), Refused, Inbound);
 
         Assert.Equal(VendorShippingService.TokenRefused, res.Code);
-        Assert.Same(kept, Entry(w));
         Assert.Equal(keptToken, Entry(w)!.Values[VendorShippingSurface.RefreshField!].Cipher);
+        Assert.Equal(kept.Values[VendorShippingSurface.WebhookField!].Cipher,
+            Entry(w)!.Values[VendorShippingSurface.WebhookField!].Cipher);
+        Assert.Equal(kept.WebhookId, Entry(w)!.WebhookId);
         Assert.Equal(0, w.Docs.Wrote<TenantProviderBinding>());
         Assert.True(await w.Shipping.CarrierReadyForAsync(Slug, (await w.Deals.LoadAsync(Slug, w.Id))!));
     }

@@ -178,11 +178,6 @@ public static class TenantExportLedger
             "بِفِعلِه لا بِعُنوانِ صاحِبِه: `Ip` و`UserAgent` يُحذَفان، " +
             "وقُيودُ فَوتَرَةِ المَنَصَّةِ (`paypal ·` / `paddle ·`) تُحجَب."),
 
-        new(typeof(TenantProviderBinding), "provider_bindings", ExportDisposition.Export,
-            "رَبطُ المَتجَرِ بِمُزَوِّديه. يَخرُجُ مُعَتَّماً عَبرَ " +
-            "`ProviderSecrecy` — النَوعُ الَّذي يُعرَضُ يَخرُجُ كامِلاً، " +
-            "وأَعمِدَةُ الظَرفِ لا تَخرُجُ أَبَداً."),
-
         new(typeof(ImportedRecord), "imported_records", ExportDisposition.Export,
             "الصُفوفُ الخامُّ المَنقولَةُ مِن قاعِدَةِ المَتجَرِ السابِقَة. " +
             "مَحصورَةٌ بِالمُستَأجِرِ بِنيَوِيّاً، **ومَجهولَةُ الأَعمِدَة**: " +
@@ -247,20 +242,26 @@ public static class TenantExportLedger
             "والتَجزئَةُ لا تَنفَعُ المُستَلِمَ إذ لا تُعكَس. " +
             "والمَفاتيحُ تُدارُ مِن شاشَةِ المَفاتيحِ ذاتِها."),
 
-        new(typeof(ACommerce.Modules.Capabilities.FeatureConfigDocument), "-", ExportDisposition.ExcludeSecret,
-            "إعداداتُ مَيَزاتِ المَتجَرِ وَرَبطُ مُزَوِّديها — تَحمِلُ قِيَماً مَختومَةً "
-            + "بِـ`StoredValue` (مَفاتيحُ رَسائِلَ وَبَريدٍ وَغَيرُها). تُدارُ مِن "
-            + "شاشَةِ التَكامُلاتِ ذاتِها، وَلا يَخرُجُ المَختومُ مِنها أَبَداً."),
-
-        new(typeof(ACommerce.Modules.Capabilities.CapabilityBindingDocument), "-", ExportDisposition.ExcludeSecret,
-            "الوَثيقَةُ المُوَحَّدَةُ لِرَبطِ قُدُراتِ المَتجَرِ — تَحمِلُ نُسَخاً مِن "
-            + "قِيَمِ الرَبطِ المَختومَةِ بِـ`StoredValue`، وَتُدارُ مِن شاشاتِ "
-            + "التَكامُلاتِ نَفسِها، فَلا يَخرُجُ مِنها سِرٌّ مُطْلَقاً."),
+        new(typeof(ACommerce.Modules.Capabilities.CapabilityBindingDocument), "provider_bindings", ExportDisposition.Export,
+            "رَبطُ المَتجَرِ بِمُزَوِّديه — الوَثيقَةُ المُوَحَّدَةُ وَحدَها. يَخرُجُ "
+            + "مُعَتَّماً عَبرَ `ProviderSecrecy` — النَوعُ الَّذي يُعرَضُ يَخرُجُ كامِلاً، "
+            + "وأَعمِدَةُ الظَرفِ لا تَخرُجُ أَبَداً."),
 
         new(typeof(Services.Deals.Chains.DealChainConfigDocument), "-", ExportDisposition.ExcludeInternal,
             "إعدادُ سِلسِلَةِ الصَفَقاتِ لِلمَتجَرِ (المَراحِلُ وَالأَدوارُ وَالأَطرافُ الجانِبِيَّةُ "
             + "وَمَزوِّدُ الشَحنِ المُختارُ لِلعَمَلِيَّة) — إعدادُ تَشغيلٍ لا بَياناتُ عَميل، "
             + "وَلا سِرَّ فيهِ، وَيُدارُ مِن شاشَةِ سِلسِلَةِ الصَفَقاتِ ذاتِها."),
+        new(typeof(ACommerce.Modules.Composition.CompositionLedger), "-", ExportDisposition.ExcludeInternal,
+            "سِجِلُّ نُسَخِ تَركيبِ المَتجَرِ — مَسَوَّداتٌ وَمَنشوراتٌ وَإرجاعٌ يَملِكُها الاستوديو، "
+            + "وَلا سِرَّ فيهِ وَيُدارُ مِن شاشَةِ التَركيبِ ذاتِها."),
+
+        new(typeof(Services.Deals.Chains.DealChainProcessDocument), "-", ExportDisposition.ExcludeInternal,
+            "حالَةُ سِلسِلَةِ الصَفَقَةِ وَدَفتَرُها المالِيُّ الداخِلِيُّ — آلِيَّةُ تَشغيلٍ تُشتَقُّ "
+            + "مِن مَجرى الصَفَقَةِ وَلا مَعنى لَها خارِجَهُ."),
+
+        new(typeof(ACommerce.Modules.ReadModels.StoreActivityReadModel), "-", ExportDisposition.ExcludeInternal,
+            "لَقطَةُ نَشاطِ المَتجَرِ لِأَحدَاثِ التَركيبِ — إِسقاطٌ داخِلِيٌّ يُعادُ بِناؤُهُ مِنَ "
+            + "الأَحدَاثِ وَلا يَحمِلُ بَياناتٍ زائِدَةً عَلَيها."),
 
         // ═══ آلِيَّةٌ داخِلِيَّة ═══════════════════════════════════
         new(typeof(Marketplace.Api.ApiIdempotencyRecord), "-", ExportDisposition.ExcludeInternal,

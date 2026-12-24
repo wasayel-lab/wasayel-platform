@@ -21,6 +21,7 @@ using Microsoft.Extensions.Logging;
 using Xunit;
 using Xunit.Abstractions;
 using static ACommerce.Platform.Tests.TenantGatewayEndpointsTests;
+using ACommerce.Modules.Capabilities;
 
 namespace ACommerce.Platform.Tests;
 
@@ -302,7 +303,8 @@ public class PaymentsRequestShapeCharacterizationTests(ITestOutputHelper output)
             POST https://api.moyasar.com/v1/webhooks · v1.1 · رُؤوس [Authorization] · auth Basic c2tfdGVzdF81Y0Q0MDlIcXdwb09JRGpxT1BKUGQ6 · rid — · prefer — · مُحتَوى [Content-Length: 188,Content-Type: application/json; charset=utf-8] · جِسم {"http_method":"post","url":"https://store.example/zz-gateway/payments/notify","shared_secret":"{secret}","events":["payment_paid"]}
             """,
         }, s.Moyasar.Requests.Select(r => Regex.Replace(r.Line, "\"shared_secret\":\"[^\"]+\"", "\"shared_secret\":\"{secret}\"")).ToArray());
-        Assert.Equal("wh-1", s.Docs.Read<TenantProviderBinding>(ProviderCapabilities.Payments)!.WebhookId);
+        Assert.Equal("wh-1", s.Docs.Read<CapabilityBindingDocument>(CapabilityBindingDocument.DocumentId)!
+            .FindProvider(ProviderCapabilities.Payments)!.WebhookId);
     }
 
     /// <summary><b>ما يَقولُه البابُ حينَ يَرفُضُ المُزَوِّدُ أَو يَسقُطُ أَو يَرمي</b> — رَمزُ العَميلِ نَفسُه لِكُلِّ جَواب، وطَلَبٌ واحِدٌ لِكُلٍّ.</summary>

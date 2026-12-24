@@ -97,9 +97,9 @@ public class CapabilityBindingTests
     }
 
     [Fact]
-    public void Backfill_copies_sealed_values_without_reencrypting_and_is_idempotent()
+    public void Converters_copy_sealed_values_without_reencrypting()
     {
-        const string tenant = "backfill-shop";
+        const string tenant = "convert-shop";
         const string field = "secret_key";
         var vault = NewVault();
         var owner = Guid.NewGuid();
@@ -142,35 +142,9 @@ public class CapabilityBindingTests
             tenant, FeatureKeys.Shipping, featureProvider.Slug, featureField);
         var featureValue = StoredValue.Sealed(
             vault, CredentialKinds.SecretKey, "carrier-secret", featureAad);
-        var featureDoc = new FeatureConfigDocument
-        {
-            Id = FeatureConfigDocument.DocumentId,
-            TenantSlug = tenant,
-            Entries =
-            {
-                [FeatureConfigDocument.EntryKey(FeatureKeys.Shipping, featureProvider.Slug)] =
-                    new FeatureBindingEntry
-                    {
-                        FeatureKey = FeatureKeys.Shipping,
-                        ProviderSlug = featureProvider.Slug,
-                        Status = FeatureBindingStatuses.Pending,
-                        Values = new Dictionary<string, StoredValue> { [featureField] = featureValue },
-                        BoundBy = "owner",
-                        BoundAt = now,
-                    }
-            }
-        };
 
-        var document = new CapabilityBindingDocument();
-        var first = CapabilityBindingDocument.Backfill(
-            document, tenant, [legacyProvider, legacyVendor], featureDoc);
-
-        Assert.True(first.Changed);
-        Assert.Equal(3, first.Added);
-        Assert.Equal(0, first.Updated);
-        Assert.Equal(tenant, first.Document.TenantSlug);
-
-        var provider = first.Document.FindProvider(ProviderCapabilities.Payments)!;
+        var provider = CapabilityBindingEntry.FromTenantProvider(legacyProvider);
+        Assert.Equal(tenant, legacyProvider.TenantSlug);
         Assert.Equal(providerValue.Cipher, provider.Values[field].Cipher);
         Assert.Equal(providerValue.Nonce, provider.Values[field].Nonce);
         Assert.Equal(providerValue.Tag, provider.Values[field].Tag);
@@ -181,28 +155,29 @@ public class CapabilityBindingTests
         Assert.Equal("none", provider.WebhookRefusal);
         Assert.Equal("pay-secret", provider.Unseal(tenant, field, vault));
 
-        var vendor = first.Document.FindVendor(ProviderCapabilities.Delivery, owner)!;
+        var vendor = CapabilityBindingEntry.FromTenantProvider(legacyVendor);
         Assert.Equal(owner, vendor.ListingOwner);
         Assert.Equal(vendorValue.Cipher, vendor.Values[field].Cipher);
         Assert.Equal(vendorAad, vendor.AadFor(tenant, field));
         Assert.Equal("vendor-secret", vendor.Unseal(tenant, field, vault));
 
-        var feature = first.Document.FindFeature(FeatureKeys.Shipping, featureProvider.Slug)!;
+        var feature = CapabilityBindingEntry.FromFeature(new FeatureBindingEntry
+        {
+            FeatureKey = FeatureKeys.Shipping,
+            ProviderSlug = featureProvider.Slug,
+            Status = FeatureBindingStatuses.Pending,
+            Values = new Dictionary<string, StoredValue> { [featureField] = featureValue },
+            BoundBy = "owner",
+            BoundAt = now,
+        });
         Assert.Equal(CapabilityBindingStatuses.Pending, feature.Status);
         Assert.Equal(featureValue.Aad, feature.Values[featureField].Aad);
         Assert.Equal(featureAad, feature.AadFor(tenant, featureField));
         Assert.Equal("carrier-secret", feature.Unseal(tenant, featureField, vault));
-
-        var second = CapabilityBindingDocument.Backfill(
-            first.Document, tenant, [legacyProvider, legacyVendor], featureDoc);
-        Assert.False(second.Changed);
-        Assert.Equal(0, second.Added);
-        Assert.Equal(0, second.Updated);
-        Assert.Equal(3, second.Unchanged);
     }
 
     [Fact]
-    public async Task Feature_binding_dual_writes_in_one_save_and_reads_unified_when_legacy_is_absent()
+    public async Task Feature_binding_writes_only_the_unified_document()
     {
         const string tenant = "feature-phase3";
         var world = new DocWorld();
@@ -220,7 +195,7 @@ public class CapabilityBindingTests
 
         Assert.True(bound.Ok);
         Assert.Equal(1, world.SaveCalls);
-        Assert.Equal(1, world.Wrote<FeatureConfigDocument>());
+        Assert.Equal(0, world.Wrote<FeatureConfigDocument>());
         Assert.Equal(1, world.Wrote<CapabilityBindingDocument>());
 
         var unified = world.Read<CapabilityBindingDocument>(CapabilityBindingDocument.DocumentId)!;
@@ -229,10 +204,8 @@ public class CapabilityBindingTests
         Assert.Equal(tenant, unified.TenantSlug);
         Assert.Equal("standard-carrier", entry.Values["carrier_name"].Plain);
 
-        Assert.True(world.Docs.Remove(
-            DocWorld.KeyOf(typeof(FeatureConfigDocument), FeatureConfigDocument.DocumentId)));
-        var fallback = await service.ReadAsync(tenant);
-        var restored = fallback.Entries[
+        var readBack = await service.ReadAsync(tenant);
+        var restored = readBack.Entries[
             FeatureConfigDocument.EntryKey(FeatureKeys.Shipping, provider.Slug)];
         Assert.Equal("standard-carrier", restored.Values["carrier_name"].Plain);
 
@@ -246,7 +219,7 @@ public class CapabilityBindingTests
     }
 
     [Fact]
-    public async Task Feature_selection_dual_writes_into_unified_document()
+    public async Task Feature_selection_writes_into_unified_document()
     {
         const string tenant = "feature-select-phase3";
         var world = new DocWorld();
@@ -266,7 +239,7 @@ public class CapabilityBindingTests
     }
 
     [Fact]
-    public async Task Provider_binding_dual_writes_in_one_save_and_reads_unified_when_legacy_is_absent()
+    public async Task Provider_binding_writes_only_the_unified_document()
     {
         const string tenant = "provider-phase3";
         const string field = "secret_key";
@@ -282,7 +255,7 @@ public class CapabilityBindingTests
 
         Assert.Equal(ProviderCapabilities.Payments, bound.Id);
         Assert.Equal(1, world.SaveCalls);
-        Assert.Equal(1, world.Wrote<TenantProviderBinding>());
+        Assert.Equal(0, world.Wrote<TenantProviderBinding>());
         Assert.Equal(1, world.Wrote<CapabilityBindingDocument>());
 
         var unified = world.Read<CapabilityBindingDocument>(CapabilityBindingDocument.DocumentId)!;
@@ -295,13 +268,11 @@ public class CapabilityBindingTests
         Assert.Equal(aad, entry.AadFor(tenant, field));
         Assert.Equal("pay-secret", entry.Unseal(tenant, field, vault));
 
-        Assert.True(world.Docs.Remove(
-            DocWorld.KeyOf(typeof(TenantProviderBinding), ProviderCapabilities.Payments)));
-        var fallback = await service.CurrentAsync(tenant, ProviderCapabilities.Payments);
-        Assert.NotNull(fallback);
-        Assert.Equal("provider_one", fallback!.ProviderSlug);
-        Assert.Equal(sealedValue.Cipher, fallback.Values[field].Cipher);
-        Assert.Equal("pay-secret", fallback.Values[field].Unseal(vault, aad));
+        var current = await service.CurrentAsync(tenant, ProviderCapabilities.Payments);
+        Assert.NotNull(current);
+        Assert.Equal("provider_one", current!.ProviderSlug);
+        Assert.Equal(sealedValue.Cipher, current.Values[field].Cipher);
+        Assert.Equal("pay-secret", current.Values[field].Unseal(vault, aad));
 
         var savesBeforeRevoke = world.SaveCalls;
         var revoked = await service.RevokeAsync(tenant, ProviderCapabilities.Payments);
@@ -314,7 +285,7 @@ public class CapabilityBindingTests
     }
 
     [Fact]
-    public async Task Vendor_binding_dual_writes_and_reads_unified_when_legacy_is_absent()
+    public async Task Vendor_binding_writes_only_the_unified_document()
     {
         const string tenant = "vendor-phase3";
         var owner = Guid.NewGuid();
@@ -332,7 +303,7 @@ public class CapabilityBindingTests
 
         Assert.Equal(TenantProviderBinding.VendorEntryId(ProviderCapabilities.Delivery, owner), bound.Id);
         Assert.Equal(1, world.SaveCalls);
-        Assert.Equal(1, world.Wrote<TenantProviderBinding>());
+        Assert.Equal(0, world.Wrote<TenantProviderBinding>());
         Assert.Equal(1, world.Wrote<CapabilityBindingDocument>());
 
         var unified = world.Read<CapabilityBindingDocument>(CapabilityBindingDocument.DocumentId)!;
@@ -344,14 +315,11 @@ public class CapabilityBindingTests
         Assert.Equal(aad, entry.AadFor(tenant, field));
         Assert.Equal("vendor-secret", entry.Unseal(tenant, field, vault));
 
-        Assert.True(world.Docs.Remove(DocWorld.KeyOf(
-            typeof(TenantProviderBinding),
-            TenantProviderBinding.VendorEntryId(ProviderCapabilities.Delivery, owner))));
-        var fallback = await service.ReadVendorEntryAsync(
+        var readBack = await service.ReadVendorEntryAsync(
             tenant, ProviderCapabilities.Delivery, owner);
-        Assert.False(fallback.Failed);
-        Assert.NotNull(fallback.Entry);
-        Assert.Equal(owner.ToString(), fallback.Entry!.BoundBy);
-        Assert.Equal("vendor-secret", fallback.Entry.Values[field].Unseal(vault, aad));
+        Assert.False(readBack.Failed);
+        Assert.NotNull(readBack.Entry);
+        Assert.Equal(owner.ToString(), readBack.Entry!.BoundBy);
+        Assert.Equal("vendor-secret", readBack.Entry.Values[field].Unseal(vault, aad));
     }
 }

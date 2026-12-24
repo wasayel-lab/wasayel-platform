@@ -73,7 +73,9 @@ public class DisplayTimeZoneTests(ITestOutputHelper output)
         // ‏2026-10-29 (قَرارُ المالِك د15): ‏25 ← 26 — `StudioStudy.razor` تُنَسِّقُ مَوعِدَ تَجَدُّدِ الحِصَّةِ لِلافِتَةِ الحَدِّ بِـ`Culture.FormatTime`.
         // ‏2026-10-29 (مُراجَعَةُ تَيّارِ S3 الجَولَة ٢، قَرارُ المالِك د3 (٢) «د»): ‏26 ← 27 — `StudioOwnerNotices.razor` تَرسُمُ وَقتَ تَنبيهِ صاحِبِ المَتجَرِ بِـ`Culture.FormatTime`.
         // ‏2026-11-12 (الموجَة ١٣ W13-6·٥ — ADR-051 §١٣): ‏27 ← 29 — `MeterIndex.razor` و`MeterStore.razor` تَرسُمانِ آخِرَ سَحبٍ لِلمُجَمِّعِ بِـ`Culture.FormatTime`.
-        Assert.Equal(29, readers);
+        // ‏2026-12-25: إعادةُ العَدِّ شاهَدَت ‏30 سابِقاً، وَخَمسُ صَفَحاتِ الدَعمِ وَالشَكاوى وَطَلَباتِ المَيزاتِ (‏`PlatformSupport`،
+        // `PlatformComplaints`، `PlatformFeatures`، `PlatformSupportAdmin`، `PlatformFeaturesAdmin`) تَرسُمُ الآنَ بِـ`Culture.FormatTime`.
+        Assert.Equal(35, readers);
     }
 
     // ─── الدالَّةُ النَقِيَّة — DateTimeKind صَراحَةً، والمِنطَقَةُ المَجهولَة ─────────────────────────
@@ -188,6 +190,10 @@ public class DisplayTimeZoneTests(ITestOutputHelper output)
             "قالَبُ سِجِلٍّ لِلمُشَغِّل — نَفسُ السَبَب."),
         ("Billing/PaddleSurface.cs", "expiresAt={d.NewExpiresAt:yyyy-MM-dd}; tx=",
             "سَطرُ تَدقيقٍ — نَفسُ السَبَب."),
+        ("Services/Incubator/AgentBudget.cs", "AsUtc(utc).ToString(\"yyyy-MM-dd\", CultureInfo.InvariantCulture)",
+            "مِفتاحُ نافِذَةِ حِصَّةٍ يَومِيَّةٍ داخِليٌّ بِـUTC يُقارَنُ بِـISOWeek بِـUTC في السِياسَةِ نَفسِها — لَيسَ عَرضاً لِلتَوقيت."),
+        ("Services/Incubator/AgentBudget.cs", "AsUtc(utc).ToString(\"yyyy-MM\", CultureInfo.InvariantCulture)",
+            "مِفتاحُ نافِذَةٍ شَهرِيَّةٍ داخِليٌّ بِـUTC — نَفسُ السَبَب."),
     };
 
     /// <summary><b>أَراسِمُ وَقتٍ هذا السَطر؟</b> (‏2026-10-24 — تَيّارُ S16، مُراجَعَةُ S15 الجَولَة ١: كانَ الماسِحُ يَعرِفُ أَربَعَ صيَغٍ لِـ<c>ToString("…")</c>

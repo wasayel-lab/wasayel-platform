@@ -96,22 +96,15 @@ public sealed class TenantProviderService
         try
         {
             await using var s = store.QuerySession(tenantSlug);
-            var docs = (await s.Query<TenantProviderBinding>()
-                .Where(d => d.Status == TenantProviderBinding.StatusActive)
-                .ToListAsync(ct)).ToList();
             var unified = await s.LoadAsync<CapabilityBindingDocument>(
                 CapabilityBindingDocument.DocumentId, ct);
-            if (unified is not null)
-            {
-                var known = docs.Select(d => d.Id).ToHashSet(StringComparer.Ordinal);
-                foreach (var entry in unified.Entries.Values.Where(e =>
-                             e.Surface == CapabilityBindingSurface.TenantProvider &&
-                             e.IsActive && e.ListingOwner is null))
-                {
-                    var converted = entry.ToTenantProvider(tenantSlug);
-                    if (known.Add(converted.Id)) docs.Add(converted);
-                }
-            }
+            var docs = unified is null
+                ? []
+                : unified.Entries.Values
+                    .Where(e => e.Surface == CapabilityBindingSurface.TenantProvider &&
+                                e.IsActive && e.ListingOwner is null)
+                    .Select(e => e.ToTenantProvider(tenantSlug))
+                    .ToList();
             return TenantProviderSet.FromDocuments(tenantSlug, docs);
         }
         catch (Exception ex)
@@ -155,7 +148,6 @@ public sealed class TenantProviderService
         };
 
         await using var s = Store.LightweightSession(tenantSlug);
-        s.Store(doc);
         var unified = await s.LoadAsync<CapabilityBindingDocument>(
             CapabilityBindingDocument.DocumentId, ct)
             ?? new CapabilityBindingDocument { TenantSlug = tenantSlug };
@@ -179,40 +171,18 @@ public sealed class TenantProviderService
         if (!ProviderCapabilities.Contains(capability)) return null;
 
         await using var s = Store.LightweightSession(tenantSlug);
-        var doc = await s.LoadAsync<TenantProviderBinding>(capability, ct);
-        if (doc is null)
-        {
-            var unifiedOnly = await s.LoadAsync<CapabilityBindingDocument>(
-                CapabilityBindingDocument.DocumentId, ct);
-            if (unifiedOnly?.FindProvider(capability) is { } entry && entry.IsActive)
-            {
-                doc = entry.ToTenantProvider(tenantSlug);
-                doc.Status = TenantProviderBinding.StatusRevoked;
-                doc.RevokedAt = DateTime.UtcNow;
-                s.Store(doc);
-                unifiedOnly.TenantSlug = tenantSlug;
-                unifiedOnly.Upsert(CapabilityBindingEntry.FromTenantProvider(doc));
-                s.Store(unifiedOnly);
-                await s.SaveChangesAsync(ct);
-                Invalidate(tenantSlug);
-                return doc;
-            }
-            return null;
-        }
-        if (doc.Status == TenantProviderBinding.StatusRevoked) return null;
-
-        doc.Status    = TenantProviderBinding.StatusRevoked;
-        doc.RevokedAt = DateTime.UtcNow;
-        s.Store(doc);
         var unified = await s.LoadAsync<CapabilityBindingDocument>(
-            CapabilityBindingDocument.DocumentId, ct)
-            ?? new CapabilityBindingDocument { TenantSlug = tenantSlug };
+            CapabilityBindingDocument.DocumentId, ct);
+        var entry = unified?.FindProvider(capability);
+        if (unified is null || entry is null || !entry.IsActive) return null;
+
+        entry.Status = CapabilityBindingStatuses.Revoked;
+        entry.RevokedAt = DateTime.UtcNow;
         unified.TenantSlug = tenantSlug;
-        unified.Upsert(CapabilityBindingEntry.FromTenantProvider(doc));
         s.Store(unified);
         await s.SaveChangesAsync(ct);
         Invalidate(tenantSlug);
-        return doc;
+        return entry.ToTenantProvider(tenantSlug);
     }
 
     // ─── مَدخَلُ البائِع — استِعلامٌ بِمِفتاحِه لا بِـ`TenantProviderSet.For` (‏ADR-033 §٢‑ج‑٢ والخُطوَة 7؛ تَيّارُ S8، ‏2026-10-12) ───
@@ -236,9 +206,6 @@ public sealed class TenantProviderService
         try
         {
             await using var s = Store.QuerySession(tenantSlug);
-            var legacy = await s.LoadAsync<TenantProviderBinding>(
-                TenantProviderBinding.VendorEntryId(capability, listingOwner), ct);
-            if (legacy is not null) return new(legacy, false);
             var unified = await s.LoadAsync<CapabilityBindingDocument>(
                 CapabilityBindingDocument.DocumentId, ct);
             return new(unified?.FindVendor(capability, listingOwner)?.ToTenantProvider(tenantSlug), false);
@@ -266,12 +233,9 @@ public sealed class TenantProviderService
     public async Task<VendorEntriesRead> ReadVendorEntriesAsync(
         string tenantSlug, string capability, CancellationToken ct = default)
     {
-        var activeVendorEntry = TenantProviderBinding.ActiveVendorEntryOf(capability);
         try
         {
             await using var s = Store.QuerySession(tenantSlug);
-            if (await s.Query<TenantProviderBinding>().AnyAsync(activeVendorEntry, ct))
-                return new(true, false);
             var unified = await s.LoadAsync<CapabilityBindingDocument>(
                 CapabilityBindingDocument.DocumentId, ct);
             var canonical = CapabilityCatalog.CanonicalKey(capability);
@@ -312,7 +276,6 @@ public sealed class TenantProviderService
         };
 
         await using var s = Store.LightweightSession(tenantSlug);
-        s.Store(doc);
         var unified = await s.LoadAsync<CapabilityBindingDocument>(
             CapabilityBindingDocument.DocumentId, ct)
             ?? new CapabilityBindingDocument { TenantSlug = tenantSlug };
@@ -336,8 +299,6 @@ public sealed class TenantProviderService
         try
         {
             await using var s = Store.QuerySession(tenantSlug);
-            var legacy = await s.LoadAsync<TenantProviderBinding>(capability, ct);
-            if (legacy is not null) return legacy;
             var unified = await s.LoadAsync<CapabilityBindingDocument>(
                 CapabilityBindingDocument.DocumentId, ct);
             return unified?.FindProvider(capability)?.ToTenantProvider(tenantSlug);

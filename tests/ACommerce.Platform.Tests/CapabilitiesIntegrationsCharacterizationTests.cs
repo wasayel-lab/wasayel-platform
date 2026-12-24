@@ -10,9 +10,11 @@ namespace ACommerce.Platform.Tests;
 // قَرارُ المالِك د21 (+د48) (‏2026-10-29): «تُحذف من «التكاملات الجاهزة» كل ما لا يحمله الكود: الفوترة الإلكترونيّة ZATCA، وسطر «منصّة إيجار /
 // REGA»، و«وضمانه» في سطر تحصيل الدفع؛ وسطر الرسائل عبر Unifonic/Taqnyat يُستبدل بالمدمج فعلًا: Twilio لرسائل رمز الدخول وحدها. ويُضاف إلى
 // «المحدوديات» سطر صادق». **قَبلَ التَبديل** (القاعِدَة ٣) يُثَبَّتُ ما يَبلُغُ مُوَجِّهَ التَحليلِ اليَوم مِن المَورِدِ المُضَمَّنِ بِعَينِه
-// (`SaudiDataProvider.CapabilitiesMarkdown`) — والطَرَفُ المُقابِل: صِفرُ ذِكرٍ لِـUnifonic وTaqnyat وZATCA وREGA في كودِ `libs`/`apps`
+// (`SaudiDataProvider.CapabilitiesMarkdown`) — والطَرَفُ المُقابِل: صِفرُ ذِكرٍ لِـTaqnyat وZATCA وREGA في كودِ `libs`/`apps`
 // (التَعليقاتُ مَنزوعَة، ومُجَلَّدُ `Data/` الَّذي يَحمِلُ المَرجِعَ مُستَثنى)، والمَدمَجُ لِلرَسائِلِ `TwilioSmsChannel`. صَفُّ «Today_» يُقلَبُ
 // بِاسمِه في كوميتِ التَبديل، وصَفّا الكودِ يَبقَيانِ بِلا تَعديلِ حَرف.
+// ‏2026-12-25: Unifonic صارَ مَدمَجاً فِعلاً (FeatureCatalog + FeatureDispatchService + ProviderNames) — الحارِسُ أُبعِدَ عَنهُ وَحدَه
+// وَبَقِيَ عَلى Taqnyat/ZATCA/REGA، وَأُضيفَ اختبارٌ يُثبِتُ التَوصيلَ الحَقيقيَّ لِـUnifonic.
 public class CapabilitiesIntegrationsCharacterizationTests(ITestOutputHelper output)
 {
     internal const string UnifonicLineOld = "- **Unifonic / Taqnyat**: رسائل OTP والإشعارات.";
@@ -22,9 +24,9 @@ public class CapabilitiesIntegrationsCharacterizationTests(ITestOutputHelper out
 
     internal static string[] CapabilityLines() => new SaudiDataProvider().CapabilitiesMarkdown.Replace("\r\n", "\n").Split('\n');
 
-    private static readonly Regex Promised = new(@"\b(Unifonic|Taqnyat|ZATCA|REGA)\b", RegexOptions.Compiled);
+    private static readonly Regex Promised = new(@"\b(Taqnyat|ZATCA|REGA)\b", RegexOptions.Compiled);
 
-    /// <summary>كُلُّ ذِكرٍ لِلأَسماءِ الأَربَعَةِ في كودِ <c>libs</c> و<c>apps</c> — بِلا تَعليقاتٍ، وبِلا <c>Data/</c> ولا <c>bin</c>/<c>obj</c>.</summary>
+    /// <summary>كُلُّ ذِكرٍ لِلأَسماءِ غَيرِ المُنَفَّذَةِ في كودِ <c>libs</c> و<c>apps</c> — بِلا تَعليقاتٍ، وبِلا <c>Data/</c> ولا <c>bin</c>/<c>obj</c>.</summary>
     internal static IReadOnlyList<string> PromisedNamesInCode(out int scanned)
     {
         var hits = new List<string>();
@@ -45,12 +47,28 @@ public class CapabilitiesIntegrationsCharacterizationTests(ITestOutputHelper out
     }
 
     [Fact]
-    public void No_code_outside_the_reference_carries_unifonic_taqnyat_zatca_or_rega()
+    public void No_code_outside_the_reference_carries_taqnyat_zatca_or_rega()
     {
         var hits = PromisedNamesInCode(out var scanned);
         output.WriteLine($"مِلَفّاتٌ مَفحوصَة: {scanned} · ذِكرٌ في الكود: {hits.Count}");
         Assert.True(scanned > 500, $"أَداةٌ عَمياء: {scanned} مِلَفّاً.");
         Assert.Empty(hits);
+    }
+
+    [Fact]
+    public void Unifonic_is_an_integrated_sms_feature_provider_with_real_dispatch()
+    {
+        var provider = ACommerce.Modules.Capabilities.FeatureCatalog.FindProvider(
+            ACommerce.Modules.Capabilities.FeatureKeys.Sms,
+            ACommerce.Modules.Capabilities.FeatureProviderSlugs.SmsUnifonic);
+        Assert.NotNull(provider);
+        Assert.Equal("unifonic", ACommerce.Platform.Shared.Metering.ProviderNames.Unifonic);
+        var dispatch = UpgradePromptPriceTests.Code(
+            "libs", "templates", "ACommerce.Templates.Customer.Marketplace",
+            "Services", "Features", "FeatureDispatchService.cs");
+        Assert.Contains("case FeatureProviderSlugs.SmsUnifonic:", dispatch, StringComparison.Ordinal);
+        Assert.Contains("SendUnifonicAsync", dispatch, StringComparison.Ordinal);
+        Assert.Contains("https://el.cloud.unifonic.com/rest/SMS/messages", dispatch, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using ACommerce.Modules.Capabilities;
 using ACommerce.Platform.I18n;
 using ACommerce.Platform.Providers;
 using ACommerce.Templates.Customer.Marketplace.Services.Audit;
@@ -72,18 +73,22 @@ public class LiveAccountErasureCarrierBindingSwitchProofTests(ITestOutputHelper 
             var confirm = ("confirm", LocaleCatalog.Text(LocaleCatalog.Arabic, "account.delete.confirm_word"));
             var (status, at) = await host.PostFormAsync(LiveAccountErasureFilesProofTests.DeleteDoor, new Dictionary<string, string> { ["slug"] = seeded.Slug }, seeded.Slug, token, confirm);
             await using var q = host.Store.QuerySession(seeded.Slug);
-            var mine = await q.LoadAsync<TenantProviderBinding>(seeded.VendorEntry);
-            var others = await q.LoadAsync<TenantProviderBinding>(seeded.OtherEntry);
+            var bindings = await q.LoadAsync<CapabilityBindingDocument>(CapabilityBindingDocument.DocumentId);
+            var mine = bindings?.FindVendor(ProviderCapabilities.Delivery, seeded.Vendor.Id);
+            var others = bindings?.FindVendor(ProviderCapabilities.Delivery, seeded.Other.Id);
             var tenant = new ACommerce.Kit.Tenants.Tenant { Id = seeded.Slug, Name = "مَتجَرُ الشَحن", OwnerUserId = Guid.NewGuid() };
             var content = await new TenantExportService(host.Store, new ACommerce.Kit.Files.UnavailableFileStorage(), new AuditWriter(host.Store)).CollectAsync(tenant, tenant.OwnerUserId);
-            var exported = Assert.Single(content.Tables, t => t.TypeName == nameof(TenantProviderBinding)).Rows.Select(r => r["id"]?.ToString()).ToHashSet(StringComparer.Ordinal);
+            var exported = Assert.Single(content.Tables, t => t.TypeName == nameof(CapabilityBindingDocument)).Rows
+                .Select(r => r.ToJsonString()).Single();
+            var mineKey = CapabilityBindingEntry.KeyOf(ProviderCapabilities.Delivery, "", CapabilityBindingSurface.TenantProvider, seeded.Vendor.Id);
+            var otherKey = CapabilityBindingEntry.KeyOf(ProviderCapabilities.Delivery, "", CapabilityBindingSurface.TenantProvider, seeded.Other.Id);
             output.WriteLine($"البابُ: {status} → {at.Replace(seeded.Slug, "{slug}")} · مَدخَلُه {(mine is null ? "مَحذوف" : mine.Status)} · مَدخَلُ الآخَر {(others is null ? "مَحذوف" : others.Status)} · "
-                + $"الحَقيبَة: مَدخَلُه {exported.Contains(seeded.VendorEntry)} · الآخَر {exported.Contains(seeded.OtherEntry)}");
+                + $"الحَقيبَة: مَدخَلُه {exported.Contains(mineKey)} · الآخَر {exported.Contains(otherKey)}");
             Assert.Equal((302, $"/{seeded.Slug}?deleted=1"), (status, at));
             Assert.Null(mine);
-            Assert.Equal(TenantProviderBinding.StatusActive, others?.Status);
-            Assert.DoesNotContain(seeded.VendorEntry, exported);
-            Assert.Contains(seeded.OtherEntry, exported);
+            Assert.Equal(CapabilityBindingStatuses.Active, others?.Status);
+            Assert.DoesNotContain(mineKey, exported, StringComparison.Ordinal);
+            Assert.Contains(otherKey, exported, StringComparison.Ordinal);
         }
         finally { await LiveAccountErasureCarrierBindingProofTests.CleanAsync(host.Store, seeded.Slug); }
     }

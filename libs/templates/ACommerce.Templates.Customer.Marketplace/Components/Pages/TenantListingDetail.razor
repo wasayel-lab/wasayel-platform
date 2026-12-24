@@ -580,7 +580,7 @@ else
     }
 
     @* المُعايَنَةُ العامَّة — أَوَّلُ مَرحَلَةٍ في سِلسِلَةِ الصَّفقَةِ بِلا تَسجيلِ دُخول. *@
-    <a href="@($"/{Slug}/preview/{Id}")"
+    <a href="@AuthSession.LinkFor(Slug, null, $"preview/{Id}")"
        class="ac-btn ac-btn-ghost ac-btn-block" style="margin:0 0 10px;text-decoration:none;text-align:center;">
         <AcIcon Name="eye" Size="16" /> @L.Markup("preview.page.open_action")
     </a>

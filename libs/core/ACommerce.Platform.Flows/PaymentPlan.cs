@@ -145,6 +145,8 @@ public sealed record PaymentPlanPostingResult(
 
 public static class PaymentPlanValidator
 {
+    public static bool IsValid(PaymentPlan? plan) => Validate(plan).Count == 0;
+
     public static IReadOnlyList<PaymentPlanViolation> Validate(PaymentPlan? plan)
     {
         var violations = new List<PaymentPlanViolation>();

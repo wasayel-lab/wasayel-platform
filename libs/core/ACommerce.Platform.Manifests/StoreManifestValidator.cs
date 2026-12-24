@@ -56,7 +56,18 @@ public static class ManifestCodes
     public const string SchemaTooManyFields = "schema_too_many_fields";
 }
 
-public sealed record StoreManifestViolation(string Code, string Path, string Message);
+public sealed record StoreManifestViolation(string Code, string MessageAr)
+{
+    public string Path { get; init; } = "$";
+
+    internal StoreManifestViolation(string code, string path, string messageAr) : this(code, messageAr)
+    {
+        Path = path;
+    }
+
+    public static StoreManifestViolation At(string code, string path, string messageAr) =>
+        new(code, path, messageAr);
+}
 
 public sealed record StoreManifestValidationResult(
     bool Ok,
@@ -109,6 +120,12 @@ public static class StoreManifestValidator
         AllowTrailingCommas = false,
         NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.Strict
     };
+
+    public static IReadOnlyList<StoreManifestViolation> ValidateViolations(
+        string? json, StoreManifestCatalog catalog) => Validate(json, catalog).Violations;
+
+    public static bool IsValid(string? json, StoreManifestCatalog catalog) =>
+        Validate(json, catalog).Ok;
 
     public static StoreManifestValidationResult Validate(
         string? json, StoreManifestCatalog catalog)
@@ -676,6 +693,6 @@ public static class StoreManifestValidator
         violations
             .OrderBy(v => v.Path, StringComparer.Ordinal)
             .ThenBy(v => v.Code, StringComparer.Ordinal)
-            .ThenBy(v => v.Message, StringComparer.Ordinal)
+            .ThenBy(v => v.MessageAr, StringComparer.Ordinal)
             .ToList();
 }

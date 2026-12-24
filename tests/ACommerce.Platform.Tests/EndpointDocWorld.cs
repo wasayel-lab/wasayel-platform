@@ -1,4 +1,6 @@
 using System.Reflection;
+using ACommerce.Modules.Capabilities;
+using ACommerce.Platform.Providers;
 using Marten;
 
 namespace ACommerce.Platform.Tests;
@@ -32,6 +34,7 @@ internal sealed class DocWorld
     public List<object> Stored { get; } = new();
     public List<string> Members { get; } = new();
     public int SaveCalls { get; set; }
+    public string CurrentTenant { get; set; } = "";
 
     public IDocumentSession Session { get; }
     public IDocumentStore Store { get; }
@@ -49,8 +52,31 @@ internal sealed class DocWorld
 
     public DocWorld Put(object doc)
     {
+        if (doc is TenantProviderBinding provider)
+        {
+            var unified = UnifiedFor(provider.TenantSlug);
+            unified.Upsert(CapabilityBindingEntry.FromTenantProvider(provider));
+            return this;
+        }
+        if (doc is FeatureConfigDocument features)
+        {
+            var unified = UnifiedFor(features.TenantSlug);
+            foreach (var entry in features.Entries.Values)
+                unified.Upsert(CapabilityBindingEntry.FromFeature(entry));
+            return this;
+        }
         Docs[KeyOf(doc.GetType(), IdOf(doc))] = doc;
         return this;
+    }
+
+    private CapabilityBindingDocument UnifiedFor(string tenantSlug)
+    {
+        var key = KeyOf(typeof(CapabilityBindingDocument), CapabilityBindingDocument.DocumentId);
+        if (Docs.TryGetValue(key, out var existing) && existing is CapabilityBindingDocument unified)
+            return unified;
+        unified = new CapabilityBindingDocument { TenantSlug = tenantSlug };
+        Docs[key] = unified;
+        return unified;
     }
 
     public T? Read<T>(string id) where T : class
@@ -130,8 +156,13 @@ internal class MartenProxy : DispatchProxy
             case "LoadAsync":
             {
                 var type = method.GetGenericArguments()[0];
-                var id   = args?[0]?.ToString() ?? "";
+                var id   = args is { Length: > 0 } ? args[0]?.ToString() ?? "" : "";
                 _world.Docs.TryGetValue(DocWorld.KeyOf(type, id), out var doc);
+                if (doc is CapabilityBindingDocument unified &&
+                    unified.TenantSlug.Length > 0 &&
+                    _world.CurrentTenant.Length > 0 &&
+                    !string.Equals(unified.TenantSlug, _world.CurrentTenant, StringComparison.Ordinal))
+                    doc = null;
                 return typeof(Task).GetMethod(nameof(Task.FromResult))!
                     .MakeGenericMethod(type).Invoke(null, new[] { doc });
             }
@@ -152,7 +183,9 @@ internal class MartenProxy : DispatchProxy
             case "get_DocumentStore":  return _world.Store;
             case "get_TenantId":       return "";
             case "QuerySession":
-            case "LightweightSession": return _world.Session;
+            case "LightweightSession":
+                _world.CurrentTenant = args is { Length: > 0 } ? args[0]?.ToString() ?? "" : "";
+                return _world.Session;
             case "Dispose":            return null;
             case "DisposeAsync":       return ValueTask.CompletedTask;
         }

@@ -352,6 +352,19 @@ await using (var scope = app.Services.CreateAsyncScope())
     using var meterSeedScope = ACommerce.Platform.Shared.Metering.MeterScope.Seed();
     await PlatformSeed.RunAsync(scope.ServiceProvider);
     var docStore = scope.ServiceProvider.GetRequiredService<Marten.IDocumentStore>();
+    var bindingsCutover = await ACommerce.Templates.Customer.Marketplace.Services.Migrations
+        .LegacyBindingCutover.RunAsync(docStore);
+    if (bindingsCutover.Changed)
+        app.Logger.LogInformation(
+            "[bindings-cutover] providers={Providers} features={Features} stores={Stores} dropped={Dropped}",
+            bindingsCutover.ProvidersMigrated, bindingsCutover.FeaturesMigrated,
+            bindingsCutover.StoresTouched, bindingsCutover.DroppedTables);
+    var demoReset = await ACommerce.Templates.Customer.Marketplace.Services.Migrations
+        .DemoStoreReset.RunAsync(docStore);
+    if (demoReset.Changed)
+        app.Logger.LogInformation(
+            "[demo-reset] stores={Stores} removed={Removed}",
+            demoReset.StoresChanged, demoReset.EntriesRemoved);
     // مَنح صَلاحِيَّة مُشرِف المَنصَّة صَراحَةً — ENV PLATFORM_ADMIN_PHONE
     // و/أَو PLATFORM_ADMIN_EMAIL، وخارِج التَطوير يَلزَم
     // PLATFORM_ADMIN_BOOTSTRAP=1 مَعَهُما. البَريدُ أُضيفَ لِأَنّ الهاتِفَ

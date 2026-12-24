@@ -210,51 +210,6 @@ public sealed class CapabilityBindingDocument
             string.Equals(e.CapabilityKey, canonical, StringComparison.Ordinal));
     }
 
-    public static CapabilityBindingBackfill Backfill(
-        CapabilityBindingDocument document,
-        string tenantSlug,
-        IEnumerable<TenantProviderBinding> providerDocs,
-        FeatureConfigDocument? featureDoc)
-    {
-        document.TenantSlug = tenantSlug;
-        document.SchemaVersion = CurrentSchemaVersion;
-
-        var added = 0;
-        var updated = 0;
-        var unchanged = 0;
-
-        void Merge(CapabilityBindingEntry incoming)
-        {
-            var key = incoming.Key;
-            if (!document.Entries.TryGetValue(key, out var existing))
-            {
-                document.Entries[key] = incoming;
-                added++;
-                return;
-            }
-
-            if (Same(existing, incoming))
-            {
-                unchanged++;
-                return;
-            }
-
-            document.Entries[key] = incoming;
-            updated++;
-        }
-
-        foreach (var provider in providerDocs)
-            Merge(CapabilityBindingEntry.FromTenantProvider(provider));
-
-        if (featureDoc is not null)
-        {
-            foreach (var entry in featureDoc.Entries.Values)
-                Merge(CapabilityBindingEntry.FromFeature(entry));
-        }
-
-        return new CapabilityBindingBackfill(document, added, updated, unchanged);
-    }
-
     public static bool SameValues(
         IReadOnlyDictionary<string, StoredValue> left,
         IReadOnlyDictionary<string, StoredValue> right)
@@ -286,10 +241,4 @@ public sealed class CapabilityBindingDocument
            left.WebhookId == right.WebhookId &&
            left.WebhookRefusal == right.WebhookRefusal &&
            SameValues(left.Values, right.Values);
-}
-
-public sealed record CapabilityBindingBackfill(
-    CapabilityBindingDocument Document, int Added, int Updated, int Unchanged)
-{
-    public bool Changed => Added > 0 || Updated > 0;
 }
