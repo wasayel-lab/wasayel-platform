@@ -247,7 +247,11 @@ public sealed record FlowDefinition(
     /// مَعاً، تَماماً كَما يَفهَمُها <c>DealsService.IsActorAllowed</c>.</para>
     /// </summary>
     public bool Allows(string from, string to, string actor)
-        => Transitions.Any(t =>
+        => Transition(from, to, actor) is not null;
+
+    /// <summary>الاِنتِقال المُطابِق مِن حالَة إِلى حالَة لِفاعِل، أَو <c>null</c>.</summary>
+    public FlowTransition? Transition(string from, string to, string actor)
+        => Transitions.FirstOrDefault(t =>
             string.Equals(t.From, from, StringComparison.Ordinal) &&
             string.Equals(t.To, to, StringComparison.Ordinal) &&
             ActorSatisfies(t.Actor, actor));

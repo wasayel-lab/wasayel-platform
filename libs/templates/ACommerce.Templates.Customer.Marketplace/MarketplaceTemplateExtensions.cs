@@ -205,6 +205,7 @@ public static class MarketplaceTemplateExtensions
         services.AddScoped<Services.Deals.DealsService>();
         services.AddScoped<Services.Deals.Chains.DealChainConfigService>();
         services.AddScoped<Services.Deals.Chains.DealChainStartService>();
+        services.AddScoped<Services.Deals.Chains.DealChainProcessService>();
         // إشعاراتُ الصَفقَةِ عَلى الأُنبوبِ القائِم (P1-5) — تَحقِنُ المَخزَنَ والجَرَسَ والدَفعَ.
         services.AddScoped<Services.Deals.DealNotices>();
         // تَنبيهُ انتِهاءِ باقَةِ المَتجَرِ بِالبَريد — خَدمَةٌ scoped تُشَغِّلُها
@@ -301,7 +302,13 @@ public static class MarketplaceTemplateExtensions
             opts.Schema.For<Services.Capabilities.CapabilityBindingDocument>()
                 .Identity(x => x.Id);
 
+            opts.Schema.For<Services.Composition.CompositionLedger>()
+                .Identity(x => x.Id);
+
             opts.Schema.For<Services.Deals.Chains.DealChainConfigDocument>()
+                .Identity(x => x.Id);
+
+            opts.Schema.For<Services.Deals.Chains.DealChainProcessDocument>()
                 .Identity(x => x.Id);
 
             // والصَفقَةُ <b>بِتَزامُنٍ تَفاؤُلِيّ</b> (‏ADR-036، ‏2026-10-12): كِتابَتانِ قَرَأَتا النُسخَةَ نَفسَها لا تَمحو

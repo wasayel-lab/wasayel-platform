@@ -1,3 +1,4 @@
+using ACommerce.Templates.Customer.Marketplace.Services.Deals.Chains;
 using Marten;
 using Microsoft.Extensions.Logging;
 
@@ -28,15 +29,18 @@ public sealed class DealsService
     /// يُسَجِّلُها المُضيف (عالَمُ الاختِبار) — فَيُقالُ في اللوغ، و«تَحَقَّق» يُلغي كَما كان. نَسَقُ <see cref="GatewayPayments"/>.</para>
     /// </summary>
     private readonly Wolverine.IMessageBus? _bus;
+    private readonly DealChainProcessService? _chainProcess;
     private readonly ILogger<DealsService> _log;
 
     public DealsService(IDocumentStore store, ACommerce.Kit.Payments.IPaymentProvider payments, GatewayInvoiceCloser? invoices = null,
-        Wolverine.IMessageBus? bus = null, ILogger<DealsService>? log = null)
+        Wolverine.IMessageBus? bus = null, ILogger<DealsService>? log = null,
+        DealChainProcessService? chainProcess = null)
     {
         _store = store;
         _payments = payments;
         _invoices = invoices;
         _bus = bus;
+        _chainProcess = chainProcess;
         _log = log ?? Microsoft.Extensions.Logging.Abstractions.NullLogger<DealsService>.Instance;
     }
 
@@ -570,7 +574,38 @@ public sealed class DealsService
 
         s.Store(deal);
         await s.SaveChangesAsync(ct);
+
+        if (_chainProcess is not null && !string.IsNullOrWhiteSpace(deal.TenantSlug))
+        {
+            try
+            {
+                await _chainProcess.SyncAdvanceAsync(
+                    deal.TenantSlug, deal, next,
+                    FlowActorFor(deal, actorId),
+                    actorName, CancellationToken.None);
+            }
+            catch (Exception ex)
+            {
+                _log.LogWarning(ex,
+                    "Deal chain process sync failed for {DealId} -> {Stage}.",
+                    deal.Id, next);
+            }
+        }
+
         return deal;
+    }
+
+    private static string FlowActorFor(Deal deal, Guid? actorId)
+    {
+        if (actorId is { } id)
+        {
+            if (deal.InitiatorId != Guid.Empty && id == deal.InitiatorId)
+                return "initiator";
+            if (deal.CounterpartyId != Guid.Empty && id == deal.CounterpartyId)
+                return "counterparty";
+        }
+
+        return "platform";
     }
 
     /// <summary>

@@ -10,15 +10,17 @@ public sealed class DealChainStartService
     readonly DealsService _deals;
     readonly TenantDirectory _tenants;
     readonly DealChainConfigService _chains;
+    readonly DealChainProcessService? _process;
 
     public DealChainStartService(
         IDocumentStore store, DealsService deals, TenantDirectory tenants,
-        DealChainConfigService chains)
+        DealChainConfigService chains, DealChainProcessService? process = null)
     {
         _store = store;
         _deals = deals;
         _tenants = tenants;
         _chains = chains;
+        _process = process;
     }
 
     public async Task<Deal?> StartFromPreviewAsync(
@@ -81,6 +83,19 @@ public sealed class DealChainStartService
         if (ownerGuid != Guid.Empty)
             await _deals.AttachRefAsync(
                 tenantSlug, deal.Id, DealsService.ListingOwnerRef, ownerGuid.ToString(), ct);
+
+        if (_process is not null)
+        {
+            try
+            {
+                await _process.StartForDealAsync(tenantSlug, deal, chain, ct);
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine(
+                    $"[deal-chain-process] start failed for {deal.Id}: {ex.Message}");
+            }
+        }
 
         return deal;
     }
