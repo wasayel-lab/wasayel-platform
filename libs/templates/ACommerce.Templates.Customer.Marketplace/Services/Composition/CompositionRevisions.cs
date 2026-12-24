@@ -15,7 +15,9 @@ public static class CompositionRevisions
         IEnumerable<CompositionLayer>? layers,
         string? by,
         DateTime at,
-        string? note = null)
+        string? note = null,
+        string? manifestHash = null,
+        string? manifestJson = null)
     {
         ArgumentNullException.ThrowIfNull(ledger);
         var layerList = layers?.ToList() ?? new List<CompositionLayer>();
@@ -33,7 +35,9 @@ public static class CompositionRevisions
             Layers = CloneLayers(layerList),
             CreatedBy = by ?? "",
             CreatedAt = at,
-            Note = note
+            Note = note,
+            ManifestHash = manifestHash,
+            ManifestJson = manifestJson
         };
         ledger.NextNumber = number + 1;
         ledger.Revisions.Add(revision);
@@ -60,6 +64,8 @@ public static class CompositionRevisions
 
         revision.Layers = CloneLayers(layerList);
         revision.Note = note;
+        revision.ManifestHash = null;
+        revision.ManifestJson = null;
         return CompositionRevisionResult.Success(revision);
     }
 
@@ -140,7 +146,9 @@ public static class CompositionRevisions
             Note = note,
             PublishedBy = by ?? "",
             PublishedAt = at,
-            RolledBackFromRevisionId = target.Id
+            RolledBackFromRevisionId = target.Id,
+            ManifestHash = target.ManifestHash,
+            ManifestJson = target.ManifestJson
         };
 
         foreach (var other in ledger.Revisions)

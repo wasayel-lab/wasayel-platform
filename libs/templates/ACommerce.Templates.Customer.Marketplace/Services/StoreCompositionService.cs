@@ -51,7 +51,9 @@ public sealed class StoreCompositionService
         string? by,
         DateTime at,
         string? note = null,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        string? manifestHash = null,
+        string? manifestJson = null)
     {
         var slug = CompositionLayerRef.NormalizeSlug(storeSlug);
         if (!CompositionScopeRules.IsValidSlug(slug))
@@ -61,7 +63,8 @@ public sealed class StoreCompositionService
         var ledger = await s.LoadAsync<CompositionLedger>(
                          CompositionLedger.DocumentId, ct)
                      ?? CompositionRevisions.NewLedger(slug);
-        var result = CompositionRevisions.CreateDraft(ledger, layers, by, at, note);
+        var result = CompositionRevisions.CreateDraft(
+            ledger, layers, by, at, note, manifestHash, manifestJson);
         if (!result.Ok) return result;
 
         s.Store(ledger);

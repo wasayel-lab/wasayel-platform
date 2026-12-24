@@ -4,6 +4,7 @@ public static class ModuleKeys
 {
     public const string Capabilities = "capabilities";
     public const string Composition = "composition";
+    public const string Manifests = "manifests";
     public const string Scopes = "scopes";
     public const string Agents = "agents";
     public const string Events = "events";
@@ -44,6 +45,14 @@ public static class ModuleCatalog
                 "composition.published",
                 "composition.rolled_back"
             ],
+            []),
+        new(
+            ModuleKeys.Manifests,
+            "Store manifests",
+            "domain",
+            [ModuleKeys.Capabilities, ModuleKeys.Composition, ModuleKeys.Scopes],
+            ["Services/Manifests"],
+            [],
             []),
         new(
             ModuleKeys.Scopes,

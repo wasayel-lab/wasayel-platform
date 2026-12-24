@@ -16,6 +16,7 @@
     <!-- كاتالوجُ تَعريفاتِ المُزَوِّدين — المُصادِقُ والقارِئُ يُقاسانِ
          هُنا: لِكُلّ رَمزِ خَرقٍ اختِبارٌ موجِبٌ وسالِب (القاعِدَة ٤). -->
     <ProjectReference Include="..\..\libs\core\ACommerce.Platform.Providers\ACommerce.Platform.Providers.csproj" />
+    <ProjectReference Include="..\..\libs\core\ACommerce.Platform.Manifests\ACommerce.Platform.Manifests.csproj" />
     <!-- كاتالوجُ الالتِزاماتِ النِظامِيَّة — المُصادِقُ والقارِئُ
          والفاحِصُ يُقاسونَ هُنا: لِكُلِّ رَمزِ خَرقٍ اختِبارٌ موجِبٌ
          وسالِب (القاعِدَة ٤)، ومِجَسٌّ بِحَقنِ العَيبِ يَقيسُ الفاحِصَ

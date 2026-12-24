@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- عُقودُ Store Manifest: مَكتَبَةٌ نَقِيَّةٌ لا تَعرِف Marten ولا HTTP.
+       المخطط مُضمَّنٌ في التَّجميع لِيُقرَأَ مِن مَكانٍ واحِدٍ في كُلّ مُضيف. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Schemas\store-manifest.v1.schema.json" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="JsonSchema.Net" />
+  </ItemGroup>
+
+</Project>

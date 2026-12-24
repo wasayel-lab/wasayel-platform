@@ -173,6 +173,8 @@ public sealed class CompositionRevision
     public string? PublishedBy { get; set; }
     public DateTime? PublishedAt { get; set; }
     public string? RolledBackFromRevisionId { get; set; }
+    public string? ManifestHash { get; set; }
+    public string? ManifestJson { get; set; }
 
     public bool IsDraft => string.Equals(Status, CompositionRevisionStatuses.Draft, StringComparison.Ordinal);
 
@@ -192,6 +194,8 @@ public sealed class CompositionRevision
             PublishedBy = PublishedBy,
             PublishedAt = PublishedAt,
             RolledBackFromRevisionId = RolledBackFromRevisionId,
+            ManifestHash = ManifestHash,
+            ManifestJson = ManifestJson,
             Layers = new List<CompositionLayer>(Layers.Count)
         };
         foreach (var layer in Layers) copy.Layers.Add(layer.Clone());

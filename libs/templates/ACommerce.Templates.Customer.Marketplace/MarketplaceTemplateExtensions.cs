@@ -230,6 +230,7 @@ public static class MarketplaceTemplateExtensions
         services.AddScoped<Services.Deals.DealsService>();
         services.AddScoped<Services.Deals.Chains.DealChainConfigService>();
         services.AddScoped<Services.Deals.Chains.DealChainStartService>();
+        services.AddScoped<Services.Manifests.StoreManifestRuntime>();
         services.AddScoped<Services.Deals.Chains.DealChainProcessService>();
         // إشعاراتُ الصَفقَةِ عَلى الأُنبوبِ القائِم (P1-5) — تَحقِنُ المَخزَنَ والجَرَسَ والدَفعَ.
         services.AddScoped<Services.Deals.DealNotices>();
