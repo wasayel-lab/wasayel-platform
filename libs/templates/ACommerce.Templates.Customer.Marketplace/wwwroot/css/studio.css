@@ -648,7 +648,7 @@
     background: var(--st-primary-50); color: var(--st-primary-700);
     font-size: 13px; font-weight: 800; line-height: 1;
 }
-.studio-root .landing-root {
+.studio-root.landing-root {
     background:
         radial-gradient(circle at 18% 4%, var(--st-glow), transparent 38%),
         radial-gradient(circle at 84% 2%, var(--st-glow-accent), transparent 32%),
