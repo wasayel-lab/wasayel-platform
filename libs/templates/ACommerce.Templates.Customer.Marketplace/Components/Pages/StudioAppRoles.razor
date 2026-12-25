@@ -36,11 +36,18 @@
                 <div class="studio-list">
                     @foreach (var tmpl in RoleCatalog.All)
                     {
+                        var isAdmin = tmpl.Slug == TenantAdminRolePolicy.AdminCatalogSlug;
                         var existing = tenant.Roles.FirstOrDefault(r => r.CatalogSlug == tmpl.Slug);
-                        var isPicked = existing is not null;
+                        var isPicked = existing is not null || isAdmin;
                         <label class="st-card" style="cursor:pointer;display:flex;align-items:flex-start;gap:14px;
                                                        @(isPicked ? "border-color:var(--st-primary);background:var(--st-primary-50);" : "")">
-                            @if (isPicked)
+                            @if (isAdmin)
+                            {
+                                <input type="hidden" name="role_@(tmpl.Slug)" value="1" />
+                                <input type="checkbox" name="role_@(tmpl.Slug)" value="1" checked disabled
+                                       style="margin-top:4px;width:18px;height:18px;flex-shrink:0;" />
+                            }
+                            else if (isPicked)
                             {
                                 <input type="checkbox" name="role_@(tmpl.Slug)" value="1" checked
                                        style="margin-top:4px;width:18px;height:18px;flex-shrink:0;" />
@@ -57,7 +64,7 @@
                                     {
                                         <label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--st-muted);">
                                             <input type="radio" name="default_role" value="@tmpl.Slug"
-                                                   checked="@(existing!.IsDefault)" />
+                                                   checked="@(existing?.IsDefault == true)" />
                                             @L.Markup("studio.app_roles.default")@((MarkupString)"\n                                        ")
                                         </label>
                                     }

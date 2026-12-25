@@ -140,7 +140,8 @@ public static class PayPalBillingService
 
         var wrote = false;
 
-        if (decision.TouchesPlan && plan is not null)
+        if (decision.TouchesPlan && plan is not null
+            && !RuntimeBillingPolicy.IsTopUpKind(order.Kind))
         {
             var billing = new PayPalBillingDecision(
                 decision.Action == PayPalOrderAction.Extend

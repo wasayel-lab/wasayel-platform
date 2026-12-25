@@ -226,6 +226,13 @@ public static class TenantExportLedger
             "بِمُعَرِّفِ قَبضٍ عِندَ المُزَوِّد. جَدوَلٌ بِلا `tenant_id` " +
             "يَحمِلُ مُعامَلاتِ كُلِّ المُستَأجِرين."),
 
+        new(typeof(RuntimeWallet), "-", ExportDisposition.ExcludeGlobal,
+            "مَحفَظَةُ رَصيدِ التَشغيلِ لِكُلِّ مَتجَرٍ — جَدوَلٌ بِلا `tenant_id` " +
+            "يَحوي أَرصِدَةَ كُلِّ المُستَأجِرين."),
+
+        new(typeof(RuntimeLedgerEntry), "-", ExportDisposition.ExcludeGlobal,
+            "دَفتَرُ قُيودِ رَصيدِ التَشغيلِ المُعَلَّقِ — جَدوَلٌ بِلا `tenant_id`."),
+
         new(typeof(PaddleTransactionRecord), "-", ExportDisposition.ExcludeGlobal,
             "نَظيرَتُها عِندَ Paddle — نَفسُ العِلَّةِ حَرفاً: جَدوَلٌ " +
             "بِلا `tenant_id` فيه مُعامَلاتُ كُلِّ المُستَأجِرين."),

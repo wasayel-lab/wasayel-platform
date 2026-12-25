@@ -53,8 +53,11 @@ public static class PayPalOrderFlow
             return Results.Ok(new { action = nameof(PayPalOrderAction.Capture), applied = true });
         }
 
-        if (!Services.Subscriptions.PayPalBillingService.ApplyOrder(
-                session, plan, order, e, decision, now))
+        var wrote = Services.Subscriptions.PayPalBillingService.ApplyOrder(
+                session, plan, order, e, decision, now);
+        var settled = await Services.Subscriptions.RuntimeBillingLedger.ApplyOrderSettlementAsync(
+                session, order, decision, now, ct);
+        if (!wrote && !settled)
             return PayPalOrderSurface.NoWrite(log, e, decision);
 
         await session.SaveChangesAsync(ct);

@@ -42,6 +42,9 @@ public static class PayPalOwnerOrderFlow
             PayPalOrderPolicy.CycleOf(plan));
     }
 
+    public const string KindField = "kind";
+    public const string TopUpInvalidAmount = "runtime_topup_invalid_amount";
+
     public static IResult Failed(string code)
         => Results.Redirect($"/pricing/checkout?err={Uri.EscapeDataString(code)}");
 
@@ -50,6 +53,9 @@ public static class PayPalOwnerOrderFlow
         PayPalGateway paypal, AuditWriter audit, string origin, CancellationToken ct = default)
     {
         if (!paypal.IsConfigured) return Failed(PayPalSurface.LinkUnavailable);
+
+        if (RuntimeBillingPolicy.IsTopUpKind(req.Form[KindField]))
+            return await RequestTopUpAsync(slug, req, session, auth, paypal, audit, origin, ct);
 
         var plan = await session.LoadAsync<TenantPlan>(slug, ct);
         if (plan is null || string.IsNullOrWhiteSpace(plan.PlanId))
@@ -81,4 +87,64 @@ public static class PayPalOwnerOrderFlow
             "TenantPlan", slug, note: $"{reference} · {result.OrderId}");
         return Results.Redirect(result.ApproveUrl!);
     }
+    private static async Task<IResult> RequestTopUpAsync(
+        string slug, HttpRequest req, IDocumentSession session, StudioAuth auth,
+        PayPalGateway paypal, AuditWriter audit, string origin, CancellationToken ct)
+    {
+        if (!RuntimeBillingPolicy.TryTopUpCents(req.Form["amount"], out var cents))
+            return Failed(TopUpInvalidAmount);
+
+        slug = slug.Trim().ToLowerInvariant();
+        var gate = PayPalOrderLocks.For("runtime-topup:" + slug);
+        await gate.WaitAsync(ct);
+        try
+        {
+            var plan = await session.LoadAsync<TenantPlan>(slug, ct);
+            if (plan is null || string.IsNullOrWhiteSpace(plan.PlanId))
+                return Failed(PayPalOrderPolicy.PlanMissing);
+
+            var now = DateTime.UtcNow;
+            var wallet = await session.LoadAsync<RuntimeWallet>(slug, ct);
+            var sequence = (wallet?.TopUpSequence ?? 0) + 1;
+            var draft = PayPalOrderPolicy.ReadDraft(
+                slug, plan.PlanId,
+                RuntimeBillingPolicy.FormatUsd(cents),
+                RuntimeBillingPolicy.Currency,
+                "30",
+                "Wasayel runtime credit",
+                $"runtime-{sequence}");
+            var violations = PayPalOrderPolicy.Validate(draft);
+            if (violations.Count > 0) return Failed(violations[0].Code);
+
+            var reference = PayPalOrderPolicy.Reference(draft);
+            if (!PayPalOrderPolicy.IsOverwritable(await session.LoadAsync<PayPalOrderRecord>(reference, ct)))
+                return Failed(PayPalOrderSurface.OrderSettled);
+
+            var requestId = PayPalOrderPolicy.OrderRequestId(draft);
+            var result = await paypal.CreateOrderAsync(
+                ProviderCall.ForChannel(OutboundUnits.BillingPayPalOrderCreate, slug, requestId),
+                draft, reference, origin, requestId, ct);
+            if (!string.IsNullOrWhiteSpace(result.FailureReason))
+                return Failed(PayPalFailure.ScreenCode(result.FailureReason));
+
+            var by = auth.UserId is { } id ? $"studio · {id}" : "tenant-admin";
+            if (!PayPalBillingService.SaveOrder(
+                    session, PayPalOrderSurface.RecordFor(
+                        draft, reference, result, by, now, RuntimeBillingPolicy.TopUpOrderKind)))
+                return Failed(PayPalOrderSurface.OrderRefused);
+
+            wallet ??= new RuntimeWallet { Id = slug, TenantSlug = slug, CreatedAt = now };
+            wallet.TopUpSequence = sequence;
+            wallet.UpdatedAt = now;
+            session.Store(wallet);
+
+            await session.SaveChangesAsync(ct);
+            await audit.WriteAsync(slug, auth.UserId, by,
+                PayPalBillingService.OrderAuditAction,
+                "RuntimeWallet", slug, note: $"{reference} · {result.OrderId} · topup");
+            return Results.Redirect(result.ApproveUrl!);
+        }
+        finally { gate.Release(); }
+    }
+
 }

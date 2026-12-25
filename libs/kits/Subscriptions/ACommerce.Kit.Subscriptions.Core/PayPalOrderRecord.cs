@@ -44,6 +44,9 @@ public sealed class PayPalOrderRecord
     /// حَدَث.</summary>
     public string Id { get; set; } = "";
 
+    /// <summary>نَوعُ الطَلَب: اشتِراكُ تَصميمٍ أَو تَعبِئَةُ رَصيدِ تَشغيل.</summary>
+    public string Kind { get; set; } = RuntimeBillingPolicy.SubscriptionOrderKind;
+
     /// <summary>سلاجُ المَتجَرِ الَّذي تُمَدَّدُ باقَتُه.</summary>
     public string TenantSlug { get; set; } = "";
 

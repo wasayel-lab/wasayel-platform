@@ -389,12 +389,10 @@ public sealed class StudioTierService
         // نُسخَة مُنفَصِلَة عَن أَيّ تَتَبُّع — التَعديل هُنا عَرضٌ لا حِفظ.
         ApplyPeriodRollover(user, DateTime.UtcNow);
         var limits = TierCatalog.For(user.Tier);
-        if (StudioTrialPolicy.HasTrial(user))
-        {
-            var limit = await StudioTrialPolicy.EffectiveStoreLimitAsync(
-                qs, user, limits.StoresMax, DateTime.UtcNow, ct);
-            if (limit != limits.StoresMax) limits = limits with { StoresMax = limit };
-        }
+        await using var gs = _store.QuerySession();
+        var limit = await StudioTrialPolicy.EffectiveStoreLimitAsync(
+            gs, user, limits.StoresMax, DateTime.UtcNow, ct);
+        if (limit != limits.StoresMax) limits = limits with { StoresMax = limit };
         return (user, limits);
     }
 
@@ -571,23 +569,31 @@ public sealed class StudioTierService
 
     public async Task PrepareTrialTenantAsync(Guid ownerId, Tenant tenant, CancellationToken ct = default)
     {
-        if (tenant.Roles.Count <= StudioTrialPolicy.MaxRoles) return;
+        tenant.Roles = Services.TenantConfig.TenantAdminRolePolicy.Include(tenant.Roles);
+        if (Services.TenantConfig.TenantAdminRolePolicy.NonAdminCount(tenant.Roles) <= StudioTrialPolicy.MaxRoles) return;
         await using var s = _store.LightweightSession(StudioAuth.Tenant);
         var user = await s.LoadAsync<StudioUser>(ownerId, ct);
-        if (!StudioTrialPolicy.HasTrial(user)) return;
+        var now = DateTime.UtcNow;
+        if (!StudioTrialPolicy.InTrial(user, now)) return;
         if (!string.IsNullOrWhiteSpace(user!.TrialTenantSlug))
         {
             var plan = await s.LoadAsync<TenantPlan>(user.TrialTenantSlug, ct);
-            if (StudioTrialPolicy.PlanReplacesTrial(user, plan)) return;
+            if (StudioTrialPolicy.PlanReplacesTrial(user, plan, now)) return;
         }
-        tenant.Roles = tenant.Roles.Take(StudioTrialPolicy.MaxRoles).ToList();
+        tenant.Roles = Services.TenantConfig.TenantAdminRolePolicy.Include(tenant.Roles, StudioTrialPolicy.MaxRoles);
+    }
+
+    public async Task<bool> IsCreationBlockedAsync(Guid ownerId, CancellationToken ct = default)
+    {
+        var (_, limits) = await ReadWithLimitsAsync(ownerId, ct);
+        return limits.StoresMax <= 0;
     }
 
     public async Task EnsureTrialPlanAsync(Guid ownerId, string slug, CancellationToken ct = default)
     {
         await using var s = _store.LightweightSession(StudioAuth.Tenant);
         var user = await s.LoadAsync<StudioUser>(ownerId, ct);
-        if (!StudioTrialPolicy.HasTrial(user)) return;
+        if (!StudioTrialPolicy.HasTrial(user) || !StudioTrialPolicy.InTrial(user, DateTime.UtcNow)) return;
         var tenant = await s.LoadAsync<Tenant>(slug, ct);
         if (tenant is null || tenant.OwnerUserId != ownerId) return;
 
@@ -595,7 +601,7 @@ public sealed class StudioTierService
         if (existing is not null)
         {
             if (existing.Status == PlatformPlanStatuses.Stopped
-                || StudioTrialPolicy.PlanReplacesTrial(user, existing)) return;
+                || StudioTrialPolicy.PlanReplacesTrial(user, existing, DateTime.UtcNow)) return;
             if (string.IsNullOrEmpty(user.TrialTenantSlug))
             {
                 user.TrialTenantSlug = slug;
@@ -614,7 +620,7 @@ public sealed class StudioTierService
             var anchor = await s.LoadAsync<TenantPlan>(user.TrialTenantSlug, ct);
             if (anchor is not null
                 && (anchor.Status == PlatformPlanStatuses.Stopped
-                    || StudioTrialPolicy.PlanReplacesTrial(user, anchor))) return;
+                    || StudioTrialPolicy.PlanReplacesTrial(user, anchor, DateTime.UtcNow))) return;
         }
 
         var plan = StudioTrialPolicy.TrialPlanFor(slug, user, DateTime.UtcNow);

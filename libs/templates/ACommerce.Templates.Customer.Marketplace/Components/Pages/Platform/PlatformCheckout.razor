@@ -7,6 +7,7 @@
 @inject Services.Incubator.StudioAuth Auth
 @inject Services.Queries.TenantDirectory Tenants
 @inject Services.Queries.PlatformBillingQueries Billing
+@inject Services.Subscriptions.RuntimeBillingService Runtime
 @inject PayPalGateway PayPal
 @inject L L
 
@@ -59,6 +60,7 @@
                 var first = PayPalOwnerOrderFlow.IsFirstInvoice(plan);
                 var monthly = first ? PlatformSubscriptionPricing.MonthlyFirstInvoiceUsd : PlatformSubscriptionPricing.MonthlyUsd;
                 var annual = first ? PlatformSubscriptionPricing.AnnualFirstInvoiceUsd : PlatformSubscriptionPricing.AnnualUsd;
+                var wallet = wallets.TryGetValue(t.Slug, out var storedWallet) ? storedWallet : null;
 
                 <section class="wsl-price-card" style="margin-top:16px;">
                     <h2 class="wsl-price-name">@L.Markup("platform.checkout.store_title") @t.Name</h2>
@@ -94,6 +96,43 @@
                             </form>
                         </div>
                     }
+
+                    @if (wallet is not null)
+                    {
+                        var runtimeState = RuntimeBillingPolicy.StateOf(wallet);
+                        <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--st-border);">
+                            <strong>@L.Markup("platform.checkout.runtime_title")</strong>
+                            <p class="wsl-price-meta" dir="ltr">@L.Format("studio.runtime.balance", RuntimeBillingPolicy.FormatUsd(wallet.BalanceCents))</p>
+                            <p class="wsl-price-meta">@L.Markup(RuntimeStateKey(runtimeState))</p>
+                            @if (runtimeState == RuntimeBillingStates.Low)
+                            {
+                                <p class="wsl-price-meta" style="color:var(--st-danger-text);">@L.Format("studio.runtime.low_hint", RuntimeBillingPolicy.FormatUsd(RuntimeBillingPolicy.LowBalanceThresholdCents))</p>
+                            }
+                            else if (runtimeState == RuntimeBillingStates.Stopped)
+                            {
+                                <p class="wsl-price-meta" style="color:var(--st-danger-text);">@L.Markup("studio.runtime.stopped_hint")</p>
+                            }
+                            <p class="wsl-price-meta">@L.Format("studio.runtime.starting_credit", RuntimeBillingPolicy.FormatUsd(RuntimeBillingPolicy.StartingCreditCents), RuntimeBillingPolicy.FormatUsd(RuntimeBillingPolicy.MinimumMonthlyCents))</p>
+                            @if (ready)
+                            {
+                                <p class="wsl-price-meta">@L.Markup("studio.runtime.topup_note")</p>
+                                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                                    @foreach (var preset in RuntimeBillingPolicy.TopUpPresetsCents)
+                                    {
+                                        <form method="post" action="@($"/studio/apps/{t.Slug}/plan/paypal-order")">
+                                            <input type="hidden" name="@PayPalOwnerOrderFlow.KindField" value="@RuntimeBillingPolicy.TopUpOrderKind" />
+                                            <input type="hidden" name="amount" value="@RuntimeBillingPolicy.FormatUsd(preset)" />
+                                            <button type="submit" class="st-btn st-btn-ghost" style="font:inherit;cursor:pointer;">@L.Format("studio.runtime.topup_amount", RuntimeBillingPolicy.FormatUsd(preset))</button>
+                                        </form>
+                                    }
+                                </div>
+                            }
+                            else
+                            {
+                                <p class="wsl-price-meta">@L.Markup("studio.runtime.topup_not_ready")</p>
+                            }
+                        </div>
+                    }
                 </section>
             }
         }
@@ -109,6 +148,7 @@
 
     IReadOnlyList<Tenant>? stores;
     IReadOnlyDictionary<string, TenantPlan> plans = new Dictionary<string, TenantPlan>(StringComparer.Ordinal);
+    IReadOnlyDictionary<string, RuntimeWallet> wallets = new Dictionary<string, RuntimeWallet>(StringComparer.Ordinal);
 
     protected override async Task OnInitializedAsync()
     {
@@ -116,7 +156,19 @@
         if (!Auth.IsAuthenticated) return;
         stores = await Tenants.ListOwnedByAsync(Auth.UserId!.Value);
         plans = await Billing.AllPlansAsync();
+        var ownWallets = new Dictionary<string, RuntimeWallet>(StringComparer.Ordinal);
+        foreach (var t in stores)
+            if (await Runtime.SyncUsageAsync(t.Slug) is { } wallet) ownWallets[t.Slug] = wallet;
+        wallets = ownWallets;
     }
+
+    static string RuntimeStateKey(string state) => state switch
+    {
+        RuntimeBillingStates.Active => "studio.runtime.state_active",
+        RuntimeBillingStates.Low => "studio.runtime.state_low",
+        RuntimeBillingStates.Stopped => "studio.runtime.state_stopped",
+        _ => "studio.runtime.state_none"
+    };
 
     static string Money(decimal amount) => amount.ToString("0.##", CultureInfo.InvariantCulture);
 
@@ -125,6 +177,7 @@
         PayPalSurface.LinkUnavailable => "platform.checkout.err_unavailable",
         PayPalOrderPolicy.PlanMissing or PayPalOrderPolicy.TenantEmpty => "platform.checkout.err_plan_missing",
         PayPalOrderSurface.OrderSettled => "platform.checkout.err_settled",
+        PayPalOwnerOrderFlow.TopUpInvalidAmount => "platform.checkout.err_topup_amount",
         _ => "platform.checkout.err_order_failed"
     };
 }

@@ -72,11 +72,12 @@ public static class PayPalOrderSurface
     /// تَعريفاً واحِداً لا اثنَين.</para></summary>
     public static PayPalOrderRecord RecordFor(
         PayPalOrderDraft draft, string reference, PayPalOrderResult result,
-        string by, DateTime at)
+        string by, DateTime at, string? kind = null)
         => new()
         {
             Id          = reference,
             TenantSlug  = draft.NormalizedSlug,
+            Kind        = string.IsNullOrWhiteSpace(kind) ? RuntimeBillingPolicy.SubscriptionOrderKind : kind,
             PlanId      = draft.PlanId,
             Amount      = draft.NormalizedAmount,
             Currency    = draft.NormalizedCurrency,

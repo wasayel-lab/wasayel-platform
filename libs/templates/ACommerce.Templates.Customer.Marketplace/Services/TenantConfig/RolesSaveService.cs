@@ -113,16 +113,20 @@ public static class RolesSaveService
         var t = await session.LoadAsync<Tenant>(slug, ct);
         if (t is null) return TenantConfigResult.TenantMissing;
 
-        if (maxRoles is int max && RoleCatalog.All.Count(x => r.SelectedCatalogSlugs.Contains(x.Slug)) > max)
+        var selected = r.SelectedCatalogSlugs.ToHashSet(StringComparer.Ordinal);
+        selected.Add(TenantAdminRolePolicy.AdminCatalogSlug);
+
+        if (maxRoles is int max
+            && RoleCatalog.All.Count(x => x.Slug != TenantAdminRolePolicy.AdminCatalogSlug && selected.Contains(x.Slug)) > max)
             return TenantConfigResult.Reject(TenantConfigCodes.RoleLimitTrial);
 
         // ‏(‏2026-11-07، ADR-050 §٤ · W13-4·C2b·4 — يُلحَقُ ولا يُعادُ حَرفٌ فَوقَه) دَورٌ يَدخُلُ ومُضيفُه اسمُ مَتجَرٍ قائِمٍ يُرَدُّ ولا يُكتَبُ شَيء — والأَدوارُ القائِمَةُ لا تُسأَل.
         var held = t.Roles.Select(x => x.CatalogSlug).ToHashSet(StringComparer.Ordinal);
-        var added = RoleCatalog.All.Where(x => r.SelectedCatalogSlugs.Contains(x.Slug) && !held.Contains(x.Slug)).Select(x => x.Slug);
+        var added = RoleCatalog.All.Where(x => selected.Contains(x.Slug) && !held.Contains(x.Slug)).Select(x => x.Slug);
         if (await RoleHostCollision.FirstTakenAsync(session, slug, added, ct) is not null)
             return TenantConfigResult.Reject(TenantConfigCodes.RoleHostTaken);
 
-        t.Roles = Compose(t.Roles, r.SelectedCatalogSlugs, r.DefaultCatalogSlug);
+        t.Roles = TenantAdminRolePolicy.Include(Compose(t.Roles, selected, r.DefaultCatalogSlug));
         session.Store(t);
         return TenantConfigResult.Saved;
     }

@@ -198,6 +198,9 @@ else
             storeSuspended = !ACommerce.Kit.Subscriptions.TenantPlanPolicy.IsVisible(
                 ACommerce.Kit.Subscriptions.TenantPlanPolicy.Derive(
                     await Billing.PlanAsync(Tenant.Slug), DateTime.UtcNow));
+            if (!storeSuspended)
+                storeSuspended = ACommerce.Kit.Subscriptions.RuntimeBillingPolicy.IsStopped(
+                    await Billing.WalletAsync(Tenant.Slug));
 
             // اِكتَشِف هَل لِلمَتجَر أَدوار — تَحديد عَرض الـ landing.
             try

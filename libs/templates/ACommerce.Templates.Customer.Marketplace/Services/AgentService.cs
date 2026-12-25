@@ -1194,6 +1194,11 @@ public sealed class AgentToolExecutor
         {
             Id = slug, Name = name, BrandColor = color, TagLine = tagline,
             City = city, AuthChannel = channel, Categories = cats,
+            Roles = Services.TenantConfig.TenantAdminRolePolicy.Include(new[]
+            {
+                ACommerce.Kit.Roles.RoleCatalog.InstantiateRole(ACommerce.Kit.Roles.RoleCatalog.Find("customer")!, 0),
+                ACommerce.Kit.Roles.RoleCatalog.InstantiateRole(ACommerce.Kit.Roles.RoleCatalog.Find("vendor")!, 1),
+            }),
             // عِندَ إنشاء عَبر وَكيل ستوديو، اِكتُب المالِك مُباشَرَةً —
             // وإلّا أَيّ رائِد أَعمال يَستَطيع لاحِقاً «تَبَنّي» مَتجَر بِلا مالِك.
             // Guid.Empty = بِلا مالِك (سُلوك ادمن المَنصَّة الافتراضيّ).
@@ -1327,12 +1332,13 @@ public sealed class AgentToolExecutor
         }
         if (roles.Count == 0)
             return (false, "أَيّ مِن الـ slugs لَم تُطابِق الكاتالوج.");
+        roles = Services.TenantConfig.TenantAdminRolePolicy.Include(roles);
 
         await using var s = _store.LightweightSession();
         var t = await s.LoadAsync<Tenant>(slug, ct);
         if (t is null) return (false, "المَتجَر غَير مَوجود.");
         if (await Services.Incubator.StudioTrialPolicy.RoleLimitForTenantAsync(_store, slug, ct) is int maxRoles
-            && roles.Count > maxRoles)
+            && Services.TenantConfig.TenantAdminRolePolicy.NonAdminCount(roles) > maxRoles)
             return (false, $"{Services.TenantConfig.TenantConfigCodes.RoleLimitTrial}: {LocaleCatalog.Text(LocaleCatalog.Arabic, RoleLimitTrialKey)}");
         // ‏(‏2026-11-07، W13-4·C2b·4) دَورٌ يَدخُلُ ومُضيفُه اسمُ مَتجَرٍ قائِم — يُرَدُّ بِرَمزِه كَحِفظِ الأَدوارِ في السَطحَين.
         var held = t.Roles.Select(x => x.CatalogSlug).ToHashSet(StringComparer.Ordinal);

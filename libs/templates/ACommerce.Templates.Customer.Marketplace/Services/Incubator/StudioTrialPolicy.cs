@@ -8,12 +8,56 @@ public static class StudioTrialPolicy
 {
     public const int TrialDays = 3;
     public const int MaxApps = 2;
-    public const int MaxRoles = 5;
+    public const int MaxRoles = 2;
     public const string TrialSetBy = "studio-trial";
     public const string TrialPlanId = "manual";
+    private static readonly DateTime TrialEpochUtc = new(2000, 1, 1, 0, 0, 0, DateTimeKind.Utc);
 
-    public static bool HasTrial(StudioUser? user)
-        => user?.TrialEndsAtUtc is not null;
+    public static bool HasTrial(StudioUser? user) => TrialWindow(user) is not null;
+
+    public static (DateTime Start, DateTime End)? TrialWindow(StudioUser? user)
+    {
+        if (user is null) return null;
+
+        DateTime? start = user.TrialStartedAtUtc;
+        DateTime? end = user.TrialEndsAtUtc;
+
+        if (start is null && end is null)
+        {
+            start = user.CreatedAt == default ? TrialEpochUtc : user.CreatedAt;
+            end = start.Value.AddDays(TrialDays);
+        }
+        else
+        {
+            start ??= end!.Value.AddDays(-TrialDays);
+            end ??= start.Value.AddDays(TrialDays);
+        }
+
+        if (end <= start) end = start.Value.AddDays(TrialDays);
+        return (start.Value, end.Value);
+    }
+
+    public static DateTime? TrialEndsAt(StudioUser? user) => TrialWindow(user)?.End;
+
+    public static async Task<int> PersistLegacyWindowsAsync(IDocumentStore store, CancellationToken ct = default)
+    {
+        await using var qs = store.QuerySession(StudioAuth.Tenant);
+        var users = (await qs.Query<StudioUser>().ToListAsync(ct)).ToList();
+        var legacy = users.Where(u => u.TrialEndsAtUtc is null && u.TrialStartedAtUtc is null).ToList();
+        if (legacy.Count == 0) return 0;
+
+        await using var ws = store.LightweightSession(StudioAuth.Tenant);
+        foreach (var user in legacy)
+        {
+            var window = TrialWindow(user);
+            if (window is null) continue;
+            user.TrialStartedAtUtc = window.Value.Start;
+            user.TrialEndsAtUtc = window.Value.End;
+            ws.Store(user);
+        }
+        await ws.SaveChangesAsync(ct);
+        return legacy.Count;
+    }
 
     public static void StartTrial(StudioUser user, DateTime nowUtc)
     {
@@ -22,20 +66,27 @@ public static class StudioTrialPolicy
     }
 
     public static bool InTrial(StudioUser? user, DateTime nowUtc)
-        => user?.TrialEndsAtUtc is DateTime end && nowUtc <= end;
+        => TrialWindow(user) is { } w && nowUtc >= w.Start && nowUtc <= w.End;
 
-    public static bool PlanReplacesTrial(StudioUser user, TenantPlan? plan)
+    public static bool TrialExpired(StudioUser? user, DateTime nowUtc)
+        => TrialWindow(user) is { } w && nowUtc > w.End;
+
+    public static bool PlanReplacesTrial(StudioUser user, TenantPlan? plan, DateTime? nowUtc = null)
     {
-        if (plan is null) return false;
+        if (plan is null || plan.Status == PlatformPlanStatuses.Stopped) return false;
+        var now = nowUtc ?? DateTime.UtcNow;
+        if (plan.StartsAt > now || plan.ExpiresAt < now) return false;
         if (!string.Equals(plan.SetBy, TrialSetBy, StringComparison.Ordinal)) return true;
-        return user.TrialEndsAtUtc is DateTime trialEnd
-            && plan.ExpiresAt > trialEnd.AddSeconds(1);
+
+        var trialEnd = TrialWindow(user)?.End;
+        return trialEnd is DateTime end && plan.ExpiresAt > end.AddSeconds(1);
     }
 
     public static TenantPlan TrialPlanFor(string slug, StudioUser user, DateTime nowUtc)
     {
-        var start = user.TrialStartedAtUtc ?? nowUtc;
-        var end = user.TrialEndsAtUtc ?? start.AddDays(TrialDays);
+        var window = TrialWindow(user);
+        var start = window?.Start ?? nowUtc;
+        var end = window?.End ?? start.AddDays(TrialDays);
         if (end <= start) end = start.AddDays(TrialDays);
         return new TenantPlan
         {
@@ -53,20 +104,39 @@ public static class StudioTrialPolicy
 
     public static int EffectiveStoreLimit(StudioUser user, TenantPlan? plan, int tierLimit, DateTime nowUtc)
     {
-        if (!HasTrial(user)) return tierLimit;
         if (plan is not null && plan.Status == PlatformPlanStatuses.Stopped) return 0;
-        if (PlanReplacesTrial(user, plan)) return tierLimit;
+        if (PlanReplacesTrial(user, plan, nowUtc)) return tierLimit;
         return InTrial(user, nowUtc) ? MaxApps : 0;
     }
 
     public static async Task<int> EffectiveStoreLimitAsync(
         IQuerySession session, StudioUser user, int tierLimit, DateTime nowUtc, CancellationToken ct = default)
     {
-        if (!HasTrial(user)) return tierLimit;
         TenantPlan? plan = null;
         if (!string.IsNullOrWhiteSpace(user.TrialTenantSlug))
             plan = await session.LoadAsync<TenantPlan>(user.TrialTenantSlug, ct);
-        return EffectiveStoreLimit(user, plan, tierLimit, nowUtc);
+        if (plan is not null && plan.Status == PlatformPlanStatuses.Stopped) return 0;
+        if (PlanReplacesTrial(user, plan, nowUtc)) return tierLimit;
+        if (InTrial(user, nowUtc)) return MaxApps;
+        if (await EffectiveStoreLimit(user, plan, tierLimit, nowUtc, session, ct) is { } paid) return paid;
+        return 0;
+    }
+
+    private static async Task<int?> EffectiveStoreLimit(
+        StudioUser user, TenantPlan? anchor, int tierLimit, DateTime nowUtc,
+        IQuerySession session, CancellationToken ct)
+    {
+        var slugs = await session.Query<Tenant>()
+            .Where(t => t.OwnerUserId == user.Id)
+            .Select(t => t.Id)
+            .ToListAsync(ct);
+        foreach (var slug in slugs)
+        {
+            if (string.Equals(slug, user.TrialTenantSlug, StringComparison.Ordinal)) continue;
+            var plan = await session.LoadAsync<TenantPlan>(slug, ct);
+            if (PlanReplacesTrial(user, plan, nowUtc)) return tierLimit;
+        }
+        return null;
     }
 
     public static async Task<int?> RoleLimitForTenantAsync(
@@ -78,13 +148,13 @@ public static class StudioTrialPolicy
 
         await using var ss = store.QuerySession(StudioAuth.Tenant);
         var user = await ss.LoadAsync<StudioUser>(tenant.OwnerUserId, ct);
-        if (!HasTrial(user)) return null;
+        var now = DateTime.UtcNow;
+        if (user is null || !InTrial(user, now)) return null;
 
-        if (!string.IsNullOrWhiteSpace(user!.TrialTenantSlug))
-        {
-            var plan = await qs.LoadAsync<TenantPlan>(user.TrialTenantSlug, ct);
-            if (PlanReplacesTrial(user, plan)) return null;
-        }
+        TenantPlan? plan = null;
+        if (!string.IsNullOrWhiteSpace(user.TrialTenantSlug))
+            plan = await qs.LoadAsync<TenantPlan>(user.TrialTenantSlug, ct);
+        if (PlanReplacesTrial(user, plan, now)) return null;
         return MaxRoles;
     }
 }

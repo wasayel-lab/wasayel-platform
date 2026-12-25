@@ -389,6 +389,10 @@ await using (var scope = app.Services.CreateAsyncScope())
     // ‏(‏2026-10-25، W8-3 — lens-security-14) بِأَقدَمِ مُشرِفِ مَنَصَّةٍ — لا أَيِّ مُستَخدِم — وهُنا وَحدَه لا عِندَ كُلِّ دُخول.
     await ACommerce.Templates.Customer.Marketplace.Services.Incubator
         .StudioOwnershipSeeder.RunAsync(docStore);
+    await ACommerce.Templates.Customer.Marketplace.Services.Incubator
+        .StudioTrialPolicy.PersistLegacyWindowsAsync(docStore);
+    await ACommerce.Templates.Customer.Marketplace.Services.TenantConfig
+        .TenantAdminRolePolicy.BackfillAsync(docStore);
 
     // بَيانات اختِبار لِفَحص Layer 6 — لا تَعمَل في الإنتاج. تُفَعَّل
     // بِـ ENV TEST_DATA_SEED=1، وإلّا تُتَجاوَز.

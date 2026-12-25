@@ -74,6 +74,7 @@ public static class MarketplaceTemplateExtensions
         // واحِدَةٌ لِصَفَحاتِ المَنَصَّةِ وَنِقاطِها، وَلا جَلسَةَ Marten في صَفحَةٍ.
         services.AddScoped<Services.Feedback.PlatformFeedbackService>();
         services.AddScoped<Services.Subscriptions.OperatingPricingService>();
+        services.AddScoped<Services.Subscriptions.RuntimeBillingService>();
         // ‏(‏2026-11-13، W13-6·٢٠ — ADR-051 §٢٤) مُطابَقَةُ المَتجَرِ في صَفحَتِه: المَصادِرُ والنِيّاتُ والمَجاميعُ في لَقطَةٍ واحِدَة — الدالَّةُ الَّتي يُناديها السكربت.
         services.AddScoped<Services.Metering.MeterReconciliation>();
         // مُزَوِّد الخَلفيّات المُسَمّى: كُلّ وَكيل مَنطِقيّ (Studio / Analysis)
@@ -2508,7 +2509,7 @@ public static class MarketplaceTemplateExtensions
                 TagLine     = tagline,
                 City        = city,
                 AuthChannel = channel,
-                Categories  = categories!,
+                Categories  = categories!, Roles = Services.TenantConfig.TenantAdminRolePolicy.Include(Array.Empty<ACommerce.Kit.Roles.Role>()),
                 CreatedAt   = DateTime.UtcNow,
                 // المُنشِئ هُوَ المالِك: كانَ المُستَأجِر يولَد يَتيماً
                 // (OwnerUserId = Guid.Empty)، فَيَرُدّ TenantAdminGuard

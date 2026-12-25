@@ -42,6 +42,29 @@ public sealed class PlatformBillingQueries
         catch { return null; }
     }
 
+    public async Task<RuntimeWallet?> WalletAsync(string tenantSlug, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(tenantSlug)) return null;
+        try
+        {
+            await using var s = _store.QuerySession();
+            return await s.LoadAsync<RuntimeWallet>(tenantSlug.Trim().ToLowerInvariant(), ct);
+        }
+        catch { return null; }
+    }
+
+    public async Task<IReadOnlyDictionary<string, RuntimeWallet>> AllWalletsAsync(
+        CancellationToken ct = default)
+    {
+        try
+        {
+            await using var s = _store.QuerySession();
+            var all = await s.Query<RuntimeWallet>().ToListAsync(ct);
+            return all.ToDictionary(w => w.Id, StringComparer.Ordinal);
+        }
+        catch { return new Dictionary<string, RuntimeWallet>(StringComparer.Ordinal); }
+    }
+
     /// <summary>باقاتُ كُلّ المَتاجِر — لِلَوحَةِ المُشرِف.</summary>
     public async Task<IReadOnlyDictionary<string, TenantPlan>> AllPlansAsync(
         CancellationToken ct = default)

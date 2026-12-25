@@ -38,12 +38,16 @@ public sealed class TenantPlanEntitlements : IEntitlements
     public const string ReasonLockedAr =
         "انتَهَت باقَةُ هذا المَتجَر — لا تُقبَل الكِتابَةُ حَتّى تُجَدَّد.";
 
+    public const string ReasonRuntimeStoppedAr =
+        "نَفِدَ رَصيدُ التَشغيلِ — أَوِّل المَحفَظَةَ لِيَعودَ المَتجَرُ إِلى العَمَل.";
+
     public async Task<EntitlementResult> PeekAsync(
         string tenantSlug, Guid userId, string capability,
         CancellationToken ct = default)
     {
         Guard(capability);
-        return Decide(await ReadAsync(tenantSlug, ct), capability, DateTime.UtcNow);
+        return Decide(await ReadAsync(tenantSlug, ct), await ReadWalletAsync(tenantSlug, ct),
+            capability, DateTime.UtcNow);
     }
 
     /// <summary>
@@ -62,7 +66,8 @@ public sealed class TenantPlanEntitlements : IEntitlements
         string capability, int amount = 1, CancellationToken ct = default)
     {
         Guard(capability);
-        return Decide(await ReadAsync(tenantSlug, ct), capability, DateTime.UtcNow);
+        return Decide(await ReadAsync(tenantSlug, ct), await ReadWalletAsync(tenantSlug, ct),
+            capability, DateTime.UtcNow);
     }
 
     // ─── الدَوالّ المُشتَرَكَة ─────────────────────────────────────────
@@ -86,12 +91,28 @@ public sealed class TenantPlanEntitlements : IEntitlements
         catch { return null; }
     }
 
+    private async Task<RuntimeWallet?> ReadWalletAsync(string tenantSlug, CancellationToken ct)
+    {
+        try
+        {
+            await using var s = _store.QuerySession();
+            return await s.LoadAsync<RuntimeWallet>(tenantSlug, ct);
+        }
+        catch { return null; }
+    }
+
     /// <summary><b>القَرارُ دالَّةٌ نَقِيَّة</b> — الوَقتُ يُمَرَّر،
     /// فَيُختَبَر بِلا قاعِدَةِ بَيانات.</summary>
     public static EntitlementResult Decide(TenantPlan? plan, string capability, DateTime now)
+        => Decide(plan, null, capability, now);
+
+    public static EntitlementResult Decide(
+        TenantPlan? plan, RuntimeWallet? wallet, string capability, DateTime now)
     {
         var state = TenantPlanPolicy.Derive(plan, now);
         var allowed = TenantPlanPolicy.AllowsWrite(state);
+        if (allowed && RuntimeBillingPolicy.IsStopped(wallet))
+            return new EntitlementResult(false, capability, Entitlements.Unlimited, ReasonRuntimeStoppedAr);
         return new EntitlementResult(
             allowed, capability, Entitlements.Unlimited,
             allowed ? null : ReasonLockedAr);

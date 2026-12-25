@@ -159,6 +159,13 @@ public static class HostingExtensions
                     .SingleTenanted()
                     .Identity(x => x.Id);
 
+                opts.Schema.For<ACommerce.Kit.Subscriptions.RuntimeWallet>()
+                    .SingleTenanted()
+                    .Identity(x => x.Id);
+                opts.Schema.For<ACommerce.Kit.Subscriptions.RuntimeLedgerEntry>()
+                    .SingleTenanted()
+                    .Identity(x => x.Id);
+
                 // وَثيقَةُ مُعامَلَةِ Paddle المُعَلَّقَة — نَفسُ العِلَّةِ
                 // ونَفسُ الشَكل: المُدَّةُ قَرارُ مُشرِفٍ لا تَقولُه
                 // رِسالَةُ المُزَوِّد، ومُعَرِّفُها **مَرجِعُنا**.

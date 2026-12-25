@@ -159,7 +159,9 @@ public static class PlatformSeed
             {
                 Slug = c.slug, Label = c.label, Icon = c.icon,
                 Kind = c.kind, SortOrder = i
-            }).ToList()
+            }).ToList(),
+            Roles = ACommerce.Templates.Customer.Marketplace.Services.TenantConfig
+                .TenantAdminRolePolicy.Include(Array.Empty<ACommerce.Kit.Roles.Role>())
         };
         // ‏(‏2026-11-12، الموجَة ١٣ W13-6·٨ — ADR-051 §١٥) **إدراجٌ لا `Store`**: الوِلادَةُ مَحروسَةٌ بِالوُجودِ أَعلاه، والمُستَمِعُ يَعُدُّ
         // `store.create` مِن `Inserts` وَحدَها — `Store` لِوَثيقَةٍ بِلا تَزامُنٍ تَفاؤُلِيٍّ لا يُمَيِّزُ وِلادَتَها. بَصمَةُ البَذرِ في `platform` لَم تَتَحَرَّك

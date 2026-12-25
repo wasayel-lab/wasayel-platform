@@ -26,6 +26,16 @@
             @* نافِذَةُ التَرقِيَةِ لِرَفضِ الحِصَّة (`?upgrade=build`) — وحَدُّ المَتاجِرِ ثابِتٌ لا يَتَجَدَّد، فَلا تاريخَ تَجديد (`UpgradePrompt` لا يَرسُمُه إلّا لِلتَحاليل). *@
             <UpgradePrompt Reason="@Upgrade" CurrentTier="@(currentTier ?? "spark")" />
 
+            @if (creationBlocked)
+            {
+                <div class="st-card" style="border:1px solid var(--st-danger);">
+                    <strong>@L.Markup("studio.trial.expired_title")</strong>
+                    <p style="margin:6px 0 0;font-size:13px;color:var(--st-muted);">@L.Markup("studio.trial.expired_body")</p>
+                    <a class="st-btn st-btn-primary" style="margin-top:10px;" href="/pricing/checkout">@L.Markup("studio.trial.subscribe")</a>
+                </div>
+            }
+            else
+            {
             <div class="studio-page-head">
                 <h1>@L.Markup("studio.create.title")</h1>
                 <p>@L.Markup("studio.create.subtitle")</p>
@@ -63,6 +73,7 @@
                 </form>
                 <p style="margin:10px 0 0;font-size:12px;color:var(--st-muted);">@L.Markup("studio.create.hint")</p>
             </div>
+            }
         }
     </ChildContent>
 </StudioShell>
@@ -78,6 +89,7 @@
     [Microsoft.AspNetCore.Components.Inject] Services.Incubator.StudioTierService TierSvc { get; set; } = default!;
 
     bool consented;
+    bool creationBlocked;
     string? currentTier;
 
     /// <summary>صَفحَةُ دُخولِ الاستوديو — ما كانَ سكربتُ `StudioShell` يُحَوِّلُ إلَيه الزائِر.</summary>
@@ -102,5 +114,6 @@
         consented = await Studio.HasConsentedAsync(uid, ConsentPolicy.CurrentVersion);
         if (!consented) { Nav.NavigateTo(OnThisOrigin(StudioStoreCreate.ConsentPage)); return; }
         currentTier = (await TierSvc.GetUserAsync(uid))?.Tier ?? "spark";
+        creationBlocked = await TierSvc.IsCreationBlockedAsync(uid);
     }
 }

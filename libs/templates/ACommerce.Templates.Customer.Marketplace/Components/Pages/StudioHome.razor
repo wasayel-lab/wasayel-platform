@@ -117,7 +117,15 @@
             <p>@L.Markup("studio.home.home_sub")</p>
         </div>
 
-        @if (me is { TrialEndsAtUtc: { } trialEnd } && StudioTrialPolicy.InTrial(me, DateTime.UtcNow) && !TrialReplaced())
+        @if (me is not null && StudioTrialPolicy.TrialExpired(me, DateTime.UtcNow) && !TrialReplaced())
+        {
+            <div class="st-card" style="border:1px solid var(--st-danger);margin-bottom:18px;">
+                <strong>@L.Markup("studio.trial.expired_title")</strong>
+                <p style="margin:6px 0 0;font-size:13px;color:var(--st-muted);">@L.Markup("studio.trial.expired_body")</p>
+                <a class="st-btn st-btn-primary" style="margin-top:10px;" href="/pricing/checkout">@L.Markup("studio.trial.subscribe")</a>
+            </div>
+        }
+        else if (me is not null && StudioTrialPolicy.TrialEndsAt(me) is { } trialEnd && StudioTrialPolicy.InTrial(me, DateTime.UtcNow) && !TrialReplaced())
         {
             <div class="st-card" style="background:var(--st-primary-50);border:1px solid var(--st-primary);margin-bottom:18px;">
                 <strong>@L.Markup("studio.trial.title")</strong>
@@ -125,6 +133,35 @@
                 <p style="margin:6px 0 0;font-size:13px;color:var(--st-muted);">@L.Format("studio.trial.ends_at", Culture.FormatTime(trialEnd, "yyyy-MM-dd"))</p>
                 <p style="margin:6px 0 0;font-size:13px;color:var(--st-muted);">@L.Markup("studio.trial.grace_note")</p>
                 <a class="st-btn st-btn-primary" style="margin-top:10px;" href="/pricing/checkout">@L.Markup("studio.trial.subscribe")</a>
+            </div>
+        }
+
+        @if (myApps is { Count: > 0 } && myWallets is { Count: > 0 })
+        {
+            <div class="st-card" style="margin-bottom:18px;">
+                <strong>@L.Markup("studio.runtime.title")</strong>
+                @foreach (var t in myApps)
+                {
+                    if (myWallets.TryGetValue(t.Slug, out var wallet))
+                    {
+                        var runtimeState = ACommerce.Kit.Subscriptions.RuntimeBillingPolicy.StateOf(wallet);
+                        <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--st-border);">
+                            <strong>@t.Name</strong>
+                            <span style="margin-inline-start:8px;" dir="ltr">@L.Format("studio.runtime.balance", ACommerce.Kit.Subscriptions.RuntimeBillingPolicy.FormatUsd(wallet.BalanceCents))</span>
+                            <span class="st-chip" style="margin-inline-start:8px;">@L.Markup(RuntimeStateKey(runtimeState))</span>
+                            @if (runtimeState == ACommerce.Kit.Subscriptions.RuntimeBillingStates.Low)
+                            {
+                                <p style="margin:6px 0 0;font-size:13px;color:var(--st-danger-text);">@L.Format("studio.runtime.low_hint", ACommerce.Kit.Subscriptions.RuntimeBillingPolicy.FormatUsd(ACommerce.Kit.Subscriptions.RuntimeBillingPolicy.LowBalanceThresholdCents))</p>
+                            }
+                            else if (runtimeState == ACommerce.Kit.Subscriptions.RuntimeBillingStates.Stopped)
+                            {
+                                <p style="margin:6px 0 0;font-size:13px;color:var(--st-danger-text);">@L.Markup("studio.runtime.stopped_hint")</p>
+                            }
+                            <p style="margin:6px 0 0;font-size:12px;color:var(--st-muted);">@L.Format("studio.runtime.min_monthly", ACommerce.Kit.Subscriptions.RuntimeBillingPolicy.FormatUsd(ACommerce.Kit.Subscriptions.RuntimeBillingPolicy.MinimumMonthlyCents))</p>
+                        </div>
+                    }
+                }
+                <a class="st-btn st-btn-primary" style="margin-top:12px;" href="/pricing/checkout">@L.Markup("studio.runtime.topup_cta")</a>
             </div>
         }
 
@@ -361,6 +398,9 @@
     /// <summary>الدَفعاتُ المُعَلَّقَةُ لِكُلّ مَتجَر — <b>استِعلامٌ
     /// واحِدٌ لا واحِدٌ لِكُلّ مَتجَر</b>، وقامُوسٌ فارِغٌ يَعني لا
     /// زِرَّ إطلاقاً (التَكافُؤُ الصِفريّ).</summary>
+    IReadOnlyDictionary<string, ACommerce.Kit.Subscriptions.RuntimeWallet> myWallets =
+        new Dictionary<string, ACommerce.Kit.Subscriptions.RuntimeWallet>(StringComparer.Ordinal);
+
     IReadOnlyDictionary<string, ACommerce.Kit.Subscriptions.PayPalOrderRecord> myOrders =
         new Dictionary<string, ACommerce.Kit.Subscriptions.PayPalOrderRecord>();
 
@@ -502,6 +542,15 @@
 
     [Microsoft.AspNetCore.Components.Inject] Services.Incubator.StudioTierService TierSvc { get; set; } = default!;
     [Microsoft.AspNetCore.Components.Inject] Services.Deals.DealsService Deals { get; set; } = default!;
+    [Microsoft.AspNetCore.Components.Inject] Services.Subscriptions.RuntimeBillingService Runtime { get; set; } = default!;
+
+    static string RuntimeStateKey(string state) => state switch
+    {
+        ACommerce.Kit.Subscriptions.RuntimeBillingStates.Active => "studio.runtime.state_active",
+        ACommerce.Kit.Subscriptions.RuntimeBillingStates.Low => "studio.runtime.state_low",
+        ACommerce.Kit.Subscriptions.RuntimeBillingStates.Stopped => "studio.runtime.state_stopped",
+        _ => "studio.runtime.state_none"
+    };
     string Title => L["admin.nav.my_board"];
     string Greeting => L.Format("studio.home.greeting", Auth.UserName ?? L["studio.home.owner_fallback"]);
 
@@ -526,6 +575,10 @@
         myPayPalPlans = payPalPlans;
         myOrders = await Billing.PendingOrdersAsync();
         myPaddle = await Billing.PendingPaddleAsync();
+        var wallets = new Dictionary<string, ACommerce.Kit.Subscriptions.RuntimeWallet>(StringComparer.Ordinal);
+        foreach (var t in myApps)
+            if (await Runtime.SyncUsageAsync(t.Slug) is { } wallet) wallets[t.Slug] = wallet;
+        myWallets = wallets;
         transferInstructions = (await Billing.SettingsAsync()).TransferInstructions;
 
         // اِجمَع آخِر الـ deals مِن كُلّ تَطبيقات هذا المُستَخدِم.

@@ -62,6 +62,11 @@ public static class TestDataSeeder
                 tenant.Roles.Add(RoleCatalog.InstantiateRole(tmpl, sortOrder: ri));
                 tenantTouched = true;
             }
+            if (!tenant.Roles.Any(ACommerce.Templates.Customer.Marketplace.Services.TenantConfig.TenantAdminRolePolicy.IsAdmin))
+            {
+                tenant.Roles = ACommerce.Templates.Customer.Marketplace.Services.TenantConfig.TenantAdminRolePolicy.Include(tenant.Roles);
+                tenantTouched = true;
+            }
             if (tenantTouched)
             {
                 globalSession.Store(tenant);

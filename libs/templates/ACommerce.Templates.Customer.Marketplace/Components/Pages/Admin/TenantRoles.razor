@@ -45,13 +45,19 @@
                     <div class="acm-role-picklist">
                         @foreach (var tmpl in RoleCatalog.All)
                         {
+                            var isAdmin = tmpl.Slug == TenantAdminRolePolicy.AdminCatalogSlug;
                             var existing = tenant.Roles.FirstOrDefault(r => r.CatalogSlug == tmpl.Slug);
-                            var isPicked = existing is not null;
+                            var isPicked = existing is not null || isAdmin;
                             <label class="acm-role-pickcard @(isPicked ? "is-picked" : "")">
                                 @* Razor يَتَعامَل مَع checked كَ boolean attr عَبر
                                    conditional rendering لِيَتَجَنَّب gotcha أَنّ
                                    checked="False" يَجعَل الـ checkbox مَفعَّلَة. *@
-                                @if (isPicked)
+                                @if (isAdmin)
+                                {
+                                    <input type="hidden" name="role_@(tmpl.Slug)" value="1" />
+                                    <input type="checkbox" name="role_@(tmpl.Slug)" value="1" checked disabled />
+                                }
+                                else if (isPicked)
                                 {
                                     <input type="checkbox" name="role_@(tmpl.Slug)" value="1" checked />
                                 }

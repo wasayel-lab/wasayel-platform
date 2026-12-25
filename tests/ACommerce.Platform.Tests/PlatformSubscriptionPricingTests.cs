@@ -14,7 +14,7 @@ public sealed class PlatformSubscriptionPricingTests
         Assert.Equal(50, PlatformSubscriptionPricing.FirstMonthDiscountPercent);
         Assert.Equal(3, PlatformSubscriptionPricing.TrialDays);
         Assert.Equal(2, PlatformSubscriptionPricing.MaxTrialApps);
-        Assert.Equal(5, PlatformSubscriptionPricing.MaxTrialRoles);
+        Assert.Equal(2, PlatformSubscriptionPricing.MaxTrialRoles);
     }
 
     [Fact]
