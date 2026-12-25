@@ -630,6 +630,10 @@
     position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
     overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
 }
+.studio-root .st-btn,
+.studio-root .st-input,
+.studio-root .st-textarea,
+.studio-root .auth-card { box-sizing: border-box; }
 .studio-root .st-btn-primary {
     background: linear-gradient(135deg, var(--st-primary), color-mix(in srgb, var(--st-primary) 64%, var(--st-accent)));
     box-shadow: 0 8px 22px var(--st-glow);
@@ -876,8 +880,8 @@
     box-shadow: 0 24px 60px var(--st-glow), var(--st-shadow-lg);
 }
 .summary-auth::before {
-    content: ""; position: absolute; inset-inline-end: -20%; top: -18%; width: 70%; height: 60%;
-    background: radial-gradient(circle, var(--st-glow-accent), transparent 66%); pointer-events: none;
+    content: ""; position: absolute; inset-inline-end: 0; top: -18%; width: 70%; height: 60%;
+    background: radial-gradient(circle at 22% 45%, var(--st-glow-accent), transparent 66%); pointer-events: none;
 }
 .summary-auth > * { position: relative; z-index: 1; }
 .summary-auth-badge {
@@ -972,8 +976,8 @@
     box-shadow: 0 24px 60px var(--st-glow), var(--st-shadow-lg);
 }
 .agent-console::before {
-    content: ""; position: absolute; inset-inline-end: -10%; top: -40%; width: 52%; height: 140%;
-    background: radial-gradient(circle, var(--st-glow-accent), transparent 62%); pointer-events: none;
+    content: ""; position: absolute; inset-inline-end: 0; top: -40%; width: 52%; height: 140%;
+    background: radial-gradient(circle at 16% 50%, var(--st-glow-accent), transparent 62%); pointer-events: none;
 }
 .agent-console-main, .agent-panel { position: relative; z-index: 1; }
 .agent-console-eyebrow {
