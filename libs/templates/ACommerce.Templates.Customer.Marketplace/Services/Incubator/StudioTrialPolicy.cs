@@ -43,20 +43,28 @@ public static class StudioTrialPolicy
     {
         await using var qs = store.QuerySession(StudioAuth.Tenant);
         var users = (await qs.Query<StudioUser>().ToListAsync(ct)).ToList();
-        var legacy = users.Where(u => u.TrialEndsAtUtc is null && u.TrialStartedAtUtc is null).ToList();
-        if (legacy.Count == 0) return 0;
+        var legacyIds = users
+            .Where(u => u.TrialEndsAtUtc is null && u.TrialStartedAtUtc is null)
+            .Select(u => u.Id)
+            .ToList();
+        if (legacyIds.Count == 0) return 0;
 
-        await using var ws = store.LightweightSession(StudioAuth.Tenant);
-        foreach (var user in legacy)
+        var updated = 0;
+        foreach (var id in legacyIds)
         {
-            var window = TrialWindow(user);
-            if (window is null) continue;
-            user.TrialStartedAtUtc = window.Value.Start;
-            user.TrialEndsAtUtc = window.Value.End;
-            ws.Store(user);
+            var saved = await ACommerce.Kit.Auth.Server.AccountWrites.UpdateAsync<StudioUser>(
+                store, StudioAuth.Tenant, id, u =>
+                {
+                    if (u.TrialEndsAtUtc is not null || u.TrialStartedAtUtc is not null) return false;
+                    var window = TrialWindow(u);
+                    if (window is null) return false;
+                    u.TrialStartedAtUtc = window.Value.Start;
+                    u.TrialEndsAtUtc = window.Value.End;
+                    return true;
+                }, ct);
+            if (saved is not null) updated++;
         }
-        await ws.SaveChangesAsync(ct);
-        return legacy.Count;
+        return updated;
     }
 
     public static void StartTrial(StudioUser user, DateTime nowUtc)
