@@ -72,6 +72,7 @@ public class WriteEndpointGuardTests(Xunit.Abstractions.ITestOutputHelper output
         new("/studio/auth/login",         "طَلَب رَمز دُخول الـ studio — هذا هُوَ الدُخول نَفسُه."),
         new("/studio/auth/email/login",   "نَظيرُ سابِقَتِها بِالبَريد — نَفسُ القَرار: الدُخول نَفسُه، ولا جَلسَةَ قَبلَه."),
         new("/studio/auth/verify",        "تَحَقُّق رَمز الـ studio — يُنشِئ الجَلسَة، فَلا جَلسَةَ قَبلَه."),
+        new("/studio/auth/google/complete", "إتمام دُخول Google — يُنشِئ جَلسة الاستوديو ويَكتُبها بَعد تَحَقُّق state/PKCE، فَلا جَلسَةَ قَبلَه."),
 
         // ─── عامَّةٌ بِالتَصميمِ ومَحدودَة (‏2026-10-24، تَدقيقُ الإطلاق lens-security-5) ──────────
         new("/{slug}/listings/{id:guid}/view",

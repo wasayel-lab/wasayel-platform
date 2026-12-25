@@ -285,6 +285,7 @@ public class PrivacyRecipientsTests(ITestOutputHelper output)
         ("2026-12-22", "10d1dbf74fde2e4b"),
         ("2026-12-23", "3cdd0a88e27bee4e"),
         ("2026-12-24", "e5ace858846a948e"),
+        ("2026-12-25", "245dba1063c73587"),
     ];
 
     internal static string PrivacyFingerprint()

@@ -222,6 +222,10 @@ public static class MarketplaceTemplateExtensions
         services.AddSingleton<Services.Incubator.SaudiDataProvider>();
         services.AddSingleton<Services.Incubator.FeasibilityPromptBuilder>();
         services.AddScoped<Services.Incubator.StudioAuth>();
+        services.AddSingleton<Services.Incubator.StudioGoogleConfig>();
+        services.AddSingleton<Services.Incubator.StudioGoogleStateStore>();
+        ACommerce.Platform.Shared.Metering.ProviderHttpExtensions.AddProviderHttp<Services.Incubator.StudioGoogleAuth>(services);
+        services.AddScoped<Services.Incubator.StudioGoogleAuth>();
         services.AddSingleton<Services.Incubator.StudioDesignDraftStore>();
         services.AddScoped<Services.Incubator.TenantFromAnalysisFactory>();
         services.AddScoped<Services.Incubator.StudioTierService>();
@@ -3049,14 +3053,20 @@ public static class MarketplaceTemplateExtensions
             if (prompt.Length > Services.Incubator.AgentBudgetCatalog.Spark.UserMessageChars)
                 prompt = prompt[..Services.Incubator.AgentBudgetCatalog.Spark.UserMessageChars];
 
-            var token = drafts.Put(prompt);
+            var brief = new Services.Incubator.StudioDesignBrief(
+                prompt,
+                req.Form["store_name"].ToString(),
+                req.Form["kind"].ToString(),
+                req.Form["city"].ToString(),
+                req.Form["color"].ToString(),
+                req.Form["tagline"].ToString(),
+                req.Form["audience"].ToString(),
+                req.Form["goal"].ToString());
+            var token = drafts.Put(brief);
             var target = Services.Incubator.StudioAgentDoor.PageWithDraft(token);
             auth.Load();
             if (!auth.IsAuthenticated)
-            {
-                var afterAuth = "/studio/consent?returnUrl=" + Uri.EscapeDataString(target);
-                return Results.Redirect("/studio/auth?next=" + Uri.EscapeDataString(afterAuth));
-            }
+                return Results.Redirect("/studio/summary?draft=" + Uri.EscapeDataString(token));
             var userId = auth.UserId!.Value;
             if (!await studio.HasConsentedAsync(userId, Services.Incubator.ConsentPolicy.CurrentVersion))
                 return Results.Redirect("/studio/consent?returnUrl=" + Uri.EscapeDataString(target));
@@ -3130,6 +3140,31 @@ public static class MarketplaceTemplateExtensions
             // ‏(‏2026-11-07، W13-1·٥) والاستِئنافُ خَرَج — لا فِكرَةَ مُعَلَّقَةً تُبدَأُ بَعدَ الدُخول.
             if (next.Length > 0) return Results.Redirect(next);
             return Results.Redirect(Services.Incubator.StudioStoreCreate.AfterSignIn((await tenants.ListOwnedByAsync(user.Id)).Count));
+        }).RequireFormBody().DisableAntiforgery();
+
+        app.MapGet("/studio/auth/google/start", (
+            HttpRequest req, Services.Incubator.StudioGoogleAuth google) =>
+        {
+            var url = google.Start(req.Query["next"].ToString(), req);
+            if (url is null)
+                return Results.Redirect("/studio/auth?err=" + Services.Incubator.StudioGoogleAuth.ErrorUnavailable);
+            return Results.Redirect(url);
+        });
+
+        app.MapPost("/studio/auth/google/complete", async (
+            HttpRequest req, HttpResponse res, CancellationToken ct,
+            Services.Incubator.StudioGoogleAuth google,
+            Services.Queries.TenantDirectory tenants) =>
+        {
+            var result = await google.CompleteAsync(
+                req, res, req.Form["state"].ToString(), req.Form["code"].ToString(), ct);
+            if (!result.Ok)
+                return Results.Redirect("/studio/auth?err=" +
+                    (result.Error ?? Services.Incubator.StudioGoogleAuth.ErrorFailed));
+            var next = Services.LocalRedirect.Resolve(result.Next ?? "", "");
+            if (next.Length > 0) return Results.Redirect(next);
+            return Results.Redirect(Services.Incubator.StudioStoreCreate.AfterSignIn(
+                (await tenants.ListOwnedByAsync(result.UserId!.Value)).Count));
         }).RequireFormBody().DisableAntiforgery();
 
         app.MapPost("/studio/logout", (HttpResponse res) =>

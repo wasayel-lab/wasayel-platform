@@ -1,0 +1,181 @@
+@page "/studio/summary"
+@using ACommerce.Templates.Customer.Marketplace.Services.Incubator
+@inject StudioDesignDraftStore Drafts
+@inject ACommerce.Templates.Customer.Marketplace.Services.Incubator.StudioAuth StudioAuthSvc
+@inject StudioGoogleConfig Google
+@inject IServiceProvider Sp
+@inject L L
+
+@*
+    صفحة التلخيص العلنية: تعرض ما جمعه وكيل التصميم من الزائر
+    ثم تعرض الدخول عبر البريد أو Google. لا تفتح جلسة Marten ولا
+    تكتب أي شيء — القراءة من مسودة مؤقتة في الذاكرة فقط.
+*@
+
+@{
+    StudioAuthSvc.Load();
+    var signedIn = StudioAuthSvc.IsAuthenticated;
+    var token = Draft?.Trim() ?? "";
+    var target = StudioAgentDoor.PageWithDraft(token);
+    var afterAuth = "/studio/consent?returnUrl=" + Uri.EscapeDataString(target);
+    var emailReady = Sp.GetService(typeof(ACommerce.Kit.Auth.IEmailOtpChannel)) is not null;
+    var googleReady = Google.IsConfigured;
+    var initial = string.IsNullOrEmpty(brief?.StoreName) ? "و" : brief!.StoreName[..1];
+}
+
+<div class="studio-root summary-root">
+    <nav class="landing-nav">
+        <div class="landing-nav-inner">
+            <a class="landing-brand" href="/" aria-label="@(L["shell.seo.site_name"])">
+                <img src="_content/ACommerce.Templates.Customer.Marketplace/brand/wasayel-lockup-color.svg"
+                     alt="@L["shell.seo.site_name"]" class="landing-brand-logo" height="36" />
+            </a>
+            <div class="landing-actions">
+                <a class="st-btn st-btn-ghost" href="/">@L.Markup("studio.summary.back_home")</a>
+            </div>
+        </div>
+    </nav>
+
+    <section class="summary-shell">
+        @if (brief is null)
+        {
+            <div class="summary-empty">
+                <div class="summary-empty-icon"><AcIcon Name="clock" Size="28" /></div>
+                <h1>@L.Markup("studio.summary.expired_title")</h1>
+                <p>@L.Markup("studio.summary.expired_body")</p>
+                <a class="st-btn st-btn-primary st-btn-lg" href="/">@L.Markup("studio.summary.restart")</a>
+            </div>
+        }
+        else
+        {
+            <div class="summary-head">
+                <span class="landing-eyebrow"><AcIcon Name="sparkle" Size="16" /> @L.Markup("studio.summary.eyebrow")</span>
+                <h1 class="summary-title">@L.Markup("studio.summary.title")</h1>
+                <p class="summary-sub">@L.Markup("studio.summary.sub")</p>
+            </div>
+
+            <div class="summary-grid">
+                <article class="summary-brief">
+                    <div class="summary-brief-head">
+                        <div class="summary-avatar" style="@(string.IsNullOrEmpty(brief.Color) ? "" : $"--brief-color:{brief.Color};")">@initial</div>
+                        <div>
+                            <div class="summary-brief-label">@L.Markup("studio.summary.brief_label")</div>
+                            <h2>@(string.IsNullOrEmpty(brief.StoreName) ? L["studio.summary.unnamed_store"] : brief.StoreName)</h2>
+                        </div>
+                        <a class="summary-edit" href="/#landing-design-prompt"><AcIcon Name="edit" Size="14" /> @L.Markup("studio.summary.edit")</a>
+                    </div>
+
+                    <div class="summary-prompt">
+                        <span class="summary-prompt-mark">“</span>
+                        <p>@brief.Prompt</p>
+                    </div>
+
+                    <dl class="summary-facts">
+                        @if (!string.IsNullOrEmpty(brief.Kind))
+                        {
+                            <div><dt>@L.Markup("studio.summary.fact_kind")</dt><dd>@KindLabel(brief.Kind)</dd></div>
+                        }
+                        @if (!string.IsNullOrEmpty(brief.City))
+                        {
+                            <div><dt>@L.Markup("studio.summary.fact_city")</dt><dd>@brief.City</dd></div>
+                        }
+                        @if (!string.IsNullOrEmpty(brief.Tagline))
+                        {
+                            <div><dt>@L.Markup("studio.summary.fact_tagline")</dt><dd>@brief.Tagline</dd></div>
+                        }
+                        @if (!string.IsNullOrEmpty(brief.Audience))
+                        {
+                            <div><dt>@L.Markup("studio.summary.fact_audience")</dt><dd>@brief.Audience</dd></div>
+                        }
+                        @if (!string.IsNullOrEmpty(brief.Goal))
+                        {
+                            <div><dt>@L.Markup("studio.summary.fact_goal")</dt><dd>@brief.Goal</dd></div>
+                        }
+                        @if (!string.IsNullOrEmpty(brief.Color))
+                        {
+                            <div>
+                                <dt>@L.Markup("studio.summary.fact_color")</dt>
+                                <dd><span class="summary-swatch" style="--brief-color:@brief.Color;"></span><span dir="ltr">@brief.Color</span></dd>
+                            </div>
+                        }
+                    </dl>
+
+                    <div class="summary-steps">
+                        <div class="summary-step"><span>1</span><div><strong>@L.Markup("studio.summary.step1_title")</strong><small>@L.Markup("studio.summary.step1_body")</small></div></div>
+                        <div class="summary-step"><span>2</span><div><strong>@L.Markup("studio.summary.step2_title")</strong><small>@L.Markup("studio.summary.step2_body")</small></div></div>
+                        <div class="summary-step"><span>3</span><div><strong>@L.Markup("studio.summary.step3_title")</strong><small>@L.Markup("studio.summary.step3_body")</small></div></div>
+                    </div>
+                </article>
+
+                <aside class="summary-auth">
+                    <div class="summary-auth-badge"><AcIcon Name="shield" Size="20" /></div>
+                    <h2>@L.Markup("studio.summary.auth_title")</h2>
+                    <p class="summary-auth-sub">@L.Markup("studio.summary.auth_sub")</p>
+
+                    @if (signedIn)
+                    {
+                        <a class="st-btn st-btn-primary st-btn-block st-btn-lg" href="@afterAuth">
+                            @L.Markup("studio.summary.continue_agent") ←
+                        </a>
+                        <p class="summary-auth-note">@L.Markup("studio.summary.signed_in_note")</p>
+                    }
+                    else
+                    {
+                        @if (googleReady)
+                        {
+                            <a class="st-btn st-btn-google st-btn-block st-btn-lg" href="@($"/studio/auth/google/start?next={Uri.EscapeDataString(afterAuth)}")">
+                                <span class="google-mark">G</span> @L.Markup("studio.auth.google_button")
+                            </a>
+                        }
+                        @if (googleReady && emailReady)
+                        {
+                            <div class="summary-or"><span>@L.Markup("studio.auth.or")</span></div>
+                        }
+                        @if (emailReady)
+                        {
+                            <form method="post" action="/studio/auth/email/login" class="summary-email-form">
+                                <input type="hidden" name="next" value="@afterAuth" />
+                                <label class="st-label" for="summary-email">@L.Markup("studio.auth.email_label")</label>
+                                <input id="summary-email" name="email" type="email" inputmode="email" required maxlength="254"
+                                       class="st-input" placeholder="name@example.com" dir="ltr" autocomplete="email" />
+                                <button type="submit" class="st-btn st-btn-primary st-btn-block st-btn-lg">
+                                    @L.Markup("studio.summary.send_email_code")
+                                </button>
+                            </form>
+                        }
+                        @if (!googleReady && !emailReady)
+                        {
+                            <a class="st-btn st-btn-primary st-btn-block st-btn-lg" href="@($"/studio/auth?next={Uri.EscapeDataString(afterAuth)}")">
+                                @L.Markup("studio.summary.go_auth") ←
+                            </a>
+                        }
+                        <p class="summary-auth-note">@L.Markup("studio.auth.terms_note")</p>
+                    }
+                    <div class="summary-trust">
+                        <span><AcIcon Name="check-circle" Size="14" /> @L.Markup("studio.summary.trust_draft")</span>
+                        <span><AcIcon Name="check-circle" Size="14" /> @L.Markup("studio.summary.trust_review")</span>
+                    </div>
+                </aside>
+            </div>
+        }
+    </section>
+</div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "draft")] public string? Draft { get; set; }
+    StudioDesignBrief? brief;
+
+    protected override void OnInitialized()
+    {
+        brief = Drafts.TryPeekBrief(Draft);
+    }
+
+    string KindLabel(string kind) => kind switch
+    {
+        "products" => L["studio.summary.kind_products"],
+        "services" => L["studio.summary.kind_services"],
+        "marketplace" => L["studio.summary.kind_marketplace"],
+        "digital" => L["studio.summary.kind_digital"],
+        _ => kind,
+    };
+}

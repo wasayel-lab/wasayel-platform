@@ -2,6 +2,7 @@
 @inject Services.Incubator.StudioAuth Auth
 @inject NavigationManager Nav
 @inject IServiceProvider Sp
+@inject Services.Incubator.StudioGoogleConfig Google
 @using ACommerce.Templates.Customer.Marketplace.Services.Incubator
 @inject L L
 
@@ -28,6 +29,7 @@
         var subject = active is { } shown
             ? Services.LoginStageQuery.SubjectFor(Services.Incubator.StudioAuth.Tenant, Attempt, StudioAuthDoor.Kind(shown), isEmail ? Email : Phone)
             : isEmail ? Email : Phone;
+        var googleReady = Google.IsConfigured;
     }
     @if (redirect)
     {
@@ -49,7 +51,7 @@
                     </div>
                 </div>
 
-                @if (active is null)
+                @if (active is null && !googleReady)
                 {
                     @* لا قَناةَ مُسَجَّلَة — إنتاجٌ بِلا مُزَوِّدٍ مَضبوط.
                        لافِتَةٌ بِلا نَموذَج، نَفسُ شَكلِ صَفحَةِ دُخولِ
@@ -112,7 +114,7 @@
                 else
                 {
                     <h1 class="auth-title">@L.Markup("studio.auth.login_title")</h1>
-                    <p class="auth-sub">@L.Markup(isEmail ? "studio.auth.login_sub_email" : "studio.auth.login_sub")</p>
+                    <p class="auth-sub">@L.Markup(active is null ? "studio.auth.login_sub_google" : isEmail ? "studio.auth.login_sub_email" : "studio.auth.login_sub")</p>
 
                     @if (offered.Count > 1)
                     {
@@ -141,7 +143,7 @@
                         </div>
                     }
 
-                    @if (isEmail)
+                    @if (active is not null && isEmail)
                     {
                         <form method="post" action="/studio/auth/email/login">
                             @if (!string.IsNullOrEmpty(SafeNext))
@@ -160,7 +162,7 @@
                             </button>
                         </form>
                     }
-                    else
+                    else if (active is not null)
                     {
                         <form method="post" action="/studio/auth/login">
                             @if (!string.IsNullOrEmpty(SafeNext))
@@ -177,6 +179,16 @@
                                 @L.Markup("studio.auth.send_code")
                             </button>
                         </form>
+                    }
+                    @if (googleReady)
+                    {
+                        @if (active is not null)
+                        {
+                            <div class="auth-or"><span>@L.Markup("studio.auth.or")</span></div>
+                        }
+                        <a class="st-btn st-btn-google st-btn-block st-btn-lg" href="@GoogleStartUrl">
+                            <span class="google-mark">G</span> @L.Markup("studio.auth.google_button")
+                        </a>
                     }
                     <p class="auth-terms-note">
                         @L.Markup("studio.auth.terms_note")
@@ -206,6 +218,7 @@
     string SafeNext => Services.LocalRedirect.Resolve(Next, "");
     string Destination => Services.LocalRedirect.Resolve(Next, "/studio");
     string NextSuffix => string.IsNullOrEmpty(SafeNext) ? "" : "&next=" + Uri.EscapeDataString(SafeNext);
+    string GoogleStartUrl => "/studio/auth/google/start" + (string.IsNullOrEmpty(SafeNext) ? "" : "?next=" + Uri.EscapeDataString(SafeNext));
 
     /// <summary>القَناةُ المُسَجَّلَةُ فِعلاً — و<c>null</c> يَعني «لَم
     /// تُسَجَّل» لا «مُعَطَّلَة»: القَرارُ وَقَعَ في <c>Program.cs</c> عَبر
@@ -232,6 +245,11 @@
         "send_failed"       => L["studio.auth.send_failed"],
         "phone_unavailable" => L["studio.auth.phone_unavailable"],
         "email_unavailable" => L["studio.auth.email_unavailable"],
+        "google_unavailable" => L["studio.auth.google_unavailable"],
+        "google_failed"      => L["studio.auth.google_failed"],
+        "google_state"       => L["studio.auth.google_state"],
+        "google_email"       => L["studio.auth.google_email"],
+        "google_email_unverified" => L["studio.auth.google_email_unverified"],
         _                   => null
     };
 }

@@ -1,0 +1,54 @@
+@page "/studio/auth/google/callback"
+@using ACommerce.Templates.Customer.Marketplace.Services.Incubator
+@inject StudioGoogleConfig Google
+@inject StudioGoogleStateStore States
+@inject L L
+
+<div class="studio-root">
+    <div class="auth-wrap">
+        <div class="auth-shell">
+            <a class="auth-home" href="/" aria-label="@(L["shell.seo.site_name"])">
+                <img src="_content/ACommerce.Templates.Customer.Marketplace/brand/wasayel-lockup-color.svg"
+                     alt="@L["shell.seo.site_name"]" class="auth-brand-logo" height="36" />
+            </a>
+            <div class="auth-card google-callback">
+                <div class="auth-logo">
+                    <div class="auth-logo-mark"><AcIcon Name="mail" Size="24" /></div>
+                </div>
+                @if (!string.IsNullOrEmpty(ProviderError) || !Valid || !Google.IsConfigured)
+                {
+                    <h1 class="auth-title">@L.Markup("studio.auth.login_title")</h1>
+                    <p class="auth-sub">@L.Markup("studio.auth.google_failed")</p>
+                    <a class="st-btn st-btn-primary st-btn-block st-btn-lg" href="@ErrorUrl">
+                        @L.Markup("studio.auth.google_retry")
+                    </a>
+                }
+                else
+                {
+                    <h1 class="auth-title">@L.Markup("studio.auth.google_connecting")</h1>
+                    <p class="auth-sub">@L.Markup("studio.auth.google_connecting_sub")</p>
+                    <form id="google-complete" method="post" action="/studio/auth/google/complete" class="google-callback-form">
+                        <input type="hidden" name="state" value="@State" />
+                        <input type="hidden" name="code" value="@Code" />
+                        <button type="submit" class="st-btn st-btn-primary st-btn-block st-btn-lg">
+                            @L.Markup("studio.auth.google_continue")
+                        </button>
+                    </form>
+                    <script>document.getElementById('google-complete')?.submit();</script>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "state")] public string? State { get; set; }
+    [SupplyParameterFromQuery(Name = "code")] public string? Code { get; set; }
+    [SupplyParameterFromQuery(Name = "error")] public string? ProviderError { get; set; }
+
+    bool Valid => States.Peek(State) is not null && !string.IsNullOrWhiteSpace(Code);
+    string ErrorUrl => "/studio/auth?err=" + (
+        !Google.IsConfigured ? StudioGoogleAuth.ErrorUnavailable
+        : !string.IsNullOrEmpty(ProviderError) ? StudioGoogleAuth.ErrorFailed
+        : StudioGoogleAuth.ErrorState);
+}

@@ -59,6 +59,59 @@
             </div>
         }
 
+        <section class="agent-console">
+            <div class="agent-console-main">
+                <span class="agent-console-eyebrow"><span class="agent-live-dot"></span><AcIcon Name="sparkle" Size="16" /> @L.Markup("studio.home.agent_console_eyebrow")</span>
+                <h1 class="agent-console-title">@L.Markup("studio.home.agent_console_title")</h1>
+                <p class="agent-console-sub">@L.Markup("studio.home.agent_console_sub")</p>
+                @if (AgentSwitch.Enabled && StudioAgentDoor.Opens(Agent.IsConfigured, studioSignedIn))
+                {
+                    <form class="agent-console-form" method="post" action="/studio/design/start">
+                        <label class="sr-only" for="agent-console-prompt">@L.Markup("studio.home.agent_console_ph")</label>
+                        <input id="agent-console-prompt" name="prompt" type="text" required maxlength="1500"
+                               class="st-input agent-console-input" placeholder="@L["studio.home.agent_console_ph"]" />
+                        <button type="submit" class="st-btn st-btn-primary agent-console-send">
+                            <AcIcon Name="message" Size="16" /> @L.Markup("studio.home.agent_console_submit")
+                        </button>
+                    </form>
+                    <div class="agent-console-chips">
+                        <a class="agent-chip" href="/studio/new"><AcIcon Name="store" Size="14" /> @L.Markup("studio.home.command_new")</a>
+                        @if (myApps is { Count: > 0 })
+                        {
+                            <a class="agent-chip" href="@($"/studio/apps/{myApps[0].Slug}")"><AcIcon Name="settings" Size="14" /> @L.Markup("studio.home.command_edit")</a>
+                        }
+                        <a class="agent-chip" href="/#landing-design-prompt"><AcIcon Name="sparkle" Size="14" /> @L.Markup("studio.home.command_design")</a>
+                    </div>
+                }
+                else
+                {
+                    <div class="agent-console-locked"><AcIcon Name="shield" Size="16" /> @L.Markup("studio.home.agent_console_locked")</div>
+                    <div class="agent-console-chips">
+                        <a class="agent-chip" href="/studio/new"><AcIcon Name="store" Size="14" /> @L.Markup("studio.home.command_new")</a>
+                    </div>
+                }
+                <div class="agent-console-meta">
+                    <span><AcIcon Name="check-circle" Size="14" /> @L.Markup("studio.home.agent_console_review")</span>
+                    <span><AcIcon Name="settings" Size="14" /> @L.Markup("studio.home.agent_console_steps")</span>
+                    <span><AcIcon Name="store" Size="14" /> @L.Markup("studio.home.agent_console_store")</span>
+                </div>
+            </div>
+            <aside class="agent-panel">
+                <div class="agent-panel-head">
+                    <span class="agent-panel-avatar"><AcIcon Name="sparkle" Size="18" /></span>
+                    <div>
+                        <strong>@L.Markup("studio.home.agent_panel_title")</strong>
+                        <span class="agent-panel-status"><i></i> @L.Markup("studio.home.agent_panel_ready")</span>
+                    </div>
+                </div>
+                <div class="agent-panel-bubble">@L.Markup("studio.home.agent_panel_line1")</div>
+                <div class="agent-panel-steps">
+                    <span><AcIcon Name="check-circle" Size="14" /> @L.Markup("studio.home.agent_panel_line2")</span>
+                    <span><AcIcon Name="check-circle" Size="14" /> @L.Markup("studio.home.agent_panel_line3")</span>
+                </div>
+            </aside>
+        </section>
+
         <div class="studio-page-head">
             <h1>@Greeting</h1>
             <p>@L.Markup("studio.home.home_sub")</p>

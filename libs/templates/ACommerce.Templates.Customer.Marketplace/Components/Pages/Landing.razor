@@ -54,6 +54,7 @@
     </nav>
 
     <section class="landing-hero">
+        <div class="landing-orbs" aria-hidden="true"><span></span><span></span><span></span></div>
         @* ‏(‏2026-11-07، الموجَة ١٣ W13-1·٤ — ADR-049 §٨) النَصُّ بِلا ذَكاءٍ اصطِناعيٍّ ولا دَعوى غَيرِ مَقيسَة، والتَموضُعُ «مَن يَجمَعُ بائِعي غَيرِه ويَملِكُ
            جُمهوراً يَبيعُ لَه»؛ والدَعوَةُ رابِطٌ إلى استِمارَةِ الإنشاءِ لِلزائِرِ والمُسَجَّلِ مَعاً — الزائِرُ يَدخُلُ أَوَّلاً ثُمَّ يَبلُغُها (`StudioStoreCreate.AfterSignIn`). *@
         <span class="landing-eyebrow"><AcIcon Name="store" Size="16" /> @L.Markup("landing.hero.eyebrow")</span>
@@ -76,6 +77,52 @@
             <textarea id="landing-design-prompt" name="prompt" rows="3" required maxlength="1500"
                       class="st-input landing-composer-input"
                       placeholder="@L["landing.composer.placeholder"]"></textarea>
+            <div class="landing-brief-grid">
+                <div class="landing-brief-field">
+                    <label for="landing-store-name">@L.Markup("studio.design.store_name")</label>
+                    <input id="landing-store-name" name="store_name" type="text" maxlength="60"
+                           class="st-input" placeholder="@L["studio.design.store_name_ph"]" />
+                </div>
+                <div class="landing-brief-field">
+                    <label for="landing-kind">@L.Markup("studio.design.kind")</label>
+                    <select id="landing-kind" name="kind" class="st-input">
+                        <option value="">@L.Markup("studio.design.kind_ph")</option>
+                        <option value="products">@L.Markup("studio.summary.kind_products")</option>
+                        <option value="services">@L.Markup("studio.summary.kind_services")</option>
+                        <option value="marketplace">@L.Markup("studio.summary.kind_marketplace")</option>
+                        <option value="digital">@L.Markup("studio.summary.kind_digital")</option>
+                    </select>
+                </div>
+                <div class="landing-brief-field">
+                    <label for="landing-city">@L.Markup("studio.design.city")</label>
+                    <input id="landing-city" name="city" type="text" maxlength="40"
+                           class="st-input" placeholder="@L["studio.design.city_ph"]" />
+                </div>
+                <div class="landing-brief-field landing-brief-color">
+                    <label for="landing-color">@L.Markup("studio.design.color")</label>
+                    <input id="landing-color" name="color" type="color" value="#198754" class="st-input landing-color-input" />
+                </div>
+            </div>
+            <details class="landing-brief-more">
+                <summary>@L.Markup("studio.design.more")</summary>
+                <div class="landing-brief-grid">
+                    <div class="landing-brief-field landing-brief-wide">
+                        <label for="landing-tagline">@L.Markup("studio.design.tagline")</label>
+                        <input id="landing-tagline" name="tagline" type="text" maxlength="140"
+                               class="st-input" placeholder="@L["studio.design.tagline_ph"]" />
+                    </div>
+                    <div class="landing-brief-field">
+                        <label for="landing-audience">@L.Markup("studio.design.audience")</label>
+                        <input id="landing-audience" name="audience" type="text" maxlength="120"
+                               class="st-input" placeholder="@L["studio.design.audience_ph"]" />
+                    </div>
+                    <div class="landing-brief-field">
+                        <label for="landing-goal">@L.Markup("studio.design.goal")</label>
+                        <input id="landing-goal" name="goal" type="text" maxlength="160"
+                               class="st-input" placeholder="@L["studio.design.goal_ph"]" />
+                    </div>
+                </div>
+            </details>
             <div class="landing-composer-row">
                 <span class="landing-composer-hint">@L.Markup("landing.composer.hint")</span>
                 <button type="submit" class="st-btn st-btn-primary">
@@ -86,6 +133,55 @@
 
         @* ‏(‏2026-11-07، الموجَة ١٣ W13-1·٥ — ADR-049 §٢) خَرَجَت مِن هُنا استِمارَةُ الفِكرَةِ وأَمثِلَتُها ونَصُّ بابِ التَحليلِ المُغلَق: لا تَحليلَ في رِحلَةِ
            رائِدِ الأَعمال، والدَعوَةُ أَعلاه تَقودُ إلى استِمارَةِ الإنشاء. *@
+    </section>
+
+    <section class="landing-flow">
+        <div class="landing-flow-head">
+            <span class="landing-eyebrow"><AcIcon Name="sparkle" Size="16" /> @L.Markup("landing.hero.live")</span>
+            <h2>@L.Markup("landing.flow.title")</h2>
+        </div>
+        <div class="landing-flow-grid">
+            <article class="landing-flow-card">
+                <span class="landing-flow-num">1</span>
+                <div class="landing-flow-icon"><AcIcon Name="message" Size="24" /></div>
+                <h3>@L.Markup("landing.flow.step1_title")</h3>
+                <p>@L.Markup("landing.flow.step1_body")</p>
+            </article>
+            <article class="landing-flow-card">
+                <span class="landing-flow-num">2</span>
+                <div class="landing-flow-icon"><AcIcon Name="file" Size="24" /></div>
+                <h3>@L.Markup("landing.flow.step2_title")</h3>
+                <p>@L.Markup("landing.flow.step2_body")</p>
+            </article>
+            <article class="landing-flow-card">
+                <span class="landing-flow-num">3</span>
+                <div class="landing-flow-icon"><AcIcon Name="trending-up" Size="24" /></div>
+                <h3>@L.Markup("landing.flow.step3_title")</h3>
+                <p>@L.Markup("landing.flow.step3_body")</p>
+            </article>
+        </div>
+        <div class="landing-preview">
+            <div class="landing-preview-bar">
+                <span class="landing-preview-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="landing-preview-title">@L.Markup("landing.preview.title")</span>
+                <span class="landing-preview-status"><i></i> @L.Markup("landing.preview.status")</span>
+            </div>
+            <div class="landing-preview-body">
+                <div class="preview-msg preview-msg-user">
+                    <span class="preview-avatar"><AcIcon Name="user" Size="16" /></span>
+                    <p>@L.Markup("landing.preview.user")</p>
+                </div>
+                <div class="preview-msg preview-msg-agent">
+                    <span class="preview-avatar"><AcIcon Name="sparkle" Size="16" /></span>
+                    <p>@L.Markup("landing.preview.agent")</p>
+                </div>
+                <div class="preview-actions">
+                    <span><AcIcon Name="check-circle" Size="14" /> @L.Markup("landing.preview.action1")</span>
+                    <span><AcIcon Name="check-circle" Size="14" /> @L.Markup("landing.preview.action2")</span>
+                    <span><AcIcon Name="check-circle" Size="14" /> @L.Markup("landing.preview.action3")</span>
+                </div>
+            </div>
+        </div>
     </section>
 
     <section class="landing-features">

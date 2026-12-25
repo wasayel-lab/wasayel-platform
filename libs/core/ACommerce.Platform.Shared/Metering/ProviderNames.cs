@@ -67,6 +67,9 @@ public static class ProviderNames
     /// <c>ProviderCatalogTests</c>).</summary>
     public const string Oto = "oto";
 
+    /// <summary>دُخولُ الاستوديو بِحِسابِ Google — تَبديلُ رَمزِ التَفويضِ وَقِراءَةُ المِلَفِّ الشَخصِيِّ (<c>StudioGoogleAuth</c>).</summary>
+    public const string Google = "google";
+
     /// <summary>‏(‏2026-11-12، W13-6·١٥) خَلفِيَّةُ النَموذَجِ عِندَ Anthropic (<c>AnthropicBackend</c>).</summary>
     public const string Anthropic = "anthropic";
 

@@ -46,6 +46,8 @@ public class PrivacyShareInventoryTests(ITestOutputHelper output)
         ["S3FileStorage"]         = "platform.privacy.share_files",
         // ‏(‏2026-12-22) رِباطُ النِطاقاتِ المُخَصَّصَةِ: يَستَلِمُ Cloudflare اِسمَ النِطاقِ الَّذي أَدخَلَه صاحِبُ المَتجَرِ لِإِنشاءِ المُضيفِ المُخَصَّصِ وَشَهادَةِ SSL.
         ["CloudflareDomainsProvider"] = "platform.privacy.share_domains",
+        // ‏(2026-12-25) تَسجيلُ الدُخولِ بِـGoogle: يَستَلِمُ Google رَمزَ التَفويضِ وَيُرسِلُ إلَيهِ المِلَفَّ الشَخصِيَّ (الاسمُ وَالبَريدُ المُؤَكَّد).
+        ["StudioGoogleAuth"] = "platform.privacy.share_google",
     };
 
     /// <summary>عَميلٌ صادِرٌ لا يُسَمّيه نَصُّ السِياسَةِ اليَوم — بِسَبَبِه، وصِياغَتُه قَرارُ المالِك («ب» W8-4 · ٥).
@@ -155,14 +157,14 @@ public class PrivacyShareInventoryTests(ITestOutputHelper output)
     /// المُتَصَفِّحِ والاستِضافَةُ ومَخزَنُ الصُوَرِ بَعدَ الناقِل، والسِتُّ القَديمَةُ بِتَرتيبِها. والمِفتاحُ قَد يَحمِلُ وُسَطاءَ فَيُقرَأُ حَتّى الفاصِلَة.
     /// ونَصُّ الناقِلِ لَم يُمَسّ — يُقاسُ أَدناهُ كَما كان.</summary>
     [Fact]
-    public void The_privacy_share_list_renders_twelve_keys_and_pins_no_party_unnamed()
+    public void The_privacy_share_list_renders_thirteen_keys_and_pins_no_party_unnamed()
     {
         var page = PrivacyPage();
         var keys = Regex.Matches(page, @"@doc\.Markup\(""(?<k>platform\.privacy\.share_\w+)""[,)]").Select(m => m.Groups["k"].Value).ToList();
         output.WriteLine($"مَفاتيحُ share_* في /privacy: {keys.Count} ({string.Join(", ", keys)}) · مُثَبَّتونَ غَيرَ مُسَمَّين: {PinnedUnlisted.Count}");
         Assert.Equal(new[]
         {
-            "platform.privacy.share_otp", "platform.privacy.share_nafath", "platform.privacy.share_payment", "platform.privacy.share_gateway",
+            "platform.privacy.share_otp", "platform.privacy.share_google", "platform.privacy.share_nafath", "platform.privacy.share_payment", "platform.privacy.share_gateway",
             "platform.privacy.share_carrier", "platform.privacy.share_llm", "platform.privacy.share_push", "platform.privacy.share_hosting",
             "platform.privacy.share_domains", "platform.privacy.share_files", "platform.privacy.share_fonts", "platform.privacy.share_maps", "platform.privacy.share_legal",
         }, keys);
