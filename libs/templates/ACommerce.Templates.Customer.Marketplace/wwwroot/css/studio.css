@@ -1058,6 +1058,7 @@
     .agent-console { grid-template-columns: 1fr; }
 }
 @media (max-width: 860px) {
+    .studio-root .studio-sidebar { box-sizing: border-box; }
     .landing-brief-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
     .landing-brief-color { grid-column: 1 / -1; max-width: 160px; }
 }
