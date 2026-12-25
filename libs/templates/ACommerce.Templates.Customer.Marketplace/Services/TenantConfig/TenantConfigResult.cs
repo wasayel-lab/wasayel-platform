@@ -113,6 +113,10 @@ public static class TenantConfigCodes
 
     /// <summary><b>دَورٌ يَدخُلُ المَتجَرَ ومُضيفُه (<c>{slug}-{rolehost}</c>) اسمُ مَتجَرٍ قائِم</b> (‏2026-11-07، ADR-050 §٤ · W13-4·C2b·4 — <see cref="RoleHostCollision"/>).
     /// يَقولُه السَطحانِ مِن القامُوس (<c>roles.save.err_role_host_taken</c>).</summary>
+    /// <summary>تغطية جغرافية هزيلة لا تصلح لمتجر إنتاجي — أقل من الحد الأدنى من المدن والأحياء.</summary>
+    public const string RegionsSparse = "regions_sparse";
+
+    /// <summary>دَورٌ يَدخُلُ المَتجَرَ ومُضيفُه (<c>{slug}-{rolehost}</c>) اسمُ مَتجَرٍ قائِم</summary>
     public const string RoleHostTaken = "role_host_taken";
     public const string RoleLimitTrial = "role_limit_trial";
 
@@ -133,6 +137,7 @@ public static class TenantConfigCodes
         NameTooLong, TagLineTooLong, CityTooLong,   // ‏2026-11-07، W13-1·SEC2-C1-2
         RoleHostTaken,   // ‏2026-11-07، W13-4·C2b·4
         RoleLimitTrial,
+        RegionsSparse,
         DomainInvalid, DomainManaged, DomainTaken, DomainNotSet, DomainUnavailable, DomainCloudflareError,
     };
 }

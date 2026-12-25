@@ -141,6 +141,8 @@ public static class RegionsSaveService
     {
         var (cities, code) = Parse(r.Raw);
         if (code is not null) return TenantConfigResult.Reject(code);
+        if (!RegionsCoverage.IsProductionReady(cities!))
+            return TenantConfigResult.Reject(TenantConfigCodes.RegionsSparse);
 
         var existing = await session.Query<ImportedRecord>()
             .Where(x => x.Table == Table).ToListAsync(ct);

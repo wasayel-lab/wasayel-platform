@@ -31,6 +31,7 @@
             @if (Saved == "1")     { <div class="st-chip st-chip-success" style="margin-bottom:14px;"><AcIcon Name="check" Size="14" /> @L.Markup("studio.app.saved")</div> }
             @if (Err == "empty")   { <div class="st-chip st-chip-danger"  style="margin-bottom:14px;">@L.Markup("studio.app_regions.err_empty")</div> }
             @if (Err == "bad_format")  { <div class="st-chip st-chip-danger"  style="margin-bottom:14px;">@L.Markup("studio.app_regions.err_format")</div> }
+            @if (Err == "regions_sparse") { <div class="st-chip st-chip-danger"  style="margin-bottom:14px;">@L.Markup("studio.app_regions.err_sparse")</div> }
 
             <form method="post" action="@($"/studio/apps/{Slug}/regions/save")" id="regions-form" class="st-card">
                 <p style="color:var(--st-muted);font-size:13px;margin:0 0 14px;">@((MarkupString)"\n                    ")@L.Markup("studio.app_regions.hint_before") Enter @L.Markup("studio.app_regions.hint_after")@((MarkupString)"\n                ")

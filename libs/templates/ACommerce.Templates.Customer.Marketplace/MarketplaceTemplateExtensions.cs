@@ -2517,7 +2517,7 @@ public static class MarketplaceTemplateExtensions
                 // StudioOwnershipSeeder لِأَوَّل مُستَخدِم — أَيّاً كانَ.
                 OwnerUserId = creator.User!.Id
             });
-            try { await s.SaveChangesAsync(); }
+            try { await s.SaveChangesAsync(); await Services.TenantConfig.RegionsCatalogProvisioner.EnsureNewStoreAsync(store, slug); }
             catch (JasperFx.DocumentAlreadyExistsException) { return Results.Redirect(Back("slug_taken")); }
             return Results.Redirect($"/admin");
         }).DisableAntiforgery();
@@ -4406,7 +4406,7 @@ public static class MarketplaceTemplateExtensions
             // يَبقى رَدّاً قَبلَ قِراءَةِ حَقل.
             var tenant = await factory.CreateAsync(form.Slug, form.Name, form.Color, form.TagLine, city: "",
                 pattern: "", sector: "", authChannel: channel, ownerId: ownerId, sourceAnalysisId: null, write: false); await tier.PrepareTrialTenantAsync(ownerId, tenant);
-            var birth = await tier.RecordStoreBuiltAsync(ownerId, s => s.Insert(tenant)); if (birth.Outcome == Services.Incubator.StudioTierService.StoreBirthOutcome.Born) await tier.EnsureTrialPlanAsync(ownerId, form.Slug);
+            var birth = await tier.RecordStoreBuiltAsync(ownerId, s => s.Insert(tenant)); if (birth.Outcome == Services.Incubator.StudioTierService.StoreBirthOutcome.Born) { await tier.EnsureTrialPlanAsync(ownerId, form.Slug); await Services.TenantConfig.RegionsCatalogProvisioner.EnsureNewStoreAsync(http.RequestServices.GetRequiredService<IDocumentStore>(), form.Slug); }
             if (birth.Outcome != Services.Incubator.StudioTierService.StoreBirthOutcome.Born && await factory.RepeatOfAsync(ownerId, form) is { } ownStore)
                 return Results.Redirect(ownStore);
             return birth.Outcome switch

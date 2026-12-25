@@ -394,6 +394,21 @@ await using (var scope = app.Services.CreateAsyncScope())
     await ACommerce.Templates.Customer.Marketplace.Services.TenantConfig
         .TenantAdminRolePolicy.BackfillAsync(docStore);
 
+    if (!isDev)
+    {
+        try
+        {
+            var regionsBackfilled = await ACommerce.Templates.Customer.Marketplace.Services.TenantConfig
+                .RegionsCatalogProvisioner.BackfillAsync(docStore);
+            if (regionsBackfilled > 0)
+                app.Logger.LogInformation("[regions-catalog] stores={Stores}", regionsBackfilled);
+        }
+        catch (Exception ex)
+        {
+            app.Logger.LogWarning(ex, "[regions-catalog] backfill failed");
+        }
+    }
+
     // بَيانات اختِبار لِفَحص Layer 6 — لا تَعمَل في الإنتاج. تُفَعَّل
     // بِـ ENV TEST_DATA_SEED=1، وإلّا تُتَجاوَز.
     if (Environment.GetEnvironmentVariable("TEST_DATA_SEED") == "1")

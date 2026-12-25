@@ -19,6 +19,7 @@
     <EmbeddedResource Include="Data\saudi-cost-benchmarks.json" />
     <EmbeddedResource Include="Data\saudi-startup-failures.json" />
     <EmbeddedResource Include="Data\acommerce-capabilities.md" />
+    <EmbeddedResource Include="Data\saudi-regions.json" />
 
     <!-- جَدوَلُ أَسعارِ نَماذِجِ اللُغَة — **بَياناتٌ لا كود**: السِعرُ
          يُغَيِّرُه المُزَوِّدُ لا نَحن، وسِعرٌ مَحبوسٌ في كودٍ يَحتاجُ

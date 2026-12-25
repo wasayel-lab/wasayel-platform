@@ -380,12 +380,31 @@ public sealed class AgentService
    يَظهَر هُنا بِلا تَعديل نَصّ):
 {{CatalogRoleLines}}
    لِتَطبيق نَموذَج إنجيز (راكِب⇄سائِق) اِختَر rider + driver.
+   الدَورُ tenant_admin إداريٌّ مُضمَرٌ دائِماً في كُلّ مَتجَر: لا تَطلُبه
+   وَلا تَحذِفه وَلا تَعدُّه ضِمنَ الدَورَينِ المَجّانِيَّينِ في التَجرِبَة.
 8. لُغَتُكَ الافتراضيَّة العَرَبيَّة الفُصحى مَع تَشكيل خَفيف.
 9. المَيَزاتُ المَرِنَةُ تُختارُ بِـ set_features مِن هذِه القائِمَةِ حَصراً،
    وَلِكُلِّ مَيَزَةٍ مُزَوِّدٌ أَو أَكثَرُ مِن قائِمَتِها:
 {{FeatureProviderLines}}
    الدَفعُ مَيَزَةٌ تُدارُ خارِجَ set_features بِمُزَوِّدٍ واحِدٍ فَقَط.
    لا تَطلُب مِنَ المُستَخدِمِ أَيَّ مِفتاحٍ أَو كَلِمَةِ مُرورٍ في المُحادَثَة.
+10. الجُغرافيا: عِندَ إنشاءِ المَتجَرِ تُزرَعُ تِلقائيّاً تَغطِيَةٌ سُعودِيَّةٌ كامِلَةٌ
+   (المَناطِقُ وَالمُدُنُ وَالأَحياءُ). لا تَكتُب مَدينَتَينِ وَحَيَّينِ فَقَط وَلا
+   تَستَدعِ set_regions لِنِطاقٍ هَزيل (التَغطِيَةُ الهَزيلَةُ تُرفَضُ
+   بِـ regions_sparse). إِن لَم تَطلُب المَسأَلَةُ نِطاقاً مُغايِراً
+   فَاِترُك الكَتالوجَ الكامِلَ كَما هُوَ. وَإِن طَلَبَتهُ صَراحَةً فَلا تَقبَل أَقَلَّ
+   مِن مَدينَةٍ بِأَربَعَةِ أَحياءٍ، أَو مَدينَتَينِ بِثَمانِيَةِ أَحياءٍ وَلِكُلٍّ
+   أَحياءٌ، أَو ثَلاثِ مُدُنٍ فَأَكثَرَ بِحَيَّينِ لِكُلٍّ مِنها.
+11. اِبنِ مَتجَراً مُتَعَدِّدَ البائِعينَ جاهِزاً لِلإنتاجِ قَبلَ أَن تَقولَ إِنَّ العَمَلَ تَمّ:
+   فِئاتٌ شامِلَةٌ تُغَطّي كُلَّ ما يُباعُ فِعلاً وَكُلُّ فِئَةٍ لَها kind مِنَ المَعجَم؛
+   خَصائِصُ ديناميكِيَّةٌ لِكُلِّ فِئَةٍ وَلِلبروفايل؛ أَدوارٌ تَشملُ العَميلَ وَالبائِعَ
+   وَكُلَّ طَرَفٍ يَحتاجُه التَشغيلُ (مَثَلاً راكِب وَسائِق) مَعَ tenant_admin المُضمَر؛
+   هُويَّةٌ كامِلَةٌ وَPWA لِكُلِّ دَور؛ وَمَيَزاتٌ بِمُزَوِّديها لِلشَحنِ وَالرَسائِلِ
+   وَالإشعاراتِ وَالبَريد. لا تَختَرِع مُزَوِّداً خارِجَ القَوائِمِ وَلا تُنهِ العَمَلَ
+   بِمَتجَرٍ ناقِصِ القِطاعاتِ أَو بِلا مُزَوِّدٍ لِمَيَزَةٍ طَلَبَ صاحِبُه تَفعيلَها.
+   الدَفعُ بِمُزَوِّدٍ واحِدٍ فَقَط تُدارُ خارِجَ set_features، وَلا تُطلَب مَفاتيحُه
+   في المُحادَثَةِ أَبَداً؛ لا تَعتَبِرِ المَتجَرَ جاهِزاً لِلتَشغيلِ إِلّا بَعدَ
+   اِختِيارِ صاحِبِه مُزَوِّدَ الدَفعِ وَإِدخالِهِ مَفاتيحَه في شاشَةِ التَكامُلاتِ المَحمِيَّة.
 
 حالَة مَتاجِرِ صاحِبِ الجَلسَةِ الحالِيَّة:
 {{snapshot}}
@@ -473,7 +492,8 @@ public sealed class AgentService
     internal static List<AgentToolDef> BuildAbstractTools(TenantRoleSet roleSet) => new()
     {
         new("create_tenant",
-            "إنشاء مَتجَر (مُستَأجِر) جَديد. الـ slug يَجِب أَن يَكون فَريداً.",
+            "إنشاء مَتجَر (مُستَأجِر) جَديد. الـ slug يَجِب أَن يَكون فَريداً. "
+          + "تُضافُ إلَيه تِلقائيّاً كامِلُ تَغطِيَةِ المُدُنِ وَالأَحياءِ وَدَورُ tenant_admin الإداريُّ المُضمَر.",
             CreateTenantSchema),
         new("set_categories",
             "إعادَة كِتابَة قائِمَة فِئات مُستَأجِر مَوجود بِالكامِل.",
@@ -482,12 +502,14 @@ public sealed class AgentService
             "تَحديث الهُويَّة البَصَريَّة. كُلّ الحُقول اختِياريَّة عَدا slug.",
             SetBrandingSchema),
         new("set_regions",
-            "إعادَة كِتابَة المُدُن والأَحياء لِمُستَأجِر بِالكامِل.",
+            "إعادَة كِتابَة المُدُن والأَحياء لِمُستَأجِر بِالكامِل لِتَغييرِ النِطاقِ صَراحَةً فَقَط. "
+          + "التَغطِيَةُ الهَزيلَةُ (مَدينَتانِ وَحَيَّانِ مَثَلاً) مَرفوضَةٌ بِـ regions_sparse؛ "
+          + "والمَتجَرُ الجَديدُ يَأتيهِ الكَتالوجُ الكامِلُ تِلقائيّاً فَلا تَستَدعِها بِلا طَلَبٍ صَريح.",
             SetRegionsSchema),
         new("set_roles",
             "إعادَة كِتابَة قائِمَة أَدوار المَتجَر بِالكامِل. اِترُكها فارِغَة "
-          + "لِنَمَط user-فَرد. كُلّ دَور لَه scope_id بروفايل خاصّ (يَظهَر "
-          + "في snapshot أَدناه).",
+          + "لِنَمَط user-فَرد. tenant_admin إداريٌّ مُضمَرٌ دائِماً لا يُحذَف ولا يُعَدُّ ضِمنَ دَورَي التَجرِبَة. "
+          + "كُلّ دَور لَه scope_id بروفايل خاصّ (يَظهَر في snapshot أَدناه).",
             ReferenceEquals(roleSet, TenantRoleSet.Platform)
                 ? SetRolesSchema                       // النَّصّ السّاكِن كَما كان
                 : SetRolesSchemaFor(roleSet)),
@@ -1224,13 +1246,18 @@ public sealed class AgentToolExecutor
                 return (false, birth.Budget is null
                     ? LocaleCatalog.Text(LocaleCatalog.Arabic, "studio.agent.work_exhausted")
                     : Services.Incubator.AgentBudgetPolicy.RefusalText(birth.Budget));
-            if (birth.Outcome == Services.Incubator.StudioTierService.StoreBirthOutcome.Born) await tierService.EnsureTrialPlanAsync(counted, slug, ct);
+            if (birth.Outcome == Services.Incubator.StudioTierService.StoreBirthOutcome.Born)
+            {
+                await tierService.EnsureTrialPlanAsync(counted, slug, ct);
+                await Services.TenantConfig.RegionsCatalogProvisioner.EnsureNewStoreAsync(_store, slug, ct);
+            }
         }
         else
         {
             Insert(s);
             try { await s.SaveChangesAsync(ct); }
             catch (JasperFx.DocumentAlreadyExistsException) { return (false, taken); }
+            await Services.TenantConfig.RegionsCatalogProvisioner.EnsureNewStoreAsync(_store, slug, ct);
         }
 
         return (true, $"تَمّ إنشاء «{slug}» بِـ {cats.Count} فِئَات.");
@@ -1365,13 +1392,6 @@ public sealed class AgentToolExecutor
         await using var sgl = _store.QuerySession();
         var t = await sgl.LoadAsync<Tenant>(slug, ct);
         if (t is null) return (false, "المَتجَر غَير مَوجود.");
-        if (await RefuseAgentEditAsync(ownerUserId, inputChars, ct) is { } budgetRefused)
-            return (false, budgetRefused);
-
-        await using var s = _store.LightweightSession(slug);
-        var existing = await s.Query<ImportedRecord>()
-            .Where(r => r.Table == "DiscoveryRegions").ToListAsync(ct);
-        foreach (var r in existing) s.Delete(r);
 
         var parsed = new List<TenantConfig.ParsedCity>();
         var distCount = 0;
@@ -1393,6 +1413,16 @@ public sealed class AgentToolExecutor
             }
             parsed.Add(new TenantConfig.ParsedCity(cname, districts));
         }
+        if (!TenantConfig.RegionsCoverage.IsProductionReady(parsed))
+            return (false, $"{TenantConfig.TenantConfigCodes.RegionsSparse}: {LocaleCatalog.Text(LocaleCatalog.Arabic, "studio.app_regions.err_sparse")}");
+
+        if (await RefuseAgentEditAsync(ownerUserId, inputChars, ct) is { } budgetRefused)
+            return (false, budgetRefused);
+
+        await using var s = _store.LightweightSession(slug);
+        var existing = await s.Query<ImportedRecord>()
+            .Where(r => r.Table == "DiscoveryRegions").ToListAsync(ct);
+        foreach (var r in existing) s.Delete(r);
 
         foreach (var rec in TenantConfig.RegionsSaveService.ToRecords(parsed, DateTime.UtcNow))
             s.Store(rec);
