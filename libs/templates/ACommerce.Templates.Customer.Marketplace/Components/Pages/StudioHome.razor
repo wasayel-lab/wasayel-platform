@@ -7,6 +7,8 @@
 @inject ACommerce.Kit.Payments.Providers.PayPal.PayPalGateway PayPal
 @using ACommerce.Templates.Customer.Marketplace.Services.Incubator
 @inject L L
+@using System.Globalization
+@using ACommerce.Kit.Culture
 @using ACommerce.Kit.Tenants
 
 @*
@@ -130,7 +132,7 @@
             <div class="st-card" style="background:var(--st-primary-50);border:1px solid var(--st-primary);margin-bottom:18px;">
                 <strong>@L.Markup("studio.trial.title")</strong>
                 <p style="margin:6px 0 0;font-size:13px;color:var(--st-muted);">@L.Markup("studio.trial.limits")</p>
-                <p style="margin:6px 0 0;font-size:13px;color:var(--st-muted);">@L.Format("studio.trial.ends_at", Culture.FormatTime(trialEnd, "yyyy-MM-dd"))</p>
+                <p style="margin:6px 0 0;font-size:13px;color:var(--st-muted);">@L.Format("studio.trial.ends_at", Day(trialEnd))</p>
                 <p style="margin:6px 0 0;font-size:13px;color:var(--st-muted);">@L.Markup("studio.trial.grace_note")</p>
                 <a class="st-btn st-btn-primary" style="margin-top:10px;" href="/pricing/checkout">@L.Markup("studio.trial.subscribe")</a>
             </div>
@@ -512,7 +514,7 @@
         if (PlanState(slug) != ACommerce.Kit.Subscriptions.TenantPlanState.Active) return null;
         if (!myPlans.TryGetValue(slug, out var p)) return null;
         var name = ACommerce.Kit.Subscriptions.PlatformPlanCatalog.Find(p.PlanId)?.LabelAr ?? p.PlanId;
-        return L.Format("studio.plan.active_line", name, p.ExpiresAt.ToString("yyyy-MM-dd"));
+        return L.Format("studio.plan.active_line", name, Day(p.ExpiresAt));
     }
 
     /// <summary>سَطرُ السِعرِ المُتَّفَقِ عَلَيه لِمَتجَرٍ — <c>TenantPlanPolicy.ShownPrice</c> مُنَسَّقاً بِـ<c>Money.Format</c> في قالِبِ
@@ -527,10 +529,12 @@
             : null;
     }
 
+    static string Day(DateTime at) => CultureTime.FormatTime(at, "yyyy-MM-dd", CultureTime.DefaultTimeZone, CultureInfo.InvariantCulture);
+
     string HiddenAtText(string slug)
     {
         myPlans.TryGetValue(slug, out var p);
-        return ACommerce.Kit.Subscriptions.TenantPlanPolicy.HiddenAt(p)?.ToString("yyyy-MM-dd") ?? "—";
+        return ACommerce.Kit.Subscriptions.TenantPlanPolicy.HiddenAt(p) is { } hidden ? Day(hidden) : "—";
     }
 
     bool TrialReplaced()

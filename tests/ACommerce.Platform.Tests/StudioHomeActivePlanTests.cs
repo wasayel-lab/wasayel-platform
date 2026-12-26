@@ -79,7 +79,7 @@ public class StudioHomeActivePlanTests
         var body = fn.Groups["body"].Value;
         Assert.Contains("if (PlanState(slug) != ACommerce.Kit.Subscriptions.TenantPlanState.Active) return null;", body, StringComparison.Ordinal);
         Assert.Contains("PlatformPlanCatalog.Find(p.PlanId)?.LabelAr", body, StringComparison.Ordinal);
-        Assert.Contains("p.ExpiresAt.ToString(\"yyyy-MM-dd\")", body, StringComparison.Ordinal);
+        Assert.Contains("Day(p.ExpiresAt)", body, StringComparison.Ordinal);
         Assert.Contains("L.Format(\"studio.plan.active_line\"", body, StringComparison.Ordinal);
 
         var template = ACommerce.Platform.I18n.LocaleCatalog.Find(ACommerce.Platform.I18n.LocaleCatalog.Arabic, "studio.plan.active_line");
@@ -129,7 +129,7 @@ public class StudioHomeActivePlanTests
         Assert.Equal(TenantPlanState.Active, TenantPlanPolicy.Derive(plan, lastMinuteRiyadh));
         var midnightRiyadh = new DateTime(2026, 11, 30, 21, 0, 0, DateTimeKind.Utc);    // ‏00:00 مِن الغَدِ بِتَوقيتِ الرِياض
         Assert.Equal(TenantPlanState.Grace, TenantPlanPolicy.Derive(plan, midnightRiyadh));
-        Assert.Equal("2026-11-30", plan.ExpiresAt.ToString("yyyy-MM-dd"));   // ‏ما يَطبَعُه السَطر
+        Assert.Equal("2026-11-30", ACommerce.Kit.Culture.CultureTime.FormatTime(plan.ExpiresAt, "yyyy-MM-dd", ACommerce.Kit.Culture.CultureTime.DefaultTimeZone, System.Globalization.CultureInfo.InvariantCulture));   // ‏ما يَطبَعُه السَطر
     }
 
     /// <summary><b>قُلِبَ «Today_» بِاسمِه (‏2026-10-25، كوميتُ الصِياغَة)</b> — كانَ

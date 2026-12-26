@@ -232,7 +232,7 @@ store_login() { # store_login <jar> <slug> <phone>
 }
 
 [ -n "$ADMIN_PHONE" ] || { echo "✗ ADMIN_PHONE غائِب — ضَعه = PLATFORM_ADMIN_PHONE لِلخادِم (‏DEPLOY.md §٢·ب)." >&2; exit 2; }
-[[ "$MARK" =~ ^[0-9]{6}$ ]] || { echo "✗ MARK سِتَّةُ أَرقامٍ لا «$MARK»." >&2; exit 2; }
+[[ "$MARK" =~ ^[0-9]{6}$ ]] || { echo "✗ MARK سِتَّةُ أَرقامٍ لا «${MARK}»." >&2; exit 2; }
 command -v jq >/dev/null || { echo "✗ jq غائِب — بِه يُقرَأُ القامُوس." >&2; exit 2; }
 
 # ‏(‏2026-11-07، W13-1·٩): كانَت هُنا كُتلَةُ `analysis_bounds` (سَقفُ نِداءاتِ التَحليلِ و`StaleAfter` مِن مَصدَرَيهِما) — خَرَجَت مَعَ التَحليل،
@@ -272,12 +272,12 @@ check "$([ "$CODE" = 200 ] && grep -q '"ready":true' "$F" && echo 1 || echo 0)" 
 # والخُطوَةُ ٢ تَبني مِن جَلسَةِ تَحليلٍ مُكتَمِلَةٍ أَو مِن جَلسَةِ العَيِّنَة. صارَتا ما يَنقُرُه رائِدُ الأَعمالِ بِلا مِفتاح — والتالي مِن الصَفحَةِ الَّتي قَبلَه.
 STEP="١ — مِن الصَفحَةِ الأُولى إلى استِمارَةِ الإنشاء"
 CREATE_CTA="$(ar landing.cta.create)"
-say "١ · رائِدُ أَعمالٍ جَديد: «$CREATE_CTA» ← دُخول ← شُروط ← استِمارَةُ الإنشاء"
+say "١ · رائِدُ أَعمالٍ جَديد: «${CREATE_CTA}» ← دُخول ← شُروط ← استِمارَةُ الإنشاء"
 get "$J_ENT" / "$F"
 NBEGIN="$(count "$F" 'action="/studio/begin"')"
 CTA="$(grep -o 'href="/studio/new"' "$F" | head -1 | sed 's/^href="//; s/"$//')"
 check "$([ "$CODE" = 200 ] && [ -n "$CTA" ] && [ "$NBEGIN" = 0 ] && has "$F" "$CREATE_CTA" && echo 1 || echo 0)" \
-    "GET / → $CODE · دَعوَةُ «$CREATE_CTA» إلى ${CTA:-غائِب} · استِمارَةُ /studio/begin = $NBEGIN"
+    "GET / → $CODE · دَعوَةُ «${CREATE_CTA}» إلى ${CTA:-غائِب} · استِمارَةُ /studio/begin = $NBEGIN"
 [ -n "$CTA" ] || die "لا دَعوَةَ إلى /studio/new في الصَفحَةِ الأُولى"
 # ‏(‏2026-11-07، مُراجَعَةُ عَدَساتِ C1 · W13-1·C1D-1) التَحويلُ مِن الخادِم (‏302) لا سكربتٌ في الصَفحَة: النَقرُ تَنَقُّلٌ مُحَسَّنٌ لا يُنَفِّذُ سكربتاً أَدرَجَتهُ
 # الرُقعَة، فَكانَت هذِه الخُطوَةُ ✓ وصَفحَةُ الزائِرِ فارِغَة. والنَقرُ نَفسُه في مُتَصَفِّحٍ حَقيقيٍّ يَقيسُه `verify-runtime.cs --click … --expect …`.
@@ -292,7 +292,7 @@ check "$([ "$CODE" = 200 ] && has "$F" "$(ar studio.auth.dev_hint)" && echo 1 ||
 post "$J_ENT" /studio/auth/verify --data-urlencode method=phone --data-urlencode "phone=$P_ENT" --data-urlencode "code=$DEV_CODE"
 check "$([ "$CODE" = 302 ] && [ "$LOC" = "$CTA" ] && echo 1 || echo 0)" \
     "POST /studio/auth/verify → $CODE $LOC  (‏StudioStoreCreate.AfterSignIn: لا مَتجَرَ ← الاستِمارَة)"
-[ "$LOC" = "$CTA" ] || die "الدُخولُ لَم يُعِد إلى $CTA بَل إلى «$LOC» — ‏MARK=$MARK مُكَرَّرٌ عَلى هذِه القاعِدَة؟ هاتِفُ رائِدِ الأَعمالِ ($P_ENT) يَملِكُ مَتجَراً فَيَعودُ إلى لَوحَتِه؛ أَعِد بِعَلامَةٍ أُخرى"
+[ "$LOC" = "$CTA" ] || die "الدُخولُ لَم يُعِد إلى $CTA بَل إلى «${LOC}» — ‏MARK=$MARK مُكَرَّرٌ عَلى هذِه القاعِدَة؟ هاتِفُ رائِدِ الأَعمالِ ($P_ENT) يَملِكُ مَتجَراً فَيَعودُ إلى لَوحَتِه؛ أَعِد بِعَلامَةٍ أُخرى"
 
 # ‏ذَهابُ الشُروطِ وإيابُها: الاستِمارَةُ تُرسِلُ غَيرَ المُوافِقِ إلى صَفحَتِها، و`returnUrl` مِن استِمارَةِ القَبولِ يُعيدُه.
 get "$J_ENT" "$CTA" "$F"
@@ -347,16 +347,39 @@ if [ "$BRANCH" = ecommerce ]; then FLGAP="يُمَيِّزُ FLGAP-04"; else FLG
 check "$([ "$BRANCH" = ecommerce ] && [ "$BRANCH_REST" = 0 ] && echo 1 || echo 0)" \
     "FLGAP-04 (‏ADR-034 §١(أ)، كُلَّ تَشغيل): الإنشاءُ بِاليَد ← فَرعُ ${BRANCH} (المُتَوَقَّع ecommerce: $ECOM) · كِندٌ غَيرُ فارِغ/الفِئات: $BRANCH_REST — نَقرَةُ الخُطوَة ٥ $FLGAP"
 
+# ═══ ٢·ب) قَناةُ الدُخول — المالِكُ يَختارُ الهاتِفَ مِن الهُوِيَّة ═══════════
+# ‏(‏2026-12-26) الافتِراضيُّ الجَديدُ لِلمَتجَرِ بَريدٌ (‏`TenantAuthChannelDoor.Offered`)،
+# والرِحلَةُ تَمشي بِالهاتِفِ كَما كانَت — فَيُبدِّلُها صاحِبُها مِن بابِها في الاستوديو.
+STEP="٢·ب — قَناةُ الدُخول"
+say "٢·ب · الهُوِيَّة: قَناةُ الدُخولِ ← الهاتِف"
+get "$OWNER_JAR" "/studio/apps/$SLUG/branding" "$F"
+BRAND_DUMP="$(form_dump "$F" 'branding/save"')"
+BRAND_ACT="$(fd_action "$BRAND_DUMP")"
+BRAND_NAME="$(fd_get "$BRAND_DUMP" VALUE name)"; BRAND_TAG="$(fd_get "$BRAND_DUMP" VALUE tagline)"
+BRAND_CITY="$(fd_get "$BRAND_DUMP" VALUE city)"; BRAND_COLOR="$(fd_get "$BRAND_DUMP" VALUE color)"
+PHONE_OFFERED="$(fd_kind "$BRAND_DUMP" RADIO | grep -cx 'channel=phone')"
+check "$([ "$CODE" = 200 ] && [ "$BRAND_ACT" = "/studio/apps/$SLUG/branding/save" ] && [ "$PHONE_OFFERED" = 1 ] && echo 1 || echo 0)" \
+    "GET /studio/apps/$SLUG/branding → $CODE · الاستِمارةُ إلى ${BRAND_ACT:-غائِبَة} · خِيارُ الهاتِف = $PHONE_OFFERED"
+[ "$BRAND_ACT" = "/studio/apps/$SLUG/branding/save" ] && [ "$PHONE_OFFERED" = 1 ] || die "لا خِيارَ قَناةِ هاتِفٍ في الهُوِيَّة"
+post "$OWNER_JAR" "$BRAND_ACT" --data-urlencode "name=$BRAND_NAME" --data-urlencode "tagline=$BRAND_TAG" \
+    --data-urlencode "city=$BRAND_CITY" --data-urlencode "color=$BRAND_COLOR" --data-urlencode channel=phone
+check "$([ "$CODE" = 302 ] && [[ "$LOC" == *saved=1* ]] && echo 1 || echo 0)" "POST $BRAND_ACT channel=phone → $CODE $LOC"
+[ "$CODE" = 302 ] && [[ "$LOC" == *saved=1* ]] || die "لَم تُحفَظ قَناةُ الهاتِف"
+get "$OWNER_JAR" "/studio/apps/$SLUG/branding" "$F"
+dec "$F" > "$WORK/brand.html"
+check "$([ "$CODE" = 200 ] && grep -Eq 'name="channel" value="phone"[^>]*checked' "$WORK/brand.html" && echo 1 || echo 0)" \
+    "GET /studio/apps/$SLUG/branding → $CODE · الهاتِفُ مُختار"
+
 # ═══ ٣) الزائِرُ بِلا جَلسَة ══════════════════════════════════════════
 STEP="٣ — الزائِر"
 say "٣ · الزائِرُ عَلى /$SLUG"
 BROWSE="$(ar roles.landing.browse)"; HAVE_ACCOUNT="$(ar roles.landing.have_account)"
-# ‏(‏2026-10-29، د34، ‏ADR-048 — يُلحَقُ ولا يُعادُ حَرفٌ فَوقَه) كانَ الفَحصُ رابِطَ «$BROWSE» عَلى البَوّابَة. والآن رَئيسِيَّةُ المُشتَري:
-# الهيرو، وإجراءُ الاستِكشافِ إلى /$SLUG/explore، ثُمَّ بِطاقَةُ `customer` وسَطرُ «لَدَيكَ حِساب» تَحتَها — ولا «$BROWSE» (زائِرُها يَتَصَفَّح).
+# ‏(‏2026-10-29، د34، ‏ADR-048 — يُلحَقُ ولا يُعادُ حَرفٌ فَوقَه) كانَ الفَحصُ رابِطَ «${BROWSE}» عَلى البَوّابَة. والآن رَئيسِيَّةُ المُشتَري:
+# الهيرو، وإجراءُ الاستِكشافِ إلى /$SLUG/explore، ثُمَّ بِطاقَةُ `customer` وسَطرُ «لَدَيكَ حِساب» تَحتَها — ولا «${BROWSE}» (زائِرُها يَتَصَفَّح).
 get - "/$SLUG" "$F"
 check "$([ "$CODE" = 200 ] && grep -q 'class="ac-hero ' "$F" && grep -q "href=\"/$SLUG/explore\"" "$F" \
         && grep -q "href=\"/$SLUG/r/customer/login\"" "$F" && has "$F" "$HAVE_ACCOUNT" && ! has "$F" "$BROWSE" && echo 1 || echo 0)" \
-    "GET /$SLUG (بِلا جَلسَة) → $CODE · رَئيسِيَّةُ المُشتَري (هيرو ورابِطُ /$SLUG/explore) ثُمَّ البِطاقاتُ و«$HAVE_ACCOUNT» — ولا «$BROWSE»"
+    "GET /$SLUG (بِلا جَلسَة) → $CODE · رَئيسِيَّةُ المُشتَري (هيرو ورابِطُ /$SLUG/explore) ثُمَّ البِطاقاتُ و«${HAVE_ACCOUNT}» — ولا «${BROWSE}»"
 get - "/$SLUG/explore" "$F"
 check "$([ "$CODE" = 200 ] && echo 1 || echo 0)" "GET /$SLUG/explore (بِلا جَلسَة) → $CODE"
 
@@ -428,14 +451,14 @@ if [ -z "$CAT" ]; then
     get "$J_VEN" "$PICK" "$F"
     CAT="$(grep -o '<input type="hidden" name="category" value="[^"]*"' "$F" | head -1 | sed 's/.*value="//; s/"$//')"
 fi
-check "$([ "$CODE" = 200 ] && [ -n "$CAT" ] && echo 1 || echo 0)" "GET /$SLUG/create-listing → $CODE · الفِئَة «$CAT»"
+check "$([ "$CODE" = 200 ] && [ -n "$CAT" ] && echo 1 || echo 0)" "GET /$SLUG/create-listing → $CODE · الفِئَة «${CAT}»"
 # ‏(‏2026-10-25، brief-P1b-2): البابُ والحَقلانِ المَخفِيّانِ (الفِئَةُ والدَور) مِن الاستِمارَة، وكُلُّ حَقلٍ مَطلوبٍ فيها يُملَأُ أَو تَقِفُ الرِحلَة
 # — لا `as=` فارِغاً مِن السكربت. والقِيَمُ المَكتوبَةُ (العُنوانُ والوَصفُ والسِعرُ والحَيّ) ما يَكتُبُه البائِع.
 LISTING_DUMP="$(form_dump "$F" 'listings/create"')"
 LISTING_ACTION="$(fd_action "$LISTING_DUMP")"; LISTING_AS="$(fd_get "$LISTING_DUMP" HIDDEN as)"
 UNKNOWN_REQ="$(fd_kind "$LISTING_DUMP" FIELD | grep -vxE 'title|description|price|district' | tr '\n' ' ')"
 check "$([ -n "$LISTING_ACTION" ] && [ "$(fd_get "$LISTING_DUMP" HIDDEN category)" = "$CAT" ] && [ -z "$UNKNOWN_REQ" ] && echo 1 || echo 0)" \
-    "استِمارَةُ النَشر: ${LISTING_ACTION:-غائِبَة} · مَخفِيّان category=«$CAT» as=«$LISTING_AS» · مَطلوبٌ لا يَعرِفُه السكربت: ${UNKNOWN_REQ:-لا شَيء}"
+    "استِمارَةُ النَشر: ${LISTING_ACTION:-غائِبَة} · مَخفِيّان category=«${CAT}» as=«${LISTING_AS}» · مَطلوبٌ لا يَعرِفُه السكربت: ${UNKNOWN_REQ:-لا شَيء}"
 [ -n "$LISTING_ACTION" ] || die "لا استِمارَةَ نَشرٍ في $NEW_HREF"
 post "$J_VEN" "$LISTING_ACTION" -F "title=تَمرُ سُكَّري — إعلانُ فَحصٍ $MARK" \
     -F "description=إعلانُ فَحصٍ آليّ في جَولَةِ الجاهِزِيَّة" -F "category=$CAT" -F price=100 \
@@ -459,12 +482,12 @@ get "$J_BUY" "/$SLUG/listings/$LID" "$F"
 NFORM="$(count "$F" "action=\"/$SLUG/listings/$LID/cart/add\"")"
 HASCART="$(has "$F" "$CART" && echo 1 || echo 0)"
 check "$([ "$CODE" = 200 ] && [ "$NFORM" = 1 ] && [ "$HASCART" = 1 ] && echo 1 || echo 0)" \
-    "GET /$SLUG/listings/$LID (عُضو) → $CODE · استِمارَةُ cart/add = $NFORM · «$CART» = $HASCART$(has "$F" "$RENT_CTA" && printf ' · «%s» مَرسوم' "$RENT_CTA") — $FLGAP"
+    "GET /$SLUG/listings/$LID (عُضو) → $CODE · استِمارَةُ cart/add = $NFORM · «${CART}» = $HASCART$(has "$F" "$RENT_CTA" && printf ' · «%s» مَرسوم' "$RENT_CTA") — $FLGAP"
 NTAB="$(dec "$F" | SL="$SLUG" LB="$CART_TAB" perl -0777 -ne '$n = 0;
     while (m{<a href="/\Q$ENV{SL}\E/cart"[^>]*>(.*?)</a>}gs) { ($t = $1) =~ s/<[^>]*>//g; $t =~ s/^\s+|\s+$//g; $n++ if $t eq $ENV{LB} }
     print $n')"
 check "$([ "${NTAB:-0}" -ge 1 ] && echo 1 || echo 0)" \
-    "… تَبويبُ «$CART_TAB» إلى /$SLUG/cart في الشَريط = ${NTAB:-0} (‏MainLayout — القارِئُ الثاني) — $FLGAP"
+    "… تَبويبُ «${CART_TAB}» إلى /$SLUG/cart في الشَريط = ${NTAB:-0} (‏MainLayout — القارِئُ الثاني) — $FLGAP"
 post "$J_BUY" "/$SLUG/listings/$LID/cart/add" --data-urlencode qty=1
 check "$([ "$CODE" = 302 ] && [ "$LOC" = "/$SLUG/cart" ] && echo 1 || echo 0)" "POST /$SLUG/listings/$LID/cart/add → $CODE $LOC"
 # ‏(‏2026-10-25، brief-P1b-2): رابِطُ الدَفعِ مِن السَلَّة، والخُطوَةُ ٢ مِن استِمارَةِ الخُطوَةِ ١ (بابُها وحَقلُها المَخفِيّ وحُقولُها المَطلوبَة)
@@ -535,7 +558,7 @@ check "$([ "$CODE" = 200 ] && has "$F" "$(ar notifications.deal_new.title)" && g
     "GET /$SLUG/notifications (البائِع) → $CODE · «$(ar notifications.deal_new.title)» ورابِطُ الصَفقَة"
 get "$J_VEN" "/$SLUG/deals/$DID" "$F"
 check "$([ "$CODE" = 200 ] && grep -q "action=\"/$SLUG/deals/$DID/accept\"" "$F" && has "$F" "$ADDR" && echo 1 || echo 0)" \
-    "GET /$SLUG/deals/$DID (البائِع، قَبلَ القَبول) → $CODE · استِمارَةُ القَبولِ والعُنوانُ «$ADDR»"
+    "GET /$SLUG/deals/$DID (البائِع، قَبلَ القَبول) → $CODE · استِمارَةُ القَبولِ والعُنوانُ «${ADDR}»"
 post "$J_VEN" "/$SLUG/deals/$DID/accept"
 check "$([ "$CODE" = 302 ] && [ "$LOC" = "/$SLUG/deals/$DID" ] && echo 1 || echo 0)" "POST /$SLUG/deals/$DID/accept → $CODE $LOC"
 get "$J_BUY" "/$SLUG/notifications" "$F"
@@ -546,7 +569,7 @@ VEN_SHOWN="بائِعُ الجَولَة $MARK"
 check "$(has "$F" "$VEN_SHOWN قَبِلَ طَلَبَكَ" && ! has "$F" "$(ar me.profile.new_member) قَبِلَ طَلَبَكَ" && echo 1 || echo 0)" \
     "إشعارُ القَبولِ عِندَ المُشتَري: «$VEN_SHOWN قَبِلَ طَلَبَكَ …» — اسمُ النَشاطِ لا «$(ar me.profile.new_member)» (‏د40)"
 get "$J_BUY" "/$SLUG/deals/$DID" "$F"
-check "$([ "$CODE" = 200 ] && has "$F" "$VEN_SHOWN" && echo 1 || echo 0)" "GET /$SLUG/deals/$DID (المُشتَري) → $CODE · البائِعُ «$VEN_SHOWN» (‏د40)"
+check "$([ "$CODE" = 200 ] && has "$F" "$VEN_SHOWN" && echo 1 || echo 0)" "GET /$SLUG/deals/$DID (المُشتَري) → $CODE · البائِعُ «${VEN_SHOWN}» (‏د40)"
 
 # ═══ ٧) إلى «تَسليم» — وزِرُّ الشَحنِ مَخفِيٌّ بِلا رَمزِ OTO ═══════════
 STEP="٧ — التَسليم"
@@ -560,13 +583,13 @@ for i in 1 2 3 4 5 6; do
     NEXT="${LINE_NEXT#*"$NEXT_PREFIX"}"; NEXT="${NEXT#"${NEXT%%[![:space:]]*}"}"; NEXT="${NEXT%"${NEXT##*[![:space:]]}"}"
     SHIPF="$(count "$F" "/deals/$DID/ship\"")"
     check "$([ "$SHIPF" = 0 ] && ! has "$F" "$SHIP_A" && ! has "$F" "$SHIP_B" && has "$F" "$ADDR" && echo 1 || echo 0)" \
-        "GET /$SLUG/deals/$DID (البائِع) → $CODE · التالِيَة «${NEXT:-؟}» · استِمارَةُ /ship = $SHIPF وبِلا «$SHIP_A» · العُنوانُ ظاهِر"
+        "GET /$SLUG/deals/$DID (البائِع) → $CODE · التالِيَة «${NEXT:-؟}» · استِمارَةُ /ship = $SHIPF وبِلا «${SHIP_A}» · العُنوانُ ظاهِر"
     if [ "$NEXT" = "$AFTER_DELIVERED" ]; then REACHED=1; break; fi
     grep -q "action=\"/$SLUG/deals/$DID/advance\"" "$F" || break
     post "$J_VEN" "/$SLUG/deals/$DID/advance"
     check "$([ "$CODE" = 302 ] && [ "$LOC" = "/$SLUG/deals/$DID" ] && echo 1 || echo 0)" "POST /$SLUG/deals/$DID/advance [$i] → $CODE $LOC"
 done
-check "$REACHED" "الصَفقَةُ عِندَ «$(stage_label Delivered)» (التالِيَةُ «$AFTER_DELIVERED»)"
+check "$REACHED" "الصَفقَةُ عِندَ «$(stage_label Delivered)» (التالِيَةُ «${AFTER_DELIVERED}»)"
 post - "/$SLUG/shipping/oto/order-status" -H 'Content-Type: application/json' -d '{}'
 check "$([ "$CODE" = 404 ] && echo 1 || echo 0)" \
     "POST /$SLUG/shipping/oto/order-status (مَتجَرٌ بِلا ناقِل) → $CODE (‏DEPLOY.md §٢·ط: 404 بِلا قِراءَة)"
@@ -591,8 +614,10 @@ check "$([ "$CODE" = 200 ] && grep -q "href=\"/admin/tenants/$SLUG/plan\"" "$F" 
     "GET /admin → $CODE · زِرُّ الباقَةِ عَلى بِطاقَةِ /$SLUG"
 get "$J_ADM" "/admin/tenants/$SLUG/plan" "$F"
 PLAN_LABEL="$(dec "$F" | grep -o '<option value="manual"[^>]*>[^<]*' | head -1 | sed 's/.*>//; s/[[:space:]]*$//')"
-STARTS="$(date -u +%F)"; EXPIRES="$(date -u -d '+30 days' +%F)"
-check "$([ "$CODE" = 200 ] && [ -n "$PLAN_LABEL" ] && echo 1 || echo 0)" "GET /admin/tenants/$SLUG/plan → $CODE · «$PLAN_LABEL»"
+# ‏(‏2026-12-26) حِسابٌ مَحمولٌ: `date -d` في GNU وَحدَها (macOS BSD تَرفُضُها)
+# فَصارَ الحِسابُ بِـPerl بِـUTC — وَ`starts` يَأتي مِن الاستِمارَةِ بِتاريخٍ ميلادِيٍّ ثابِت.
+STARTS="$(date -u +%F)"; EXPIRES="$(perl -MPOSIX=strftime -e 'print strftime("%Y-%m-%d", gmtime(time() + 30*86400))')"
+check "$([ "$CODE" = 200 ] && [ -n "$PLAN_LABEL" ] && echo 1 || echo 0)" "GET /admin/tenants/$SLUG/plan → $CODE · «${PLAN_LABEL}»"
 # السِعرُ قيمَةُ الاستِمارَةِ الافتِراضِيَّةُ (0) لا رَقَمٌ يُختَرَع (القاعِدَة ١٦)، والمُدَّةُ ‏30 يَوماً لِلفَحصِ وَحدَه.
 # ‏(‏2026-10-25، brief-P1b-2 — يُلحَقُ ولا يُعادُ حَرفٌ فَوقَه): و«قيمَةُ الاستِمارَة» صارَت تُقرَأُ مِنها — المُهلَةُ والسِعرُ وتاريخُ البَدءِ
 # قيَمُ حُقولِها كَما رُسِمَت (كانَت `grace=14 price=0` حَرفَينِ هُنا)، والبابُ بابُها؛ والمُشرِفُ يَختارُ «manual» ويَكتُبُ الانتِهاء.
@@ -608,7 +633,7 @@ post "$J_ADM" "$PLAN_ACTION" --data-urlencode plan=manual --data-urlencode "star
 check "$([ "$CODE" = 302 ] && [[ "$LOC" == *saved=1* ]] && echo 1 || echo 0)" "POST /admin/tenants/$SLUG/plan/save → $CODE $LOC"
 LINE="$(ar studio.plan.active_line)"; LINE="${LINE/\{0\}/$PLAN_LABEL}"; LINE="${LINE/\{1\}/$EXPIRES}"
 get "$OWNER_JAR" /studio "$F"
-check "$([ "$CODE" = 200 ] && has "$F" "$LINE" && echo 1 || echo 0)" "GET /studio (المالِك) → $CODE · «$LINE»"
+check "$([ "$CODE" = 200 ] && has "$F" "$LINE" && echo 1 || echo 0)" "GET /studio (المالِك) → $CODE · «${LINE}»"
 
 # ═══ ٩) المالِكُ يَمنَحُ نَفسَه إدارَةَ مَتجَرِه — عَدَدُ الأَفعال ════════
 STEP="٩ — أَوَّلُ مُشرِف"
@@ -621,18 +646,18 @@ get "$OWNER_JAR" "/studio/apps/$SLUG" "$F"
 PREVIEW_TABS="$(count "$F" "href=\"/$SLUG\" target=\"_blank\"")"
 check "$([ "$CODE" = 200 ] && grep -q "href=\"/$SLUG\"" "$F" && grep -q "href=\"/admin/tenants/$SLUG/users?from=studio\"" "$F" \
         && has "$F" "$PREVIEW" && has "$F" "$USERS_LINK" && echo 1 || echo 0)" \
-    "GET /studio/apps/$SLUG → $CODE · «$PREVIEW» إلى /$SLUG و«$USERS_LINK» إلى …/users?from=studio"
+    "GET /studio/apps/$SLUG → $CODE · «${PREVIEW}» إلى /$SLUG و«${USERS_LINK}» إلى …/users?from=studio"
 get "$OWNER_JAR" "/$SLUG" "$F"; ACTS=$((ACTS + 1))
 check "$([ "$CODE" = 200 ] && grep -q "href=\"/$SLUG/login\"" "$F" && has "$F" "$HAVE_ACCOUNT" && echo 1 || echo 0)" \
-    "[فِعل $ACTS] GET /$SLUG → $CODE · «$HAVE_ACCOUNT» ورابِطُ /$SLUG/login"
+    "[فِعل $ACTS] GET /$SLUG → $CODE · «${HAVE_ACCOUNT}» ورابِطُ /$SLUG/login"
 get "$OWNER_JAR" "/$SLUG/login" "$F"; ACTS=$((ACTS + 1))
 check "$([ "$CODE" = 200 ] && echo 1 || echo 0)" "[فِعل $ACTS] GET /$SLUG/login → $CODE"
 store_login "$OWNER_JAR" "$SLUG" "$OWNER_PHONE"; ACTS=$((ACTS + 2))
 info "[فِعل $((ACTS - 1))–$ACTS] الهاتِفُ ثُمَّ الرَمز → $LOC"
 STUDIO_LINKS="$(get "$OWNER_JAR" "$LOC" "$F"; count "$F" 'href="/studio')"
-# ‏(‏2026-10-24، S15 H(3) — ولا يُعادُ حَرفٌ فَوقَه): «$PREVIEW» يَفتَحُ لِساناً جَديداً (`target="_blank"` في `StudioApp.razor`)، فَالاستوديو
+# ‏(‏2026-10-24، S15 H(3) — ولا يُعادُ حَرفٌ فَوقَه): «${PREVIEW}» يَفتَحُ لِساناً جَديداً (`target="_blank"` في `StudioApp.razor`)، فَالاستوديو
 # باقٍ في لِسانِه: العَودَةُ تَبديلُ لِسانٍ لا زِرُّ رُجوع — والسَطرُ يَقولُها مِن الصَفحَةِ نَفسِها لا مِن الذاكِرَة.
-info "رابِطُ عَودَةٍ إلى الاستوديو مِن $LOC: $STUDIO_LINKS — و«$PREVIEW» إلى /$SLUG يَفتَحُ لِساناً جَديداً (target=\"_blank\" = $PREVIEW_TABS)، فَالعَودَةُ تَبديلُ لِسانٍ إلى الاستوديو، لا نَقرَةٌ ولا زِرُّ رُجوع"
+info "رابِطُ عَودَةٍ إلى الاستوديو مِن $LOC: $STUDIO_LINKS — و«${PREVIEW}» إلى /$SLUG يَفتَحُ لِساناً جَديداً (target=\"_blank\" = $PREVIEW_TABS)، فَالعَودَةُ تَبديلُ لِسانٍ إلى الاستوديو، لا نَقرَةٌ ولا زِرُّ رُجوع"
 get "$OWNER_JAR" "/admin/tenants/$SLUG/users?from=studio" "$F"; ACTS=$((ACTS + 1))
 # الصَفُّ الَّذي يَحمِلُ هاتِفَ المالِكِ واستِمارَتَه — كُتلَةً كُتلَة، لا أَوَّلُ استِمارَةٍ في الصَفحَة.
 # ‏(2026-10-29، تَيّارُ S2 — ولا يُعادُ حَرفٌ فَوقَه): الهاتِفُ يُكتَبُ مُوَحَّداً `+9665…` مُنذُ `c5325e4` (‏`PhoneNumber.Normalize`)، والسكربتُ
@@ -667,9 +692,9 @@ fi
 STEP="١٠ — الزائِرُ أَخيراً"
 say "١٠ · الزائِرُ بِلا جَلسَة — والمَتجَرُ بِإعلانِه وباقَتِه"
 get - "/$SLUG" "$F"
-# ‏(‏2026-10-29، د34، ‏ADR-048 — يُلحَقُ ولا يُعادُ حَرفٌ فَوقَه) كانَ «$BROWSE» عَلى البَوّابَة؛ والآن الإعلانُ نَفسُه عَلى الجَذر — البِضاعَةُ أَوَّلاً.
+# ‏(‏2026-10-29، د34، ‏ADR-048 — يُلحَقُ ولا يُعادُ حَرفٌ فَوقَه) كانَ «${BROWSE}» عَلى البَوّابَة؛ والآن الإعلانُ نَفسُه عَلى الجَذر — البِضاعَةُ أَوَّلاً.
 check "$([ "$CODE" = 200 ] && grep -q "href=\"/$SLUG/listings/$LID\"" "$F" && ! has "$F" "$BROWSE" && echo 1 || echo 0)" \
-    "GET /$SLUG (بِلا جَلسَة) → $CODE · رابِطُ الإعلانِ عَلى الجَذر — ولا «$BROWSE»"
+    "GET /$SLUG (بِلا جَلسَة) → $CODE · رابِطُ الإعلانِ عَلى الجَذر — ولا «${BROWSE}»"
 get - "/$SLUG/explore" "$F"
 check "$([ "$CODE" = 200 ] && grep -q "href=\"/$SLUG/listings/$LID\"" "$F" && echo 1 || echo 0)" \
     "GET /$SLUG/explore (بِلا جَلسَة) → $CODE · رابِطُ الإعلان"

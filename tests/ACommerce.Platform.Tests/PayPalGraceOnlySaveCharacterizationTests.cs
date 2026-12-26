@@ -121,7 +121,8 @@ public class PayPalGraceOnlySaveCharacterizationTests(ITestOutputHelper output)
         var page = File.ReadAllText(Path.Combine(ThemeZeroEquivalenceTests.RepoRoot, "libs", "templates", "ACommerce.Templates.Customer.Marketplace",
             "Components", "Pages", "Admin", "TenantPlanAdmin.razor"));
 
-        Assert.Contains("value=\"@((plan?.StartsAt ?? DateTime.UtcNow).ToString(\"yyyy-MM-dd\"))\"", page, StringComparison.Ordinal);
-        Assert.Contains("value=\"@(plan?.ExpiresAt.ToString(\"yyyy-MM-dd\") ?? \"\")\"", page, StringComparison.Ordinal);
+        Assert.Contains("value=\"@Day(plan?.StartsAt ?? DateTime.UtcNow)\"", page, StringComparison.Ordinal);
+        Assert.Contains("value=\"@(plan is null ? \"\" : Day(plan.ExpiresAt))\"", page, StringComparison.Ordinal);
+        Assert.Contains("CultureTime.FormatTime(at, \"yyyy-MM-dd\", CultureTime.DefaultTimeZone, CultureInfo.InvariantCulture)", page, StringComparison.Ordinal);
     }
 }

@@ -5,6 +5,8 @@
 @inject L L
 @inject ACommerce.Kit.Payments.Providers.PayPal.PayPalGateway PayPal
 @inject ACommerce.Kit.Payments.Providers.Paddle.PaddleGateway Paddle
+@using System.Globalization
+@using ACommerce.Kit.Culture
 @using ACommerce.Kit.Subscriptions
 @using ACommerce.Kit.Payments.Providers.PayPal
 @using ACommerce.Kit.Payments.Providers.Paddle
@@ -54,7 +56,7 @@
                 else
                 {
                     <p style="margin:0;font-size:13px;color:var(--ac-text-muted);">
-                        @L.Markup("admin.tenant_plan.expires_at") @plan.ExpiresAt.ToString("yyyy-MM-dd") ·
+                        @L.Markup("admin.tenant_plan.expires_at") @Day(plan.ExpiresAt) ·
                         @L.Markup("admin.tenant_plan.hidden_at") @HiddenAtText
                     </p>
                     <form method="post" action="@($"/admin/tenants/{Slug}/plan/status")" style="margin-top:10px;">
@@ -171,7 +173,7 @@
                     {
                         <p style="margin:0 0 10px;font-size:13px;">
                             @L.Markup("admin.tenant_plan.paypal_renewal_stopped")
-                            @Culture.FormatTime(cancelled, "yyyy-MM-dd")
+                            @Day(cancelled)
                         </p>
                     }
 
@@ -275,7 +277,7 @@
                                     @o.Amount @o.Currency · @o.Days @L.Markup("admin.tenant_plan.paypal_order_days_unit")
                                 </p>
                                 <p style="margin:0 0 4px;font-size:12px;color:var(--ac-text-muted);word-break:break-all;">
-                                    @o.Id · @Culture.FormatTime(o.CreatedAt, "yyyy-MM-dd")
+                                    @o.Id · @Day(o.CreatedAt)
                                 </p>
                                 @if (!string.IsNullOrWhiteSpace(o.ApproveUrl))
                                 {
@@ -394,7 +396,7 @@
                                     @L.Markup("admin.tenant_plan.paddle_minor_note") @t.AmountMinor @t.Currency
                                 </p>
                                 <p style="margin:0 0 4px;font-size:12px;color:var(--ac-text-muted);word-break:break-all;">
-                                    @t.Id · @Culture.FormatTime(t.CreatedAt, "yyyy-MM-dd")
+                                    @t.Id · @Day(t.CreatedAt)
                                 </p>
                                 @if (!string.IsNullOrWhiteSpace(t.CheckoutUrl))
                                 {
@@ -427,7 +429,7 @@
                         {
                             <p style="margin:0 0 10px;font-size:13px;">
                                 @L.Markup("admin.tenant_plan.paypal_subscription_suspended")
-                                @Culture.FormatTime(suspended, "yyyy-MM-dd")
+                                @Day(suspended)
                             </p>
                         }
                     }
@@ -443,12 +445,12 @@
 
                     <AcField Label="@L["admin.tenant_plan.field_starts"]" Required="true">
                         <input type="date" name="starts" class="ac-input" required
-                               value="@((plan?.StartsAt ?? DateTime.UtcNow).ToString("yyyy-MM-dd"))" />
+                               value="@Day(plan?.StartsAt ?? DateTime.UtcNow)" />
                     </AcField>
 
                     <AcField Label="@L["admin.tenant_plan.field_expires"]" Required="true">
                         <input type="date" name="expires" class="ac-input" required
-                               value="@(plan?.ExpiresAt.ToString("yyyy-MM-dd") ?? "")" />
+                               value="@(plan is null ? "" : Day(plan.ExpiresAt))" />
                     </AcField>
 
                     <AcField Label="@L["admin.tenant_plan.field_grace"]"
@@ -534,7 +536,8 @@
         _                         => L["admin.tenant_plan.state_none"]
     };
 
-    string HiddenAtText => TenantPlanPolicy.HiddenAt(plan)?.ToString("yyyy-MM-dd") ?? "—";
+    static string Day(DateTime at) => CultureTime.FormatTime(at, "yyyy-MM-dd", CultureTime.DefaultTimeZone, CultureInfo.InvariantCulture);
+    string HiddenAtText => TenantPlanPolicy.HiddenAt(plan) is { } hidden ? Day(hidden) : "—";
 
     /// <summary>خُطَّةُ PayPal مِن **الباقَة** لا مِن وَثيقَةِ المَتجَر
     /// — الرِبطُ بِالبَيانات لا بِالكود، وباقَةٌ واحِدَةٌ لِخُطَّةٍ
