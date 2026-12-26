@@ -115,16 +115,17 @@ public class LiveSlugDoorHostShapeCharacterizationProofTests(ITestOutputHelper o
         await using var host = HostWithPhone();
         var a = await UserAsync(host);
         var admin = await UserAsync(host, consented: false, platformAdmin: true);
+        var agentOwner = await UserAsync(host);
         var exec = new AgentToolExecutor(host.Store, new TenantRoleService(host.Store));
         var (s1, s2, s3) = (NewSlug("w13c-a-"), NewSlug("w13c-b-"), NewSlug("w13c-c-"));
         try
         {
             var studio = await StudioCreateAsync(host, a, s1, "مَتجَر");
             var byAdmin = await AdminCreateAsync(host, admin, s2, "مَتجَر");
-            var byAgent = await exec.ExecuteAsync("create_tenant", AgentPayload(s3, "مَتجَر"), a.User.Id);
+            var byAgent = await exec.ExecuteAsync("create_tenant", AgentPayload(s3, "مَتجَر"), agentOwner.User.Id);
             var studioAgain = await StudioCreateAsync(host, a, s2, "مَتجَر");
             var adminAgain = await AdminCreateAsync(host, admin, s3, "مَتجَر");
-            var agentAgain = await exec.ExecuteAsync("create_tenant", AgentPayload(s1, "مَتجَر"), a.User.Id);
+            var agentAgain = await exec.ExecuteAsync("create_tenant", AgentPayload(s1, "مَتجَر"), agentOwner.User.Id);
             output.WriteLine($"[live] {s1} ⇒ {studio.Location} · {s2} ⇒ {byAdmin.Location} · {s3} ⇒ {byAgent} · التَكرار: {studioAgain.Location} · {adminAgain.Location} · {agentAgain}");
             Assert.Equal((302, $"/studio/apps/{s1}?built=1"), studio);
             Assert.Equal((302, "/admin"), byAdmin);
@@ -133,6 +134,6 @@ public class LiveSlugDoorHostShapeCharacterizationProofTests(ITestOutputHelper o
             Assert.Equal((302, AdminSlugTaken(s3, "مَتجَر")), adminAgain);
             Assert.Equal((false, AgentSlugTaken(s1)), agentAgain);
         }
-        finally { await CleanAsync(host, [a, admin], s1, s2, s3); }
+        finally { await CleanAsync(host, [a, admin, agentOwner], s1, s2, s3); }
     }
 }

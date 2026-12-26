@@ -4,6 +4,7 @@ using ACommerce.Platform.I18n;
 using ACommerce.Platform.Shared;
 using ACommerce.Templates.Customer.Marketplace.Services;
 using ACommerce.Templates.Customer.Marketplace.Services.Incubator;
+using ACommerce.Templates.Customer.Marketplace.Services.Migrations;
 using ACommerce.Templates.Customer.Marketplace.Services.TenantConfig;
 using Xunit;
 

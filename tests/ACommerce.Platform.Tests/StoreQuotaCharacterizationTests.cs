@@ -24,8 +24,8 @@ public class LiveStoreQuotaCharacterizationTests(ITestOutputHelper output)
 {
     private static bool Enabled => LiveDealConcurrencyProofTests.Enabled && !string.IsNullOrEmpty(LiveDealConcurrencyProofTests.ConnectionString);
 
-    /// <summary>سَقفُ الدَرَجَةِ الَّتي يولَدُ بِها الحِسابُ — مِن الكَتالوجِ لا رَقَماً مَكتوباً (القاعِدَة ١٦).</summary>
-    internal static int Cap => TierCatalog.For("spark").StoresMax;
+    /// <summary>سَقفُ الفَترَةِ التَجريبِيَّةِ الفِعّالُ حَيّاً — «السَطرُ الفارِغُ» الواحِدُ أَيّاً كانَ سَقفُ الدَرَجَةِ الخام.</summary>
+    internal static int Cap => Math.Min(TierCatalog.For("spark").StoresMax, StudioTrialPolicy.MaxApps);
 
     /// <summary>جَوابُ حَدِّ المَتاجِرِ في بابِ الاستوديو بِحَرفِه.</summary>
     internal static string StudioUpgradeBuild => $"{StudioStoreCreate.Page}?upgrade={StudioUpgradeReason.Stores}";

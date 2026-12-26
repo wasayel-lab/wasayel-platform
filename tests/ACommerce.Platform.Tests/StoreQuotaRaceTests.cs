@@ -46,7 +46,7 @@ public class LiveStoreQuotaRaceProofTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public async Task A_burst_under_the_cap_builds_every_store_and_counts_every_one_with_no_500_on_Postgres()
+    public async Task A_burst_under_the_trial_cap_builds_one_store_and_answers_the_rest_upgrade_build_with_no_500_on_Postgres()
     {
         if (!Enabled) return;
         await using var host = HostWithPhone();
@@ -58,8 +58,9 @@ public class LiveStoreQuotaRaceProofTests(ITestOutputHelper output)
             var (counter, owned) = (await StoresBuiltAsync(host, a), await OwnedStoresAsync(host, a));
             output.WriteLine($"[live] السَقف {Cap} · العَدّادُ قَبلُ 0 · {Burst} مَعاً ⇒ {Line(answers)} · العَدّاد {counter} · المَتاجِر {owned}");
             Assert.All(answers, r => Assert.Equal(302, r.Status));
-            Assert.Equal(Burst, answers.Count(r => r.Location.EndsWith("?built=1", StringComparison.Ordinal)));
-            Assert.Equal((Burst, Burst), (counter, owned));
+            Assert.Equal(1, answers.Count(r => r.Location.EndsWith("?built=1", StringComparison.Ordinal)));
+            Assert.Equal(Burst - 1, answers.Count(r => r == (302, StudioUpgradeBuild)));
+            Assert.Equal((Cap, 1), (counter, owned));
         }
         finally { await CleanAsync(host, [a], slugs); }
     }

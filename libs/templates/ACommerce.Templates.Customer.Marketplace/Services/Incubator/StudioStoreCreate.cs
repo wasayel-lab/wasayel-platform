@@ -118,4 +118,29 @@ public static class StudioStoreCreate
 
     /// <summary>لَوحَةُ المَتجَرِ بِلا <c>?built=1</c> — جَوابُ التَكرار: المَتجَرُ وُلِدَ في طَلَبٍ سَبَقَه، وهذا الطَلَبُ لَم يَبنِ شَيئاً.</summary>
     public static string StorePage(string slug) => $"/studio/apps/{slug}";
+
+    /// <summary>
+    /// جَوابُ رَفضِ الحِصَّةِ حينَ يَكونُ المُعَرِّفُ قائِماً بِالفِعل: استِمارَةُ صاحِبِ المَتجَرِ نَفسُها تَذهَبُ إِلى لَوحَتِه،
+    /// وما سِواها يُجابُ بِـ<see cref="TenantFromAnalysisFactory.SlugTaken"/> — فَلا يَبتَلِعُ السَقفُ رَفضَ المُعَرِّفِ ولا يُحوِّلُه إِلى تَرقِيَة.
+    /// </summary>
+    public static async Task<string?> QuotaRefusalAsync(
+        TenantFromAnalysisFactory factory, Guid ownerId, HttpRequest req, CancellationToken ct = default)
+    {
+        var form = Read(req.Form);
+        if (string.IsNullOrEmpty(form.Slug)) return null;
+        if (await factory.ValidateSlugAsync(form.Slug, ct) != TenantFromAnalysisFactory.SlugTaken) return null;
+        return await factory.RepeatOfAsync(ownerId, form, ct) is { } own
+            ? own
+            : Refused(TenantFromAnalysisFactory.SlugTaken, form);
+    }
+
+    /// <summary>رَفضُ مُعَرِّفٍ صارَ مَوجوداً بَينَ الحِصَّةِ والوِلادَة — يُترجَمُ إِلى <see cref="TenantFromAnalysisFactory.SlugTaken"/> بَعْدَ أَن تَخسَرَ الوِلادَةُ السِباق.</summary>
+    public static async Task<string?> ExistingSlugRefusalAsync(
+        TenantFromAnalysisFactory factory, Form form, CancellationToken ct = default)
+    {
+        if (string.IsNullOrEmpty(form.Slug)) return null;
+        return await factory.ValidateSlugAsync(form.Slug, ct) == TenantFromAnalysisFactory.SlugTaken
+            ? Refused(TenantFromAnalysisFactory.SlugTaken, form)
+            : null;
+    }
 }

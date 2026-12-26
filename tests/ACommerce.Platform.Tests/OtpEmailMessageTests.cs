@@ -28,18 +28,36 @@ public class OtpEmailMessageTests
     }
 
     [Fact]
-    public void HtmlBody_IsByteIdenticalToWhatSmtpSentBefore()
+    public void HtmlBody_IsTheBrandedRtlLayoutWithTheCodeAndNoRawInjection()
     {
-        var code = "123456";
-        var expected =
-            $"""
-            <html dir="rtl"><body style="font-family:Tahoma,Arial;line-height:1.6;">
-            <p>رَمز التَّحَقُّق الخاصّ بِك:</p>
-            <p style="font-size:28px;font-weight:700;letter-spacing:.3em;direction:ltr;">{code}</p>
-            <p style="color:#6b7280;font-size:13px;">صالِح لِعَشر دَقائِق. إن لَم تَطلُبه فَتَجاهَل هذِه الرِّسالَة.</p>
-            </body></html>
-            """;
-        Assert.Equal(expected, OtpEmailMessage.Html("123456"));
+        var html = OtpEmailMessage.Html("123456");
+        Assert.Contains("dir=\"rtl\"", html);
+        Assert.Contains("lang=\"ar\"", html);
+        Assert.Contains("وسايل", html);
+        Assert.Contains("123456", html);
+        Assert.Contains("#198754", html);
+        Assert.Contains("#0F5132", html);
+        Assert.Contains("width=\"600\"", html);
+        Assert.Contains("max-width:600px", html);
+        Assert.Contains("direction:ltr", html);
+        Assert.DoesNotContain("<script", html, StringComparison.OrdinalIgnoreCase);
+
+        var hostile = OtpEmailMessage.Html("<b>90</b>");
+        Assert.DoesNotContain("<b>90</b>", hostile);
+        Assert.Contains("&lt;b&gt;90&lt;/b&gt;", hostile);
+    }
+
+    [Fact]
+    public void NoticeHtml_EscapesEverything_AndTurnsBareLinksIntoButtons()
+    {
+        var html = EmailLayout.NoticeHtml("عنوان <خطر>", "سطر أول\n\nhttps://wasayel.com/studio?x=1&y=2\n<b>نص</b>");
+        Assert.Contains("عنوان &lt;خطر&gt;", html);
+        Assert.Contains("&lt;b&gt;نص&lt;/b&gt;", html);
+        Assert.DoesNotContain("<b>نص</b>", html);
+        Assert.Contains("href=\"https://wasayel.com/studio?x=1&amp;y=2\"", html);
+        Assert.Contains("فتح الرابط", html);
+        Assert.Contains("dir=\"rtl\"", html);
+        Assert.Contains("وسايل", html);
     }
 
     /// <summary>والرَمزُ يَظهَر في الجِسمَين — وإلّا كانَت الرِسالَةُ

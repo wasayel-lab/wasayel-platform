@@ -190,13 +190,15 @@ public class LiveStoreBirthRaceProofTests(ITestOutputHelper output)
         if (!Enabled) return;
         const int rounds = 6;
         await using var host = HostWithPhone();
-        var a = await UserAsync(host);
-        var b = await UserAsync(host);
+        var pairs = new List<(Probe A, Probe B)>();
         var slugs = Enumerable.Range(1, rounds).Select(_ => NewSlug("w13x-")).ToArray();
         try
         {
             foreach (var slug in slugs)
             {
+                var a = await UserAsync(host);
+                var b = await UserAsync(host);
+                pairs.Add((a, b));
                 var both = await Task.WhenAll(StudioCreateAsync(host, a, slug, "أ"), StudioCreateAsync(host, b, slug, "ب"));
                 var t = await TenantAsync(host, slug);
                 output.WriteLine($"[live] {slug}: أ ⇒ {both[0].Location} · ب ⇒ {both[1].Location} · المالِك {(t?.OwnerUserId == a.User.Id ? "أ" : t?.OwnerUserId == b.User.Id ? "ب" : "؟")}");
@@ -207,11 +209,18 @@ public class LiveStoreBirthRaceProofTests(ITestOutputHelper output)
                 Assert.Equal(aWon ? a.User.Id : b.User.Id, t!.OwnerUserId);
                 Assert.Equal(aWon ? "أ" : "ب", t.Name);
             }
-            var (ba, bb) = (await StoresBuiltAsync(host, a), await StoresBuiltAsync(host, b));
-            output.WriteLine($"[live] العَدّادان أ={ba} ب={bb} · الجَولات {rounds}");
-            Assert.Equal(rounds, ba + bb);
+            var total = 0;
+            foreach (var (la, lb) in pairs)
+            {
+                var (ba, bb) = (await StoresBuiltAsync(host, la), await StoresBuiltAsync(host, lb));
+                output.WriteLine($"[live] زَوجُ الجَولَة: أ={ba} ب={bb}");
+                Assert.Equal(1, ba + bb);
+                total += ba + bb;
+            }
+            output.WriteLine($"[live] مَجموعُ العَدّادات {total} · الجَولات {rounds}");
+            Assert.Equal(rounds, total);
         }
-        finally { await CleanAsync(host, [a, b], slugs); }
+        finally { await CleanAsync(host, pairs.SelectMany(p => new[] { p.A, p.B }), slugs); }
     }
 
     /// <summary>نَقرَتانِ مُتَزامِنَتانِ مِن صاحِبٍ واحِد: مَتجَرٌ واحِد، و<c>built=1</c> واحِدٌ و<c>slug_taken</c> واحِد، والعَدّادُ 1.

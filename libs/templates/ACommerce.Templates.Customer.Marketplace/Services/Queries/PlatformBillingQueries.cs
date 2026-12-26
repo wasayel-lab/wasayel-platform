@@ -140,11 +140,11 @@ public sealed class PlatformBillingQueries
             await using var s = _store.QuerySession();
             var open = await s.Query<PayPalOrderRecord>()
                 .Where(o => o.Status == PayPalOrderStatuses.Created
-                         || o.Status == PayPalOrderStatuses.Approved)
+                         || o.Status == PayPalOrderStatuses.Approved
+                         || o.Status == PayPalOrderStatuses.Pending)
                 .ToListAsync(ct);
 
             return open
-                .Where(o => !string.IsNullOrWhiteSpace(o.ApproveUrl))
                 .GroupBy(o => o.TenantSlug, StringComparer.Ordinal)
                 .ToDictionary(
                     g => g.Key,
@@ -198,7 +198,6 @@ public sealed class PlatformBillingQueries
                 .ToListAsync(ct);
 
             return open
-                .Where(t => !string.IsNullOrWhiteSpace(t.CheckoutUrl))
                 .GroupBy(t => t.TenantSlug, StringComparer.Ordinal)
                 .ToDictionary(
                     g => g.Key,

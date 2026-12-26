@@ -81,9 +81,10 @@ public sealed class SmtpEmailChannel : IEmailOtpChannel
         => DeliverAsync(call, email, LocaleCatalog.Text(LocaleCatalog.Arabic, OtpEmailMessage.SubjectKey),
             new BodyBuilder { TextBody = OtpEmailMessage.Text(code), HtmlBody = OtpEmailMessage.Html(code) }, "كود", ct);
 
-    /// <summary>‏(‏2026-10-29، تَدقيقُ الموجَة ١١ A3) إشعارٌ بِالنَقلِ نَفسِه — نَفسُ المُهلَةِ والرَمي، ونَصٌّ عادِيٌّ بِلا HTML.</summary>
+    /// <summary>إشعارٌ بِالنَقلِ نَفسِه — نَفسُ المُهلَةِ والرَمي، ونَصٌّ عاديٌّ مَعَ قالبِ HTML المُشتَرَك مِن <see cref="EmailLayout"/>.</summary>
     public Task SendNoticeAsync(ProviderCall call, string email, string subject, string text, CancellationToken ct)
-        => DeliverAsync(call, email, subject, new BodyBuilder { TextBody = text }, "إشعار", ct);
+        => DeliverAsync(call, email, subject,
+            new BodyBuilder { TextBody = text, HtmlBody = EmailLayout.NoticeHtml(subject, text) }, "إشعار", ct);
 
     /// <summary>النَقلُ الواحِدُ لِلرَمزِ والإشعار. <paramref name="what"/> وَسمُ سَطرِ السِجِلِّ وَحدَه — لا يَبلُغُ المُستَخدِم.</summary>
     private async Task DeliverAsync(ProviderCall call, string email, string subject, BodyBuilder content, string what, CancellationToken ct)

@@ -1,3 +1,5 @@
+using ACommerce.Kit.Payments.Providers.Paddle;
+using ACommerce.Kit.Payments.Providers.PayPal;
 using ACommerce.Kit.Subscriptions;
 using ACommerce.Kit.Tenants;
 using Marten;
@@ -7,7 +9,7 @@ namespace ACommerce.Templates.Customer.Marketplace.Services.Incubator;
 public static class StudioTrialPolicy
 {
     public const int TrialDays = 3;
-    public const int MaxApps = 2;
+    public const int MaxApps = 1;
     public const int MaxRoles = 2;
     public const string TrialSetBy = "studio-trial";
     public const string TrialPlanId = "manual";
@@ -113,38 +115,91 @@ public static class StudioTrialPolicy
     public static int EffectiveStoreLimit(StudioUser user, TenantPlan? plan, int tierLimit, DateTime nowUtc)
     {
         if (plan is not null && plan.Status == PlatformPlanStatuses.Stopped) return 0;
-        if (PlanReplacesTrial(user, plan, nowUtc)) return tierLimit;
-        return InTrial(user, nowUtc) ? MaxApps : 0;
+        if (PlanReplacesTrial(user, plan, nowUtc)) return Math.Min(tierLimit, 2);
+        return InTrial(user, nowUtc) ? Math.Min(tierLimit, MaxApps) : 0;
     }
 
     public static async Task<int> EffectiveStoreLimitAsync(
         IQuerySession session, StudioUser user, int tierLimit, DateTime nowUtc, CancellationToken ct = default)
     {
-        TenantPlan? plan = null;
-        if (!string.IsNullOrWhiteSpace(user.TrialTenantSlug))
-            plan = await session.LoadAsync<TenantPlan>(user.TrialTenantSlug, ct);
-        if (plan is not null && plan.Status == PlatformPlanStatuses.Stopped) return 0;
-        if (PlanReplacesTrial(user, plan, nowUtc)) return tierLimit;
-        if (InTrial(user, nowUtc)) return MaxApps;
-        if (await EffectiveStoreLimit(user, plan, tierLimit, nowUtc, session, ct) is { } paid) return paid;
-        return 0;
+        var anchorSlug = user.TrialTenantSlug;
+        TenantPlan? anchor = null;
+        if (!string.IsNullOrWhiteSpace(anchorSlug))
+            anchor = await session.LoadAsync<TenantPlan>(anchorSlug, ct);
+        if (anchor is not null && anchor.Status == PlatformPlanStatuses.Stopped) return 0;
+
+        var slugs = await session.Query<Tenant>()
+            .Where(t => t.OwnerUserId == user.Id)
+            .Select(t => t.Id)
+            .ToListAsync(ct);
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var paid = 0;
+        foreach (var slug in slugs)
+        {
+            seen.Add(slug);
+            var plan = string.Equals(slug, anchorSlug, StringComparison.Ordinal)
+                ? anchor
+                : await session.LoadAsync<TenantPlan>(slug, ct);
+            if (PlanReplacesTrial(user, plan, nowUtc)) paid++;
+        }
+        if (!string.IsNullOrWhiteSpace(anchorSlug) && !seen.Contains(anchorSlug) && PlanReplacesTrial(user, anchor, nowUtc))
+            paid++;
+
+        return StoreLimitForPaidPlans(user, anchor, paid, tierLimit, nowUtc);
     }
 
-    private static async Task<int?> EffectiveStoreLimit(
-        StudioUser user, TenantPlan? anchor, int tierLimit, DateTime nowUtc,
-        IQuerySession session, CancellationToken ct)
+    /// <summary>حَدُّ المَتاجِرِ مِن عَدَدِ الاشتِراكَاتِ الفِعّالَة: «سَطرٌ فارِغٌ دائِمٌ» — كُلُّ اشتِراكٍ يَفتَحُ مَساراً إِضافِيّاً واحِداً.</summary>
+    public static int StoreLimitForPaidPlans(
+        StudioUser user, TenantPlan? anchorPlan, int paidActivePlans, int tierLimit, DateTime nowUtc)
+    {
+        if (anchorPlan is not null && anchorPlan.Status == PlatformPlanStatuses.Stopped) return 0;
+        if (!InTrial(user, nowUtc) && paidActivePlans <= 0) return 0;
+        return Math.Min(tierLimit, Math.Max(0, paidActivePlans) + 1);
+    }
+
+    /// <summary>
+    /// <para><b>هَل لِصاحِبِ الحِسابِ دَفعٌ مُعَلَّقٌ يَمنَعُ فَتحَ تَطبيقٍ جَديد؟</b> — كُلُّ طَلَبِ PayPal لَم
+    /// يُلتَقَط بَعد (‏<c>created</c> أَو <c>approved</c> أَو <c>pending</c>) أَو مُعامَلَةِ Paddle لَم يُدفَع بَعد
+    /// (‏<c>created</c>) عَلى أَيِّ مَتجَرٍ يَملِكُه. القاعِدَةُ المالِيَّةُ تَمنَعُ تَطبيقاً جَديداً حَتّى يُغلَقَ
+    /// الدَفعُ القائِم — فَلا يُفتَحُ بابٌ ثانٍ بِدَفعٍ لَم يَحسِم أَوَّلَه.</para>
+    /// </summary>
+    public static async Task<bool> HasPendingPaymentAsync(
+        IQuerySession session, StudioUser user, CancellationToken ct = default)
     {
         var slugs = await session.Query<Tenant>()
             .Where(t => t.OwnerUserId == user.Id)
             .Select(t => t.Id)
             .ToListAsync(ct);
-        foreach (var slug in slugs)
-        {
-            if (string.Equals(slug, user.TrialTenantSlug, StringComparison.Ordinal)) continue;
-            var plan = await session.LoadAsync<TenantPlan>(slug, ct);
-            if (PlanReplacesTrial(user, plan, nowUtc)) return tierLimit;
-        }
-        return null;
+        return await HasPendingPaymentAsync(session, slugs, ct);
+    }
+
+    public static async Task<bool> HasPendingPaymentAsync(
+        IQuerySession session, IReadOnlyCollection<string> slugs, CancellationToken ct = default)
+    {
+        if (slugs.Count == 0) return false;
+        var paypal = await session.Query<PayPalOrderRecord>()
+            .Where(o => o.Status == PayPalOrderStatuses.Created
+                     || o.Status == PayPalOrderStatuses.Approved
+                     || o.Status == PayPalOrderStatuses.Pending)
+            .ToListAsync(ct);
+        if (AnyPendingPayment(slugs, paypal, Array.Empty<PaddleTransactionRecord>())) return true;
+
+        var paddle = await session.Query<PaddleTransactionRecord>()
+            .Where(t => t.Status == PaddleTransactionStatuses.Created)
+            .ToListAsync(ct);
+        return AnyPendingPayment(slugs, Array.Empty<PayPalOrderRecord>(), paddle);
+    }
+
+    public static bool AnyPendingPayment(
+        IReadOnlyCollection<string> slugs,
+        IEnumerable<PayPalOrderRecord> paypalOrders,
+        IEnumerable<PaddleTransactionRecord> paddleTransactions)
+    {
+        if (slugs.Count == 0) return false;
+        var owned = slugs as ISet<string> ?? new HashSet<string>(slugs, StringComparer.Ordinal);
+        return paypalOrders.Any(o => owned.Contains(o.TenantSlug) && PayPalOrderStatuses.AwaitsCapture(o.Status))
+            || paddleTransactions.Any(t => owned.Contains(t.TenantSlug)
+                && string.Equals(t.Status, PaddleTransactionStatuses.Created, StringComparison.Ordinal));
     }
 
     public static async Task<int?> RoleLimitForTenantAsync(

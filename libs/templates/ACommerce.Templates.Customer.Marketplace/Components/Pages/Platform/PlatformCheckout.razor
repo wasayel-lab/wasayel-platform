@@ -7,7 +7,6 @@
 @inject Services.Incubator.StudioAuth Auth
 @inject Services.Queries.TenantDirectory Tenants
 @inject Services.Queries.PlatformBillingQueries Billing
-@inject Services.Subscriptions.RuntimeBillingService Runtime
 @inject PayPalGateway PayPal
 @inject L L
 
@@ -156,10 +155,10 @@
         if (!Auth.IsAuthenticated) return;
         stores = await Tenants.ListOwnedByAsync(Auth.UserId!.Value);
         plans = await Billing.AllPlansAsync();
-        var ownWallets = new Dictionary<string, RuntimeWallet>(StringComparer.Ordinal);
-        foreach (var t in stores)
-            if (await Runtime.SyncUsageAsync(t.Slug) is { } wallet) ownWallets[t.Slug] = wallet;
-        wallets = ownWallets;
+        var ownedSlugs = stores.Select(t => t.Slug).ToHashSet(StringComparer.Ordinal);
+        wallets = (await Billing.AllWalletsAsync())
+            .Where(kv => ownedSlugs.Contains(kv.Key))
+            .ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.Ordinal);
     }
 
     static string RuntimeStateKey(string state) => state switch

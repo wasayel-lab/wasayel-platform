@@ -54,6 +54,40 @@
     <ChildContent>
         <UpgradePrompt Reason="@Upgrade" CurrentTier="@(currentTier ?? "spark")" RenewsOn="@renewsOn" />
 
+        @if (HasPendingPayment())
+        {
+            <div class="st-card" id="pending-pay" style="border:1px solid #E8833A;background:#fff8f1;margin-bottom:18px;">
+                <strong>@L.Markup("studio.pending.banner_title")</strong>
+                <p style="margin:6px 0 10px;font-size:13px;line-height:1.7;color:var(--st-muted);">@L.Markup("studio.pending.banner_body")</p>
+                @foreach (var kv in myPaddle)
+                {
+                    <div style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(232,131,58,.25);">
+                        <strong>@AppName(kv.Key)</strong>
+                        <span style="margin-inline-start:8px;font-size:13px;color:var(--st-muted);">@kv.Value.Amount @kv.Value.Currency · @kv.Value.Days @L.Markup("studio.plan.order_days_unit")</span>
+                        @if (!string.IsNullOrWhiteSpace(kv.Value.CheckoutUrl))
+                        {
+                            <div>
+                                <a class="st-btn st-btn-primary" style="margin-top:6px;" href="@kv.Value.CheckoutUrl" target="_blank" rel="noopener">@L.Markup("studio.plan.paddle_pay")</a>
+                            </div>
+                        }
+                    </div>
+                }
+                @foreach (var kv in myOrders)
+                {
+                    <div style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(232,131,58,.25);">
+                        <strong>@AppName(kv.Key)</strong>
+                        <span style="margin-inline-start:8px;font-size:13px;color:var(--st-muted);">@kv.Value.Amount @kv.Value.Currency · @kv.Value.Days @L.Markup("studio.plan.order_days_unit")</span>
+                        @if (!string.IsNullOrWhiteSpace(kv.Value.ApproveUrl))
+                        {
+                            <div>
+                                <a class="st-btn st-btn-primary" style="margin-top:6px;" href="@kv.Value.ApproveUrl" target="_blank" rel="noopener">@L.Markup("studio.plan.paypal_order")</a>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        }
+
         @if (PayPalErrorText() is { } payPalError)
         {
             <div class="st-card" style="border:1px solid var(--st-danger);color:var(--st-danger-text);margin-bottom:18px;">
@@ -507,6 +541,10 @@
     ACommerce.Kit.Subscriptions.PaddleTransactionRecord? PendingPaddle(string slug)
         => myPaddle.TryGetValue(slug, out var t) ? t : null;
 
+    bool HasPendingPayment() => myOrders.Count > 0 || myPaddle.Count > 0;
+
+    string AppName(string slug) => myApps?.FirstOrDefault(a => a.Slug == slug)?.Name ?? slug;
+
     /// <summary>سَطرُ الباقَةِ السارِيَةِ لِصَفِّ المَتجَر — اسمُها مِن <c>PlatformPlanCatalog</c> وتاريخُ انتِهائِها مِن
     /// <c>TenantPlan.ExpiresAt</c>. و<c>null</c> لِكُلِّ ما لَيسَ <c>Active</c> — فَلا سَطرَ بِلا وَثيقَة (التَكافُؤُ الصِفريّ).</summary>
     string? ActivePlanLine(string slug)
@@ -546,7 +584,6 @@
 
     [Microsoft.AspNetCore.Components.Inject] Services.Incubator.StudioTierService TierSvc { get; set; } = default!;
     [Microsoft.AspNetCore.Components.Inject] Services.Deals.DealsService Deals { get; set; } = default!;
-    [Microsoft.AspNetCore.Components.Inject] Services.Subscriptions.RuntimeBillingService Runtime { get; set; } = default!;
 
     static string RuntimeStateKey(string state) => state switch
     {
@@ -577,12 +614,16 @@
                      .Where(s => !string.IsNullOrWhiteSpace(s)).Distinct(StringComparer.Ordinal))
             if (await Billing.PayPalPlanAsync(planSlug) is { } bound) payPalPlans[planSlug] = bound;
         myPayPalPlans = payPalPlans;
-        myOrders = await Billing.PendingOrdersAsync();
-        myPaddle = await Billing.PendingPaddleAsync();
-        var wallets = new Dictionary<string, ACommerce.Kit.Subscriptions.RuntimeWallet>(StringComparer.Ordinal);
-        foreach (var t in myApps)
-            if (await Runtime.SyncUsageAsync(t.Slug) is { } wallet) wallets[t.Slug] = wallet;
-        myWallets = wallets;
+        var ownedSlugs = myApps.Select(a => a.Slug).ToHashSet(StringComparer.Ordinal);
+        myOrders = (await Billing.PendingOrdersAsync())
+            .Where(kv => ownedSlugs.Contains(kv.Key))
+            .ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.Ordinal);
+        myPaddle = (await Billing.PendingPaddleAsync())
+            .Where(kv => ownedSlugs.Contains(kv.Key))
+            .ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.Ordinal);
+        myWallets = (await Billing.AllWalletsAsync())
+            .Where(kv => ownedSlugs.Contains(kv.Key))
+            .ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.Ordinal);
         transferInstructions = (await Billing.SettingsAsync()).TransferInstructions;
 
         // اِجمَع آخِر الـ deals مِن كُلّ تَطبيقات هذا المُستَخدِم.

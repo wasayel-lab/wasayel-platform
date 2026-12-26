@@ -580,5 +580,20 @@
   "studio.home.agent_panel_ready": "Ready",
   "studio.home.agent_panel_line1": "Tell me the store you want",
   "studio.home.agent_panel_line2": "I review changes before applying them",
-  "studio.home.agent_panel_line3": "I arrange categories, roles and cities"
+  "studio.home.agent_panel_line3": "I arrange categories, roles and cities",
+  "studio.agent.err_payment_pending": "You cannot create a new app while a payment is pending. Complete or cancel it from the studio, then try again.",
+  "studio.pending.title": "You have a pending payment",
+  "studio.pending.body": "A new app cannot be created until the pending payment is completed or cancelled from the studio.",
+  "studio.pending.cta": "Go to pending payment",
+  "studio.pending.banner_title": "A pending payment blocks new apps",
+  "studio.pending.banner_body": "Complete or cancel the current payment first; after that you can open one new app in addition to each paid subscription.",
+  "studio.runtime.locked_runtime_title": "This store's runtime is stopped",
+  "studio.runtime.locked_runtime_body": "The runtime balance ran out. Top up the wallet from the studio to restore the store immediately; nothing was lost.",
+  "studio.runtime.locked_runtime_cta": "Top up and restore runtime",
+  "studio.runtime.email_low_subject": "Your store runtime balance is low — top up",
+  "studio.runtime.email_low_body": "Hello,\n\nThe runtime balance of your store \"{0}\" is down to {1} USD. To avoid stopping the store, top up the wallet from the studio:\n{2}\n\n— Wasayel team",
+  "studio.runtime.email_stopped_subject": "Your store runtime stopped — top up to restore it",
+  "studio.runtime.email_stopped_body": "Hello,\n\nThe runtime balance of your store \"{0}\" ran out, so publishing and editing stopped. Nothing was lost; top up the wallet from the studio and it will return immediately:\n{1}\n\n— Wasayel team",
+  "studio.runtime.email_topped_up_subject": "Your store runtime is back",
+  "studio.runtime.email_topped_up_body": "Hello,\n\nRuntime credit was added and your store \"{0}\" is running again. Current balance: {1} USD.\n\n— Wasayel team"
 }

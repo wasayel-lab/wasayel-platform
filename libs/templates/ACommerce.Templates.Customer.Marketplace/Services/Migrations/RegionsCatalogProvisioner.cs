@@ -2,8 +2,9 @@ using System.Text.Json;
 using ACommerce.Kit.Tenants;
 using ACommerce.Platform.Shared;
 using Marten;
+using ACommerce.Templates.Customer.Marketplace.Services.TenantConfig;
 
-namespace ACommerce.Templates.Customer.Marketplace.Services.TenantConfig;
+namespace ACommerce.Templates.Customer.Marketplace.Services.Migrations;
 
 /// <summary>
 /// <para><b>زرع الكتالوج الجغرافي الكامل للمتاجر الجديدة، واستكمال

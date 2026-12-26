@@ -74,7 +74,8 @@ public static class MarketplaceTemplateExtensions
         // واحِدَةٌ لِصَفَحاتِ المَنَصَّةِ وَنِقاطِها، وَلا جَلسَةَ Marten في صَفحَةٍ.
         services.AddScoped<Services.Feedback.PlatformFeedbackService>();
         services.AddScoped<Services.Subscriptions.OperatingPricingService>();
-        services.AddScoped<Services.Subscriptions.RuntimeBillingService>();
+        services.AddScoped<Services.RuntimeBilling.RuntimeBillingService>();
+        services.AddScoped<Services.RuntimeBilling.RuntimeAlertService>();
         // ‏(‏2026-11-13، W13-6·٢٠ — ADR-051 §٢٤) مُطابَقَةُ المَتجَرِ في صَفحَتِه: المَصادِرُ والنِيّاتُ والمَجاميعُ في لَقطَةٍ واحِدَة — الدالَّةُ الَّتي يُناديها السكربت.
         services.AddScoped<Services.Metering.MeterReconciliation>();
         // مُزَوِّد الخَلفيّات المُسَمّى: كُلّ وَكيل مَنطِقيّ (Studio / Analysis)
@@ -2517,7 +2518,7 @@ public static class MarketplaceTemplateExtensions
                 // StudioOwnershipSeeder لِأَوَّل مُستَخدِم — أَيّاً كانَ.
                 OwnerUserId = creator.User!.Id
             });
-            try { await s.SaveChangesAsync(); await Services.TenantConfig.RegionsCatalogProvisioner.EnsureNewStoreAsync(store, slug); }
+            try { await s.SaveChangesAsync(); await Services.Migrations.RegionsCatalogProvisioner.EnsureNewStoreAsync(store, slug); }
             catch (JasperFx.DocumentAlreadyExistsException) { return Results.Redirect(Back("slug_taken")); }
             return Results.Redirect($"/admin");
         }).DisableAntiforgery();
@@ -4376,8 +4377,7 @@ public static class MarketplaceTemplateExtensions
             if (!await studio.HasConsentedAsync(ownerId, Services.Incubator.ConsentPolicy.CurrentVersion))
                 return Results.Redirect(Services.Incubator.StudioStoreCreate.ConsentPage);
             var gate = await tier.CheckBuildAsync(ownerId);
-            if (!gate.Allowed)
-                return Results.Redirect($"{Services.Incubator.StudioStoreCreate.Page}?upgrade={gate.BreachCode}");
+            if (!gate.Allowed) return Results.Redirect(gate.PaymentPending ? $"{Services.Incubator.StudioStoreCreate.Page}?pending=1" : await Services.Incubator.StudioStoreCreate.QuotaRefusalAsync(factory, ownerId, req) is { } held ? held : $"{Services.Incubator.StudioStoreCreate.Page}?upgrade={gate.BreachCode}");
 
             var form = Services.Incubator.StudioStoreCreate.Read(req.Form);
             // ‏(‏2026-11-07، مُراجَعَةُ عَدَساتِ C1 الجَولَةُ الثانِيَة · W13-1·SEC2-C1-1 — يُلحَقُ ولا يُعادُ حَرفٌ فَوقَه) استِمارَةُ الصاحِبِ نَفسُها بَعدَ أَن وَلَدَت
@@ -4406,14 +4406,14 @@ public static class MarketplaceTemplateExtensions
             // يَبقى رَدّاً قَبلَ قِراءَةِ حَقل.
             var tenant = await factory.CreateAsync(form.Slug, form.Name, form.Color, form.TagLine, city: "",
                 pattern: "", sector: "", authChannel: channel, ownerId: ownerId, sourceAnalysisId: null, write: false); await tier.PrepareTrialTenantAsync(ownerId, tenant);
-            var birth = await tier.RecordStoreBuiltAsync(ownerId, s => s.Insert(tenant)); if (birth.Outcome == Services.Incubator.StudioTierService.StoreBirthOutcome.Born) { await tier.EnsureTrialPlanAsync(ownerId, form.Slug); await Services.TenantConfig.RegionsCatalogProvisioner.EnsureNewStoreAsync(http.RequestServices.GetRequiredService<IDocumentStore>(), form.Slug); }
-            if (birth.Outcome != Services.Incubator.StudioTierService.StoreBirthOutcome.Born && await factory.RepeatOfAsync(ownerId, form) is { } ownStore)
-                return Results.Redirect(ownStore);
+            var birth = await tier.RecordStoreBuiltAsync(ownerId, s => s.Insert(tenant)); if (birth.Outcome == Services.Incubator.StudioTierService.StoreBirthOutcome.Born) { await tier.EnsureTrialPlanAsync(ownerId, form.Slug); await Services.Migrations.RegionsCatalogProvisioner.EnsureNewStoreAsync(http.RequestServices.GetRequiredService<IDocumentStore>(), form.Slug); }
+            if (birth.Outcome != Services.Incubator.StudioTierService.StoreBirthOutcome.Born && await factory.RepeatOfAsync(ownerId, form) is { } ownStore) return Results.Redirect(ownStore);
+            if (birth.Outcome == Services.Incubator.StudioTierService.StoreBirthOutcome.QuotaReached && await Services.Incubator.StudioStoreCreate.ExistingSlugRefusalAsync(factory, form) is { } heldSlug) return Results.Redirect(heldSlug);
             return birth.Outcome switch
             {
                 Services.Incubator.StudioTierService.StoreBirthOutcome.Born => Results.Redirect($"/studio/apps/{form.Slug}?built=1"),
-                Services.Incubator.StudioTierService.StoreBirthOutcome.SlugTaken =>
-                    Results.Redirect(Services.Incubator.StudioStoreCreate.Refused(Services.Incubator.TenantFromAnalysisFactory.SlugTaken, form)),
+                Services.Incubator.StudioTierService.StoreBirthOutcome.SlugTaken => Results.Redirect(Services.Incubator.StudioStoreCreate.Refused(Services.Incubator.TenantFromAnalysisFactory.SlugTaken, form)),
+                Services.Incubator.StudioTierService.StoreBirthOutcome.PaymentPending => Results.Redirect($"{Services.Incubator.StudioStoreCreate.Page}?pending=1"),
                 _ => Results.Redirect($"{Services.Incubator.StudioStoreCreate.Page}?upgrade={birth.Gate.BreachCode}"),
             };
         }).RequireFormBody().DisableAntiforgery();

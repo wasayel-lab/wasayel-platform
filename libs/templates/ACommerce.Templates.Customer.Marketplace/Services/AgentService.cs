@@ -1128,6 +1128,7 @@ public sealed class AgentToolExecutor
 
     /// <summary>مِفتاحُ رَدِّ <c>create_tenant</c> عِندَ حَدِّ المَتاجِر — «{0} مِن {1}» = <c>Used</c> و<c>Limit</c> مِن <c>CheckBuildAsync</c>.</summary>
     public const string StoreLimitRefusalKey = "studio.agent.err_store_limit";
+    public const string PaymentPendingRefusalKey = "studio.agent.err_payment_pending";
 
     private async Task<string?> RefuseAgentEditAsync(
         Guid? ownerUserId, int inputChars, CancellationToken ct)
@@ -1188,6 +1189,7 @@ public sealed class AgentToolExecutor
         // **و`ownerUserId == null` سُلطَةُ مُشرِفِ المَنصَّة** لا ثَغرَة:
         // هُوَ نَفسُ الاستِثناءِ الَّذي يَقرَؤُهُ
         // `LanguageModelQuotaGateTests.HasOwnerAuthority`.
+        var taken = $"الـ slug «{slug}» مَوجود بِالفِعل.";
         var tierService = new Services.Incubator.StudioTierService(_store);
         if (ownerUserId is Guid quotaOwner)
         {
@@ -1197,15 +1199,18 @@ public sealed class AgentToolExecutor
             // ‏(2026-10-29، قَرارُ المالِك د15 «ب»): وتُتبَعُ بِجُملَةِ التَواصُلِ مِن القامُوسِ ما دامَ بَريدُ التَواصُلِ مَملوءاً — الشَرطُ نَفسُه
             // الَّذي تَسأَلُه لافِتَةُ الحَدّ (`StudioLimitNextStep.Contact`)؛ والقالَبُ نَفسُه لَم يُمَسّ.
             if (!gate.Allowed)
-                return (false, string.Join(" ", new[] { string.Format(
-                    LocaleCatalog.Text(LocaleCatalog.Arabic, StoreLimitRefusalKey), gate.Used, gate.Limit),
-                    Services.Incubator.StudioLimitNextStep.Contact(k => LocaleCatalog.Text(LocaleCatalog.Arabic, k)) }
-                    .Where(x => !string.IsNullOrEmpty(x))));
+                return gate.PaymentPending
+                    ? (false, LocaleCatalog.Text(LocaleCatalog.Arabic, PaymentPendingRefusalKey))
+                    : await SlugTakenAsync(slug, ct)
+                        ? (false, taken)
+                        : (false, string.Join(" ", new[] { string.Format(
+                            LocaleCatalog.Text(LocaleCatalog.Arabic, StoreLimitRefusalKey), gate.Used, gate.Limit),
+                            Services.Incubator.StudioLimitNextStep.Contact(k => LocaleCatalog.Text(LocaleCatalog.Arabic, k)) }
+                            .Where(x => !string.IsNullOrEmpty(x))));
         }
 
         await using var s = _store.LightweightSession();
         var existing = await s.LoadAsync<Tenant>(slug, ct);
-        var taken = $"الـ slug «{slug}» مَوجود بِالفِعل.";
         if (existing is not null) return (false, taken);
         // ‏(‏2026-11-07، W13-4·C2b·4) ومُضيفُ دَورٍ مُمكِنٍ لَه اسمُ مَتجَرٍ قائِم — الرِسالَةُ نَفسُها.
         if (await Services.TenantConfig.RoleHostCollision.FirstTakenForNewStoreAsync(s, slug, ct) is not null) return (false, taken);
@@ -1241,7 +1246,9 @@ public sealed class AgentToolExecutor
         {
             var birth = await tierService.RecordStoreBuiltAsync(counted, Insert, ct, countAgentWork: true);
             if (birth.Outcome == Services.Incubator.StudioTierService.StoreBirthOutcome.SlugTaken) return (false, taken);
-            if (birth.Outcome == Services.Incubator.StudioTierService.StoreBirthOutcome.QuotaReached) return LimitRefusal(birth.Gate);
+            if (birth.Outcome == Services.Incubator.StudioTierService.StoreBirthOutcome.PaymentPending) return (false, LocaleCatalog.Text(LocaleCatalog.Arabic, PaymentPendingRefusalKey));
+            if (birth.Outcome == Services.Incubator.StudioTierService.StoreBirthOutcome.QuotaReached)
+                return await SlugTakenAsync(slug, ct) ? (false, taken) : LimitRefusal(birth.Gate);
             if (birth.Outcome == Services.Incubator.StudioTierService.StoreBirthOutcome.WorkBudgetReached)
                 return (false, birth.Budget is null
                     ? LocaleCatalog.Text(LocaleCatalog.Arabic, "studio.agent.work_exhausted")
@@ -1249,7 +1256,7 @@ public sealed class AgentToolExecutor
             if (birth.Outcome == Services.Incubator.StudioTierService.StoreBirthOutcome.Born)
             {
                 await tierService.EnsureTrialPlanAsync(counted, slug, ct);
-                await Services.TenantConfig.RegionsCatalogProvisioner.EnsureNewStoreAsync(_store, slug, ct);
+                await Services.Migrations.RegionsCatalogProvisioner.EnsureNewStoreAsync(_store, slug, ct);
             }
         }
         else
@@ -1257,7 +1264,7 @@ public sealed class AgentToolExecutor
             Insert(s);
             try { await s.SaveChangesAsync(ct); }
             catch (JasperFx.DocumentAlreadyExistsException) { return (false, taken); }
-            await Services.TenantConfig.RegionsCatalogProvisioner.EnsureNewStoreAsync(_store, slug, ct);
+            await Services.Migrations.RegionsCatalogProvisioner.EnsureNewStoreAsync(_store, slug, ct);
         }
 
         return (true, $"تَمّ إنشاء «{slug}» بِـ {cats.Count} فِئَات.");
@@ -1269,6 +1276,13 @@ public sealed class AgentToolExecutor
                     LocaleCatalog.Text(LocaleCatalog.Arabic, StoreLimitRefusalKey), gate.Used, gate.Limit),
                     Services.Incubator.StudioLimitNextStep.Contact(k => LocaleCatalog.Text(LocaleCatalog.Arabic, k)) }
                     .Where(x => !string.IsNullOrEmpty(x))));
+    }
+
+    private async Task<bool> SlugTakenAsync(string slug, CancellationToken ct)
+    {
+        await using var s = _store.LightweightSession();
+        return await s.LoadAsync<Tenant>(slug, ct) is not null
+            || await Services.TenantConfig.RoleHostCollision.FirstTakenForNewStoreAsync(s, slug, ct) is not null;
     }
 
     private async Task<(bool, string)> SetCategoriesAsync(

@@ -140,6 +140,7 @@ public class LiveSlugShapeProofTests(ITestOutputHelper output)
         await using var host = HostWithPhone();
         var a = await UserAsync(host);
         var admin = await UserAsync(host, consented: false, platformAdmin: true);
+        var agentOwner = await UserAsync(host);
         var (s1, s2, s3) = (NewSlug("w13s-"), NewSlug("w13s-"), NewSlug("w13s-"));
         try
         {
@@ -147,7 +148,7 @@ public class LiveSlugShapeProofTests(ITestOutputHelper output)
             var studio = await StudioCreateAsync(host, a, s1, "مَتجَر");
             var byAdmin = await AdminCreateAsync(host, admin, s2, "مَتجَر");
             var byAgent = await new AgentToolExecutor(host.Store, new TenantRoleService(host.Store))
-                .ExecuteAsync("create_tenant", AgentPayload(s3, "مَتجَر"), a.User.Id);
+                .ExecuteAsync("create_tenant", AgentPayload(s3, "مَتجَر"), agentOwner.User.Id);
             output.WriteLine($"[live] pricing@المُشرِف ⇒ {reserved.Location} · {s1} ⇒ {studio.Location} · {s2} ⇒ {byAdmin.Location} · {s3} ⇒ {byAgent}");
             Assert.StartsWith("/admin/tenants/new?err=slug_reserved&", reserved.Location, StringComparison.Ordinal);
             Assert.Null(await TenantAsync(host, "pricing"));
@@ -155,6 +156,6 @@ public class LiveSlugShapeProofTests(ITestOutputHelper output)
             Assert.Equal((302, "/admin"), byAdmin);
             Assert.Equal((true, AgentCreated(s3)), byAgent);
         }
-        finally { await CleanAsync(host, [a, admin], s1, s2, s3); }
+        finally { await CleanAsync(host, [a, admin, agentOwner], s1, s2, s3); }
     }
 }

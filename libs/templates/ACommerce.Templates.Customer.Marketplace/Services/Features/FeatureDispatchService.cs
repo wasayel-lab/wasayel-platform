@@ -414,7 +414,11 @@ public sealed class FeatureDispatchService
             personalizations = new[] { new { to = new[] { new { email } } } },
             from = new { email = fromEmail, name = string.IsNullOrWhiteSpace(fromName) ? null : fromName },
             subject,
-            content = new[] { new { type = "text/plain", value = text } }
+            content = new[]
+            {
+                new { type = "text/plain", value = text },
+                new { type = "text/html", value = ACommerce.Kit.Auth.EmailLayout.NoticeHtml(subject, text) }
+            }
         });
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
         await OtpSendGuard.SendWithinAsync(async t =>
@@ -443,7 +447,8 @@ public sealed class FeatureDispatchService
                 ["from"] = from,
                 ["to"] = email,
                 ["subject"] = subject,
-                ["text"] = text
+                ["text"] = text,
+                ["html"] = ACommerce.Kit.Auth.EmailLayout.NoticeHtml(subject, text)
             })
         };
         request.Headers.Authorization = new AuthenticationHeaderValue(
@@ -470,7 +475,8 @@ public sealed class FeatureDispatchService
             from,
             to = new[] { email },
             subject,
-            text
+            text,
+            html = ACommerce.Kit.Auth.EmailLayout.NoticeHtml(subject, text)
         });
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
         await OtpSendGuard.SendWithinAsync(async t =>
@@ -495,7 +501,8 @@ public sealed class FeatureDispatchService
             From = from,
             To = email,
             Subject = subject,
-            TextBody = text
+            TextBody = text,
+            HtmlBody = ACommerce.Kit.Auth.EmailLayout.NoticeHtml(subject, text)
         });
         request.Headers.Add("X-Postmark-Server-Token", token);
         await OtpSendGuard.SendWithinAsync(async t =>

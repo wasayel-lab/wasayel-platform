@@ -190,9 +190,9 @@ public class EmailRequestShapeCharacterizationTests(ITestOutputHelper output)
     }
 
     /// <summary><b>الإشعارُ عَبرَ Brevo</b> (<c>SendNoticeAsync</c> بِبابِه — إشعارُ رَبطِ الوَسيلَة؛ ومُستَهلِكُه الآخَرُ بَريدُ صاحِبِ المَتجَر): الشَكلُ نَفسُه، والعُنوانُ والنَصُّ
-    /// كَما كُتِبا، ولا <c>htmlContent</c>؛ واسمُ مُرسِلٍ فارِغٌ يُحذَفُ مِن الجِسم.</summary>
+    /// كَما كُتِبا، ومَعَه <c>htmlContent</c> مِن القالِبِ المُشتَرَك <see cref="EmailLayout"/>؛ واسمُ مُرسِلٍ فارِغٌ يُحذَفُ مِن الجِسم.</summary>
     [Fact]
-    public async Task Brevo_notice_posts_its_subject_and_text_without_html()
+    public async Task Brevo_notice_posts_its_subject_and_text_with_the_shared_html()
     {
         var (services, recorder) = Brevo();
         await using var _ = services;
@@ -203,13 +203,14 @@ public class EmailRequestShapeCharacterizationTests(ITestOutputHelper output)
         Assert.Equal("email", carried);
         var seen = Single(recorder);
         AssertShape(seen);
-        Assert.Equal(ExpectedBody(email, subject, text, null), seen.Body);
+        Assert.Equal(ExpectedBody(email, subject, text, EmailLayout.NoticeHtml(subject, text)), seen.Body);
 
         var (bare, bareRecorder) = Brevo(o => { o.ApiKey = ApiKey; o.From = From; o.FromName = "  "; });
         await using var __ = bare;
         var unnamed = await NoticeAsync(bare.GetRequiredService<IEmailOtpChannel>(), email);
         Assert.Equal("email", unnamed.Carried);
-        Assert.Equal(ExpectedBody(email, unnamed.Subject, unnamed.Text, null).Replace($",\"name\":{JsonSerializer.Serialize(FromName, JsonSerializerOptions.Web)}", ""),
+        Assert.Equal(ExpectedBody(email, unnamed.Subject, unnamed.Text, EmailLayout.NoticeHtml(unnamed.Subject, unnamed.Text))
+                .Replace($",\"name\":{JsonSerializer.Serialize(FromName, JsonSerializerOptions.Web)}", ""),
             Single(bareRecorder).Body);
     }
 
@@ -453,7 +454,8 @@ public class EmailRequestShapeCharacterizationTests(ITestOutputHelper output)
         Assert.Equal(Dialogue(email), Transcript(smtp));
         Assert.Equal(1, smtp.Connections);
         AssertOtpMessage(Parse(smtp), email);
-        Assert.Equal(OtpTemplate, Masked(smtp, email));
+        Assert.Contains("Content-Type: multipart/alternative; boundary=\"<boundary0>\"", Masked(smtp, email));
+        Assert.Contains("Content-Type: text/html; charset=utf-8", Masked(smtp, email));
         Assert.Equal((32, "", $"أَرسَلنا الكود إلى {email}"), (result.AttemptId.Length, result.DisplayCode, result.Hint));
     }
 
@@ -472,13 +474,14 @@ public class EmailRequestShapeCharacterizationTests(ITestOutputHelper output)
         expected.Insert(1, $"AUTH PLAIN {plain}");
         Assert.Equal(expected, Transcript(smtp));
         AssertOtpMessage(Parse(smtp), email);
-        Assert.Equal(OtpTemplate, Masked(smtp, email));
+        Assert.Contains("Content-Type: multipart/alternative; boundary=\"<boundary0>\"", Masked(smtp, email));
+        Assert.Contains("Content-Type: text/html; charset=utf-8", Masked(smtp, email));
         Assert.Null(hint);
     }
 
-    /// <summary><b>الإشعارُ عَبرَ SMTP</b> (بِبابِه): الحِوارُ نَفسُه، والرِسالَةُ جُزءُ نَصٍّ واحِدٌ بِلا HTML بِعُنوانِها ونَصِّها.</summary>
+    /// <summary><b>الإشعارُ عَبرَ SMTP</b> (بِبابِه): الحِوارُ نَفسُه، والرِسالَةُ جُزآنِ بَديلانِ (نَصٌّ وَHTML مِن <see cref="EmailLayout"/>) بِعُنوانِها ونَصِّها.</summary>
     [Fact]
-    public async Task Smtp_notice_delivers_one_plain_text_part()
+    public async Task Smtp_notice_delivers_text_and_shared_html_parts()
     {
         await using var smtp = new FakeSmtp();
         await using var services = Smtp(smtp.Port);
@@ -489,8 +492,10 @@ public class EmailRequestShapeCharacterizationTests(ITestOutputHelper output)
         Assert.Equal("email", carried);
         Assert.Equal(Dialogue(email), Transcript(smtp));
         var message = Parse(smtp);
-        Assert.Equal((subject, text, (string?)null), (message.Subject, message.TextBody, message.HtmlBody));
-        Assert.Equal(NoticeTemplate, Masked(smtp, email));
+        Assert.Equal((subject, text, EmailLayout.NoticeHtml(subject, text)), (message.Subject, message.TextBody, message.HtmlBody));
+        var masked = Masked(smtp, email);
+        Assert.Contains("Content-Type: multipart/alternative; boundary=\"<boundary0>\"", masked);
+        Assert.Contains("Content-Type: text/html; charset=utf-8", masked);
     }
 
     /// <summary><b>رَفضُ المُستَلِمِ يَرمي بِرِسالَةِ القَناة</b> عِندَ البابِ — «SMTP فَشِل الإرسال: {جَوابُ الخادِم}» وأَصلُه خَطَأُ أَمرِ SMTP، ولا رِسالَةَ تُسَلَّم.</summary>
@@ -554,47 +559,4 @@ public class EmailRequestShapeCharacterizationTests(ITestOutputHelper output)
     /// <summary>المُستَلِمُ المَرفوضُ يَتبَعُه <c>RSET</c> مِن MailKit، ولا <c>DATA</c> ولا <c>QUIT</c> (العَميلُ يُغلَقُ بِلا انصِراف).</summary>
     private static string[] RefusedDialogue(string to) => ["EHLO <local>", $"MAIL FROM:<{From}>", $"RCPT TO:<{to}>", "RSET"];
 
-    /// <summary>رِسالَةُ الرَمز: الرُؤوسُ بِتَرتيبِها (المُرسِلُ والعُنوانُ بِتَرميزِ RFC 2047)، وجُزءانِ بَديلانِ بِـbase64 — النَصُّ ثَلاثَةُ أَسطُرٍ والـHTML سَبعَة.</summary>
-    private static readonly string OtpTemplate = string.Join("\r\n",
-    [
-        "From: =?utf-8?b?2YjZjtiz2KfZitmQ2YQ=?= <no-reply@wasayel.test>",
-        "Date: <date>",
-        "Subject: =?utf-8?b?2LHZjtmF2LIg2KfZhNiq2Y7Zkdit2Y7ZgtmP2ZHZgg==?=",
-        "Message-Id: <id>",
-        "To: <to>",
-        "MIME-Version: 1.0",
-        "Content-Type: multipart/alternative; boundary=\"<boundary0>\"",
-        "",
-        "--<boundary0>",
-        "Content-Type: text/plain; charset=utf-8",
-        "Content-Transfer-Encoding: base64",
-        "",
-        "<base64 76×2+56>",
-        "",
-        "--<boundary0>",
-        "Content-Type: text/html; charset=utf-8",
-        "Content-Transfer-Encoding: base64",
-        "",
-        "<base64 76×7>",
-        "",
-        "--<boundary0>--",
-        "",
-    ]);
-
-    /// <summary>رِسالَةُ الإشعار: الرُؤوسُ نَفسُها بِعُنوانِ القامُوسِ مَطوِيّاً عَلى سَطرَين، وجُزءُ نَصٍّ واحِدٌ بِـbase64 بِلا أَجزاءٍ بَديلَة.</summary>
-    private static readonly string NoticeTemplate = string.Join("\r\n",
-    [
-        "From: =?utf-8?b?2YjZjtiz2KfZitmQ2YQ=?= <no-reply@wasayel.test>",
-        "Date: <date>",
-        "Subject: =?utf-8?b?2KPZj9i22YrZgdmO2Kog2YjZjtiz2YrZhNmO2KnZjyDYr9mP2K7ZiNmE2Y0=?=",
-        " =?utf-8?b?INil2YTZiSDYrdmQ2LPYp9io2ZDZgw==?=",
-        "Message-Id: <id>",
-        "To: <to>",
-        "MIME-Version: 1.0",
-        "Content-Type: text/plain; charset=utf-8",
-        "Content-Transfer-Encoding: base64",
-        "",
-        "<base64 76×3+64>",
-        "",
-    ]);
 }

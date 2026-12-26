@@ -102,10 +102,10 @@ public sealed class BrevoEmailChannel : IEmailOtpChannel
         => PostAsync(call, email, LocaleCatalog.Text(LocaleCatalog.Arabic, OtpEmailMessage.SubjectKey),
             OtpEmailMessage.Text(code), OtpEmailMessage.Html(code), "كود", ct);
 
-    /// <summary>‏(‏2026-10-29، تَدقيقُ الموجَة ١١ A3) إشعارٌ بِالبَريدِ التَعامُلِيِّ نَفسِه (<see cref="Endpoint"/>) — نَفسُ المُرسِلِ والمُهلَةِ والرَمي، ونَصٌّ
-    /// عادِيٌّ بِلا HTML (<c>textContent</c> وَحدَه).</summary>
+    /// <summary>إشعارٌ بِالبَريدِ التَعامُلِيِّ نَفسِه (<see cref="Endpoint"/>) — نَفسُ المُرسِلِ والمُهلَةِ والرَمي، ومَعَه قالبُ HTML
+    /// المُشتَرَك مِن <see cref="EmailLayout"/> (‏<c>htmlContent</c>) إِلى جانِبِ النَصِّ العاديّ.</summary>
     public Task SendNoticeAsync(ProviderCall call, string email, string subject, string text, CancellationToken ct)
-        => PostAsync(call, email, subject, text, null, "إشعار", ct);
+        => PostAsync(call, email, subject, text, EmailLayout.NoticeHtml(subject, text), "إشعار", ct);
 
     private async Task PostAsync(ProviderCall call, string email, string subject, string text, string? html, string what, CancellationToken ct)
     {

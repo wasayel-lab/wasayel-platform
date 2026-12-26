@@ -54,9 +54,21 @@
        فيها، ومُشرِفُ المَنَصَّةِ يَبلُغ لَوحَتَه ويُجَدِّد. *@
     <div class="acs-page">
         <main>
-            <AcEmptyState IconName="info"
-                          Title="@(L["store.locked.title"])"
-                          Message="@(L["store.locked.body"])" />
+            @if (storeLockedRuntime)
+            {
+                <section style="max-width:560px;margin:48px auto;padding:32px 24px;background:#fff;border:1px solid #dbe6df;border-radius:20px;text-align:center;direction:rtl;font-family:'Cairo','Segoe UI',Tahoma,Arial,sans-serif;box-shadow:0 10px 30px rgba(15,81,50,.08);">
+                    <div style="width:56px;height:56px;margin:0 auto 14px;border-radius:16px;background:#fff1e6;color:#E8833A;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;">!</div>
+                    <h1 style="margin:0 0 10px;font-size:22px;line-height:1.5;color:#0F5132;">@L["studio.runtime.locked_runtime_title"]</h1>
+                    <p style="margin:0 0 20px;font-size:15px;line-height:1.8;color:#5f6f65;">@L["studio.runtime.locked_runtime_body"]</p>
+                    <a href="https://wasayel.com/pricing/checkout" style="display:inline-block;padding:12px 24px;border-radius:12px;background:#198754;color:#fff;font-weight:700;text-decoration:none;">@L["studio.runtime.locked_runtime_cta"]</a>
+                </section>
+            }
+            else
+            {
+                <AcEmptyState IconName="info"
+                              Title="@(L["store.locked.title"])"
+                              Message="@(L["store.locked.body"])" />
+            }
             <PlatformFooter />
         </main>
     </div>
@@ -154,7 +166,8 @@ else
     static bool ShowPublicHeader(string current) =>
         current.TrimEnd('/') is "/pricing" or "/terms" or "/terms/en"
             or "/privacy" or "/privacy/en" or "/refunds" or "/refunds/en" or "/contact"
-            or "/support" or "/complaints" or "/features";
+            or "/support" or "/complaints" or "/features"
+            or "/pricing/checkout";
 
     string activeRoleSlug = "";
     bool tenantHasRoles;
@@ -180,6 +193,9 @@ else
     /// يَتَغَيَّر لَه بايت.</summary>
     bool storeSuspended;
 
+    /// <summary>سَبَبُ الإيقاف: نَفادُ رَصيدِ التَشغيلِ أَم إخفاءُ الباقَة — لِيُعرَضَ نَصٌّ وَزِرُّ شَحنٍ مُناسِبان.</summary>
+    bool storeLockedRuntime;
+
     int unreadMessages;
     int unreadNotifications;
 
@@ -199,8 +215,11 @@ else
                 ACommerce.Kit.Subscriptions.TenantPlanPolicy.Derive(
                     await Billing.PlanAsync(Tenant.Slug), DateTime.UtcNow));
             if (!storeSuspended)
-                storeSuspended = ACommerce.Kit.Subscriptions.RuntimeBillingPolicy.IsStopped(
+            {
+                storeLockedRuntime = ACommerce.Kit.Subscriptions.RuntimeBillingPolicy.IsStopped(
                     await Billing.WalletAsync(Tenant.Slug));
+                storeSuspended = storeLockedRuntime;
+            }
 
             // اِكتَشِف هَل لِلمَتجَر أَدوار — تَحديد عَرض الـ landing.
             try

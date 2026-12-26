@@ -26,7 +26,7 @@ public sealed class StudioTrialTests
     }
 
     [Fact]
-    public void Trial_allows_two_apps_then_zero_after_expiry_without_subscription()
+    public void Trial_allows_one_blank_app_then_zero_after_expiry_without_subscription()
     {
         var user = new StudioUser { Id = Guid.NewGuid(), TrialTenantSlug = "my-store" };
         StudioTrialPolicy.StartTrial(user, Now);
@@ -34,9 +34,9 @@ public sealed class StudioTrialTests
 
         Assert.Equal(StudioTrialPolicy.MaxApps, StudioTrialPolicy.EffectiveStoreLimit(user, trialPlan, 40, Now));
         Assert.Equal(0, StudioTrialPolicy.EffectiveStoreLimit(user, trialPlan, 40, Now.AddDays(4)));
-        Assert.Equal(2, StudioTrialPolicy.EffectiveStoreLimit(user, trialPlan, 40, Now));
+        Assert.Equal(1, StudioTrialPolicy.EffectiveStoreLimit(user, trialPlan, 40, Now));
         var legacy = new StudioUser { Id = Guid.NewGuid(), CreatedAt = Now };
-        Assert.Equal(2, StudioTrialPolicy.EffectiveStoreLimit(legacy, null, 40, Now));
+        Assert.Equal(1, StudioTrialPolicy.EffectiveStoreLimit(legacy, null, 40, Now));
         Assert.Equal(0, StudioTrialPolicy.EffectiveStoreLimit(legacy, null, 40, Now.AddDays(4)));
         var future = new StudioUser { Id = Guid.NewGuid(), CreatedAt = Now.AddDays(5) };
         Assert.Equal(0, StudioTrialPolicy.EffectiveStoreLimit(future, null, 40, Now.AddDays(4)));
@@ -152,6 +152,36 @@ public sealed class StudioTrialTests
     }
 
     [Fact]
+    public void Each_paid_plan_adds_one_slot_on_top_of_the_always_blank_trial_slot()
+    {
+        var user = new StudioUser { Id = Guid.NewGuid() };
+        StudioTrialPolicy.StartTrial(user, Now);
+        var anchor = new TenantPlan
+        {
+            Id = "my-store", PlanId = "manual", Status = PlatformPlanStatuses.Active,
+            StartsAt = Now, ExpiresAt = Now.AddDays(30), SetBy = "studio · admin", SetAt = Now,
+        };
+        var stopped = new TenantPlan
+        {
+            Id = "my-store", PlanId = "manual", Status = PlatformPlanStatuses.Stopped,
+            StartsAt = Now, ExpiresAt = Now.AddDays(30), SetBy = "studio · admin", SetAt = Now,
+        };
+
+        Assert.Equal(1, StudioTrialPolicy.StoreLimitForPaidPlans(user, null, 0, 40, Now));
+        Assert.Equal(2, StudioTrialPolicy.StoreLimitForPaidPlans(user, null, 1, 40, Now));
+        Assert.Equal(3, StudioTrialPolicy.StoreLimitForPaidPlans(user, null, 2, 40, Now));
+        Assert.Equal(3, StudioTrialPolicy.StoreLimitForPaidPlans(user, null, 2, 3, Now));
+        Assert.Equal(0, StudioTrialPolicy.StoreLimitForPaidPlans(user, stopped, 2, 40, Now));
+
+        var expired = new StudioUser { Id = Guid.NewGuid() };
+        StudioTrialPolicy.StartTrial(expired, Now.AddDays(-4));
+        Assert.Equal(0, StudioTrialPolicy.StoreLimitForPaidPlans(expired, null, 0, 40, Now));
+        Assert.Equal(2, StudioTrialPolicy.StoreLimitForPaidPlans(expired, null, 1, 40, Now));
+        Assert.Equal(3, StudioTrialPolicy.StoreLimitForPaidPlans(expired, null, 2, 40, Now));
+        Assert.Equal(2, StudioTrialPolicy.StoreLimitForPaidPlans(expired, anchor, 1, 40, Now));
+    }
+
+    [Fact]
     public void Paid_or_extended_plan_replaces_the_trial_and_restores_tier_limit()
     {
         var user = new StudioUser { Id = Guid.NewGuid(), TrialTenantSlug = "my-store" };
@@ -167,7 +197,7 @@ public sealed class StudioTrialTests
             StartsAt = Now, ExpiresAt = Now.AddDays(30), SetBy = "studio · admin", SetAt = Now,
         };
         Assert.True(StudioTrialPolicy.PlanReplacesTrial(user, paid, Now));
-        Assert.Equal(40, StudioTrialPolicy.EffectiveStoreLimit(user, paid, 40, Now));
+        Assert.Equal(2, StudioTrialPolicy.EffectiveStoreLimit(user, paid, 40, Now));
 
         var extended = new TenantPlan
         {
@@ -175,7 +205,7 @@ public sealed class StudioTrialTests
             StartsAt = Now, ExpiresAt = Now.AddDays(10), SetBy = StudioTrialPolicy.TrialSetBy, SetAt = Now,
         };
         Assert.True(StudioTrialPolicy.PlanReplacesTrial(user, extended, Now));
-        Assert.Equal(40, StudioTrialPolicy.EffectiveStoreLimit(user, extended, 40, Now));
+        Assert.Equal(2, StudioTrialPolicy.EffectiveStoreLimit(user, extended, 40, Now));
     }
 
     [Fact]

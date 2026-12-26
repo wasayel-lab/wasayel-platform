@@ -61,11 +61,12 @@ public class LiveTenantShowcaseProofTests(ITestOutputHelper output)
         // ‏`Listing` يَحمِلُ مَجرى أَحداث — قاعِدَةٌ فارِغَةٌ بِلا `mt_streams` تَرُدُّ حِفظَه (عَقدُ `UserDataExportTests` بِحَرفِه).
         await host.Store.Storage.ApplyAllConfiguredChangesToDatabaseAsync(JasperFx.AutoCreate.CreateOnly);
         var a = await UserAsync(host);
+        var b = await UserAsync(host);
         var (empty, stocked) = (NewSlug("w13e-"), NewSlug("w13l-"));
         try
         {
             Assert.Equal((302, $"/studio/apps/{empty}?built=1"), await StudioCreateAsync(host, a, empty, "مَتجَرٌ فارِغ"));
-            Assert.Equal((302, $"/studio/apps/{stocked}?built=1"), await StudioCreateAsync(host, a, stocked, "مَتجَرٌ بِإعلان"));
+            Assert.Equal((302, $"/studio/apps/{stocked}?built=1"), await StudioCreateAsync(host, b, stocked, "مَتجَرٌ بِإعلان"));
             await using (var w = host.Store.LightweightSession(stocked))
             {
                 w.Store(new Listing { Id = Guid.NewGuid(), TenantSlug = stocked, Title = "إعلانُ الواجِهَة" });
@@ -89,7 +90,7 @@ public class LiveTenantShowcaseProofTests(ITestOutputHelper output)
         finally
         {
             await using (var w = host.Store.LightweightSession(stocked)) { w.DeleteWhere<Listing>(l => l.TenantSlug == stocked); await w.SaveChangesAsync(); }
-            await CleanAsync(host, [a], empty, stocked);
+            await CleanAsync(host, [a, b], empty, stocked);
         }
     }
 }

@@ -36,14 +36,17 @@ public class LiveAgentStoreLimitRefusalProofTests(ITestOutputHelper output)
             o.Policies.AllDocumentsAreMultiTenanted();
             o.Schema.For<ACommerce.Kit.Tenants.Tenant>().SingleTenanted().Identity(x => x.Id);
             o.Schema.For<StudioUser>().Identity(x => x.Id);
+            o.Schema.For<ACommerce.Kit.Subscriptions.PayPalOrderRecord>().SingleTenanted().Identity(x => x.Id);
+            o.Schema.For<ACommerce.Kit.Subscriptions.PaddleTransactionRecord>().SingleTenanted().Identity(x => x.Id);
             o.AutoCreateSchemaObjects = JasperFx.AutoCreate.All;
         });
 
         var uid = Guid.NewGuid();
         var limits = TierCatalog.For("spark");
+        var cap = Math.Min(limits.StoresMax, StudioTrialPolicy.MaxApps);
         await using (var s = store.LightweightSession(StudioAuth.Tenant))
         {
-            s.Store(new StudioUser { Id = uid, Tier = "spark", StoresBuilt = limits.StoresMax, FullName = "live-proof" });
+            s.Store(new StudioUser { Id = uid, Tier = "spark", StoresBuilt = cap, FullName = "live-proof" });
             await s.SaveChangesAsync();
         }
 
@@ -55,10 +58,10 @@ public class LiveAgentStoreLimitRefusalProofTests(ITestOutputHelper output)
             {"slug":"{{slug}}","name":"live-proof","color":"#1d4ed8","channel":"phone","categories":[{"slug":"general","label":"عامّ"}]}
             """;
             var (ok, message) = await exec.ExecuteAsync("create_tenant", payload, uid);
-            output.WriteLine($"[create_tenant] ok={ok} limit={limits.StoresMax} bytes={Encoding.UTF8.GetByteCount(message)} :: {message}");
+            output.WriteLine($"[create_tenant] ok={ok} limit={cap} bytes={Encoding.UTF8.GetByteCount(message)} :: {message}");
 
             Assert.False(ok);
-            Assert.Equal(Encoding.UTF8.GetBytes(AgentStoreLimitRefusalTests.ExpectedLiveFor(limits.StoresMax, limits.StoresMax)),
+            Assert.Equal(Encoding.UTF8.GetBytes(AgentStoreLimitRefusalTests.ExpectedLiveFor(cap, cap)),
                          Encoding.UTF8.GetBytes(message));
 
             await using var q = store.QuerySession();

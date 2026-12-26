@@ -161,6 +161,8 @@ public sealed class RuntimeWallet
     public long TotalDebitedCents { get; set; }
     public string? LastEntryId { get; set; }
     public string? LastHash { get; set; }
+    /// <summary>آخِرُ حالَةِ رَصيدٍ أُشعِرَ بِها المالِكُ بِالبَريد — لِئَلّا يَتَكَرَّرَ التَنبيهُ كُلَّ دَورَة.</summary>
+    public string? LastAlertState { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 }

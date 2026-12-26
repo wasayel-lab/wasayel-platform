@@ -234,6 +234,7 @@ switch (FileStorageSelection.Decide(isDev, s3Files))
 // القالَب — يُسَجِّل AuthSession + HttpContextAccessor
 builder.Services.AddCustomerMarketplaceTemplate();
 builder.Services.AddHostedService<ACommerce.Templates.Customer.Marketplace.Services.PlanNotices.PlanReminderWorker>();
+builder.Services.AddHostedService<ACommerce.Templates.Customer.Marketplace.Services.RuntimeBilling.RuntimeBillingWorker>();
 
 // ‏(‏2026-11-13، الموجَة ١٣ W13-6·١٩ — ADR-051 §٢٣؛ التَصميم §8) **لَقطَةُ الحُضورِ اليَومِيَّةُ رِسالَةٌ في مُجَدوِلِ Wolverine المَتين** — المُستَهلِكُ الثاني بَعدَ
 // مُهلَةِ الفاتورَة (‏ADR-046): مُعالِجُها يُكتَشَفُ بِنَوعِه وطابورُها بِصُندوقٍ مُستَديم، بِسَطرَي `PresenceSnapshot.Configure` اللَّذَينِ يُناديهِما البُرهانُ الحَيُّ نَفسُهُما.
@@ -391,14 +392,14 @@ await using (var scope = app.Services.CreateAsyncScope())
         .StudioOwnershipSeeder.RunAsync(docStore);
     await ACommerce.Templates.Customer.Marketplace.Services.Incubator
         .StudioTrialPolicy.PersistLegacyWindowsAsync(docStore);
-    await ACommerce.Templates.Customer.Marketplace.Services.TenantConfig
-        .TenantAdminRolePolicy.BackfillAsync(docStore);
+    await ACommerce.Templates.Customer.Marketplace.Services.Migrations
+        .TenantAdminRoleBackfill.BackfillAsync(docStore);
 
     if (!isDev)
     {
         try
         {
-            var regionsBackfilled = await ACommerce.Templates.Customer.Marketplace.Services.TenantConfig
+            var regionsBackfilled = await ACommerce.Templates.Customer.Marketplace.Services.Migrations
                 .RegionsCatalogProvisioner.BackfillAsync(docStore);
             if (regionsBackfilled > 0)
                 app.Logger.LogInformation("[regions-catalog] stores={Stores}", regionsBackfilled);

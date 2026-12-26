@@ -409,7 +409,7 @@ public sealed class StudioTierService
     /// واحِد — يَنجَرِف بِخَطَأِ إملاءٍ فَتَصمُت الرِسالَة، وجُملَةٌ
     /// عَرَبِيَّةٌ في C# لا يَراها أَحَد.</para>
     /// </summary>
-    public sealed record GateCheck(bool Allowed, int Used, int Limit, string? BreachCode);
+    public sealed record GateCheck(bool Allowed, int Used, int Limit, string? BreachCode, bool PaymentPending = false);
 
     public async Task<GateCheck> CheckAnalyzeAsync(Guid uid, CancellationToken ct = default)
     {
@@ -430,9 +430,21 @@ public sealed class StudioTierService
     public async Task<GateCheck> CheckBuildAsync(Guid uid, CancellationToken ct = default)
     {
         var (u, l) = await ReadWithLimitsAsync(uid, ct);
+        await using var gs = _store.QuerySession();
+        if (await StudioTrialPolicy.HasPendingPaymentAsync(gs, u, ct))
+            return new(false, u.StoresBuilt, l.StoresMax, null, PaymentPending: true);
         return u.StoresBuilt >= l.StoresMax
             ? new(false, u.StoresBuilt, l.StoresMax, StudioUpgradeReason.Stores)
             : new(true,  u.StoresBuilt, l.StoresMax, null);
+    }
+
+    public async Task<bool> HasPendingPaymentAsync(Guid ownerId, CancellationToken ct = default)
+    {
+        await using var qs = _store.QuerySession(StudioAuth.Tenant);
+        var user = await qs.LoadAsync<StudioUser>(ownerId, ct);
+        if (user is null) return false;
+        await using var gs = _store.QuerySession();
+        return await StudioTrialPolicy.HasPendingPaymentAsync(gs, user, ct);
     }
 
     public async Task<GateCheck> CheckAgentMessageAsync(Guid uid, CancellationToken ct = default)
@@ -504,7 +516,7 @@ public sealed class StudioTierService
         => Bump(uid, u => u.RefinesUsed++, ct);
 
     /// <summary>جَوابُ وِلادَةِ مَتجَرٍ عَلى حِصَّةِ صاحِبِه — مُعجَمٌ مُغلَق: وُلِدَ وعُدَّ، أَو بَلَغَ السَقفَ فَلا كِتابَة، أَو سَبَقَه إلى المُعَرِّفِ كاتِبٌ فَلا كِتابَة.</summary>
-    public enum StoreBirthOutcome { Born, QuotaReached, SlugTaken, WorkBudgetReached }
+    public enum StoreBirthOutcome { Born, QuotaReached, SlugTaken, WorkBudgetReached, PaymentPending }
 
     /// <summary>الجَوابُ وما رَآه سُؤالُ الحِصَّةِ في الحِفظِ نَفسِه (<see cref="GateCheck.Used"/> و<see cref="GateCheck.Limit"/>) — فَنَصُّ الحَدِّ يَقولُ ما قيسَ لا ما ظُنّ.</summary>
     public sealed record StoreBirth(StoreBirthOutcome Outcome, GateCheck Gate, AgentBudgetRefusal? Budget = null);
@@ -535,7 +547,10 @@ public sealed class StudioTierService
             var user = await s.LoadAsync<StudioUser>(ownerId, ct) ?? throw new InvalidOperationException("user not found");
             ApplyPeriodRollover(user, DateTime.UtcNow);
             AgentBudgetPolicy.ApplyWindowRollover(user, DateTime.UtcNow);
-            var limit = await StudioTrialPolicy.EffectiveStoreLimitAsync(s, user, TierCatalog.For(user.Tier).StoresMax, DateTime.UtcNow, ct);
+            await using var gs = _store.QuerySession();
+            var limit = await StudioTrialPolicy.EffectiveStoreLimitAsync(gs, user, TierCatalog.For(user.Tier).StoresMax, DateTime.UtcNow, ct);
+            if (await StudioTrialPolicy.HasPendingPaymentAsync(gs, user, ct))
+                return new(StoreBirthOutcome.PaymentPending, new(false, user.StoresBuilt, limit, null, PaymentPending: true));
             if (user.StoresBuilt >= limit)
                 return new(StoreBirthOutcome.QuotaReached, new(false, user.StoresBuilt, limit, StudioUpgradeReason.Stores));
 

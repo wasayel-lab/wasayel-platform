@@ -1,9 +1,10 @@
 using ACommerce.Kit.Subscriptions;
 using ACommerce.Platform.Shared.Metering;
 using ACommerce.Templates.Customer.Marketplace.Services.Queries;
+using ACommerce.Templates.Customer.Marketplace.Services.Subscriptions;
 using Marten;
 
-namespace ACommerce.Templates.Customer.Marketplace.Services.Subscriptions;
+namespace ACommerce.Templates.Customer.Marketplace.Services.RuntimeBilling;
 
 public sealed class RuntimeBillingService
 {
@@ -27,6 +28,21 @@ public sealed class RuntimeBillingService
             return await s.LoadAsync<RuntimeWallet>(slug.Trim().ToLowerInvariant(), ct);
         }
         catch { return null; }
+    }
+
+    public async Task<int> SweepUsageAsync(
+        DateTime? nowUtc = null, CancellationToken ct = default)
+    {
+        await using var q = _store.QuerySession();
+        var wallets = await q.Query<RuntimeWallet>().ToListAsync(ct);
+        var changed = 0;
+        foreach (var wallet in wallets)
+        {
+            if (string.IsNullOrWhiteSpace(wallet.TenantSlug) || wallet.BalanceCents <= 0) continue;
+            var after = await SyncUsageAsync(wallet.TenantSlug, nowUtc, ct);
+            if (after is not null && after.BalanceCents != wallet.BalanceCents) changed++;
+        }
+        return changed;
     }
 
     public async Task<RuntimeWallet?> SyncUsageAsync(

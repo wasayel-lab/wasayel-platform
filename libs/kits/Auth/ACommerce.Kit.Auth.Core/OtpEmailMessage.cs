@@ -36,12 +36,5 @@ public static class OtpEmailMessage
 
     /// <summary>الجِسمُ الغَنيّ (‏<c>text/html</c>)، بِاتِّجاهٍ عَرَبيّ
     /// وأَرقامٍ لاتينِيَّةٍ مِن اليَسار — الرَمزُ نَفسُه لا يُقلَب.</summary>
-    public static string Html(string code)
-        => $"""
-            <html dir="rtl"><body style="font-family:Tahoma,Arial;line-height:1.6;">
-            <p>رَمز التَّحَقُّق الخاصّ بِك:</p>
-            <p style="font-size:28px;font-weight:700;letter-spacing:.3em;direction:ltr;">{code}</p>
-            <p style="color:#6b7280;font-size:13px;">صالِح لِعَشر دَقائِق. إن لَم تَطلُبه فَتَجاهَل هذِه الرِّسالَة.</p>
-            </body></html>
-            """;
+    public static string Html(string code) => EmailLayout.OtpHtml(code);
 }
