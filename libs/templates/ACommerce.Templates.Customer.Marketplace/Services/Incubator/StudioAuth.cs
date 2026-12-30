@@ -127,6 +127,18 @@ public sealed class StudioAuth
         IDocumentStore store, HttpResponse res,
         StudioAuthMethod method, string subject, string code)
     {
+        var user = await VerifyUserAsync(store, method, subject, code);
+        if (user is not null) WriteCookie(res, user);
+        return user;
+    }
+
+    /// <summary>نَواةُ التَحَقُّقِ نَفسُها بِلا <c>HttpResponse</c>: تَستَهلِك الرَمزَ وَالحِصَّة، تُنشِئ أَو تُحَمِّل المُستَخدِم،
+    /// وَتَحفَظ <c>LastLoginAt</c>؛ ولا تَكتُب كوكي. يَستَهلِكها سَطحُ الويب (ثُمَّ يَكتُب الكوكي) وَتَطبيقُ أَندرويد
+    /// (الَّذي يُصَدِّر Bearer token بَعدَها).</summary>
+    public static async Task<StudioUser?> VerifyUserAsync(
+        IDocumentStore store, StudioAuthMethod method, string subject, string code,
+        CancellationToken ct = default)
+    {
         subject = NormalizeSubject(method, subject);
         if (string.IsNullOrEmpty(subject)) return null;
         if (!AuthHandlers.TryConsumeVerifyQuota($"{Tenant}|{subject}")) return null;
@@ -139,9 +151,9 @@ public sealed class StudioAuth
         // (`PhoneNumber`)؛ كانَ `u.Phone == subject` و`Phone = subject` (تَوصيفُه `d72e34e`). والمَوضوعُ (المُحاوَلَةُ والحِصَّة) كَما كُتِب.
         var phoneForms = PhoneNumber.LookupForms(subject).ToArray();
         var user = method == StudioAuthMethod.Email
-            ? (await s.Query<StudioUser>().Where(u => u.Email == subject).ToListAsync())
+            ? (await s.Query<StudioUser>().Where(u => u.Email == subject).ToListAsync(ct))
                 .FirstOrDefault()
-            : PhoneNumber.Pick(await s.Query<StudioUser>().Where(u => phoneForms.Contains(u.Phone)).ToListAsync(), u => u.Phone, subject);
+            : PhoneNumber.Pick(await s.Query<StudioUser>().Where(u => phoneForms.Contains(u.Phone)).ToListAsync(ct), u => u.Phone, subject);
         var isNewUser = user is null;
         user ??= method == StudioAuthMethod.Email
             ? new StudioUser { Id = Guid.NewGuid(), Email = subject }
@@ -149,9 +161,7 @@ public sealed class StudioAuth
         if (isNewUser) StudioTrialPolicy.StartTrial(user, DateTime.UtcNow);
         user.LastLoginAt = DateTime.UtcNow;
         s.Store(user);
-        await s.SaveChangesAsync();
-
-        WriteCookie(res, user);
+        await s.SaveChangesAsync(ct);
         return user;
     }
 

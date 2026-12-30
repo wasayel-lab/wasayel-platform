@@ -29,8 +29,9 @@ public class StudioEntryCopyTests(ITestOutputHelper output)
     /// <summary>العِباراتُ المَحظورَةُ في البَحثِ والقَرار (decisions §8) — ومَعَها ما لا يوجَدُ عِندَ الإطلاق.</summary>
     internal static readonly string[] Banned =
     [
-        "الذكاء الاصطناعي", "ذكاء اصطناعي", "دراسة جدوى", "اربعة انماط", "في ايام لا شهور", "في ايام، لا شهور",
+        "دراسة جدوى", "اربعة انماط", "في ايام لا شهور", "في ايام، لا شهور",
         "المطبخ الذكي", "الروبوت الطباخ", "بضغطة زر", "الافضل",
+        "بدون مراجعة", "بلا مراجعة", "يفعل كل شيء",
     ];
 
     private static readonly Regex KeyUse = new(@"L(?:\.Markup|\.Format)?\s*[\[(]\s*""(?<k>[a-z_]+(?:\.[a-z0-9_]+)+)""", RegexOptions.Compiled);
@@ -82,13 +83,14 @@ public class StudioEntryCopyTests(ITestOutputHelper output)
 
     /// <summary>والماسِحُ يُقاسُ: نَصٌّ بِتَشكيلٍ كامِلٍ وأَلِفٍ مَهموزَةٍ يُصابُ كَما يُصابُ عارِياً، ونَصٌّ قَريبٌ لا يُصاب.</summary>
     [Theory]
-    [InlineData("مَدعوم بِالذَّكاء الاصطِناعيّ + بيانات السوق", true)]
+    [InlineData("وَكيلُ ذَكاءٍ اِصطِناعِيٍّ يَبني مَتجَرَكَ في دَقائِق", false)]
     [InlineData("واحصُل على دِراسَة جَدوى احترافيَّة", true)]
     [InlineData("أَربَعَة أَنماط جاهِزَة", true)]
     [InlineData("حَوِّل فِكرَتَكَ إلى تَطبيق في أَيّام، لا شُهور", true)]
     [InlineData("هذا هو الأَفضَل لِمَتجَرِك", true)]
-    [InlineData("اجمَع بائِعيكَ في مَتجَرٍ واحِد", false)]
-    [InlineData("الدَفعُ والفَوتَرَةُ داخِلَه", false)]
+    [InlineData("مَتجَرٌ جاهِزٌ بِلا مُراجَعَة", true)]
+    [InlineData("أَنشِئ مَتجَراً مُتَعَدِّدَ البائِعينَ جاهِزاً لِلإنتاجِ في دَقائِق", false)]
+    [InlineData("الاستوديو عَلى الوِبِ لِلتَّعديلِ اليَدَوِيّ", false)]
     public void The_banned_phrase_matcher_ignores_diacritics_and_alef_forms(string text, bool hit)
         => Assert.Equal(hit, Banned.Any(b => Bare(text).Contains(Bare(b), StringComparison.Ordinal)));
 

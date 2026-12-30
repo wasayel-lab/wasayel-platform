@@ -73,6 +73,9 @@ public class WriteEndpointGuardTests(Xunit.Abstractions.ITestOutputHelper output
         new("/studio/auth/email/login",   "نَظيرُ سابِقَتِها بِالبَريد — نَفسُ القَرار: الدُخول نَفسُه، ولا جَلسَةَ قَبلَه."),
         new("/studio/auth/verify",        "تَحَقُّق رَمز الـ studio — يُنشِئ الجَلسَة، فَلا جَلسَةَ قَبلَه."),
         new("/studio/auth/google/complete", "إتمام دُخول Google — يُنشِئ جَلسة الاستوديو ويَكتُبها بَعد تَحَقُّق state/PKCE، فَلا جَلسَةَ قَبلَه."),
+        new("/api/mobile/auth/send", "طَلَب رَمز دُخولِ تَطبيقِ أندرويد — هذا هُوَ الدُخولُ نَفسُه، ولا جَلسَةَ قَبلَه؛ والرَمزُ يَحمي الطَلَبَ بِحَدٍّ مُعَدَّل."),
+        new("/api/mobile/auth/verify", "تَحَقُّقُ رَمزِ تَطبيقِ أندرويد — يُنشِئُ رَمزَ الجَلسَةِ بَعدَ التَحَقُّقِ مِنَ الرَمز، فَلا جَلسَةَ قَبلَه."),
+        new("/api/mobile/auth/google", "دُخولُ تَطبيقِ أندرويد بِرَمزِ Google المُوَقَّع — يُنشِئُ رَمزَ الجَلسَةِ بَعدَ التَحَقُّقِ مِنَ الرَمز، فَلا جَلسَةَ قَبلَه."),
 
         // ─── عامَّةٌ بِالتَصميمِ ومَحدودَة (‏2026-10-24، تَدقيقُ الإطلاق lens-security-5) ──────────
         new("/{slug}/listings/{id:guid}/view",
@@ -173,6 +176,7 @@ public class WriteEndpointGuardTests(Xunit.Abstractions.ITestOutputHelper output
     {
         "PlatformAdminGuard.EvaluateAsync", "TenantAdminGuard.CanAdministerAsync",
         "StudioOwnsAsync", "auth.IsAuthenticated", "AuthSession.ResolveToken",
+        "MobileStudioAuth.RequireAsync(",
 
         // ─── ‏ADR-004: حارِسٌ لا جَلسَةَ خَلفَه — تَوقيعُ المُرسِل ─────
         // نُقطَةُ رِسالَةِ PayPal **لا يُمكِن أَن تَحمِلَ حارِسَ

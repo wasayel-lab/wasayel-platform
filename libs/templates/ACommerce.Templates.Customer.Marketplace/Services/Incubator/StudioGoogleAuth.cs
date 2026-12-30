@@ -17,6 +17,7 @@ public sealed class StudioGoogleAuth
     private const string AuthorizeUrl = "https://accounts.google.com/o/oauth2/v2/auth";
     private const string TokenUrl = "https://oauth2.googleapis.com/token";
     private const string UserInfoUrl = "https://openidconnect.googleapis.com/v1/userinfo";
+    private const string TokenInfoUrl = "https://oauth2.googleapis.com/tokeninfo";
     private static readonly ProviderHelper Helper = new(ProviderNames.Google, ProviderHelperReasons.OauthToken);
 
     private readonly StudioGoogleConfig _config;
@@ -37,6 +38,8 @@ public sealed class StudioGoogleAuth
     }
 
     public bool IsConfigured => _config.IsConfigured;
+    public bool IsMobileConfigured => _config.ClientId.Length > 0;
+    public string ClientId => _config.ClientId;
 
     public string? Start(string? next, HttpRequest request)
     {
@@ -92,6 +95,58 @@ public sealed class StudioGoogleAuth
 
         StudioAuth.WriteCookie(response, user);
         return StudioGoogleResult.Success(user.Id, entry.Next);
+    }
+
+    public async Task<StudioGoogleIdentity?> VerifyIdTokenAsync(string idToken, CancellationToken ct)
+    {
+        if (!IsMobileConfigured || string.IsNullOrWhiteSpace(idToken)) return null;
+        var url = TokenInfoUrl + "?id_token=" + Uri.EscapeDataString(idToken.Trim());
+        using var request = new HttpRequestMessage(HttpMethod.Get, url);
+        try
+        {
+            using var response = await _http.SendHelperAsync(Helper, request, ct);
+            if (!response.IsSuccessStatusCode) return null;
+            using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));
+            var root = json.RootElement;
+            var aud = root.TryGetProperty("aud", out var a) && a.ValueKind == JsonValueKind.String
+                ? a.GetString() ?? ""
+                : "";
+            if (!string.Equals(aud, _config.ClientId, StringComparison.Ordinal)) return null;
+            var iss = root.TryGetProperty("iss", out var i) && i.ValueKind == JsonValueKind.String
+                ? i.GetString() ?? ""
+                : "";
+            if (iss != "accounts.google.com" && iss != "https://accounts.google.com") return null;
+            var exp = root.TryGetProperty("exp", out var expEl) && expEl.ValueKind == JsonValueKind.String
+                ? long.TryParse(expEl.GetString(), out var parsed) ? parsed : 0
+                : expEl.ValueKind == JsonValueKind.Number && expEl.TryGetInt64(out var expNum) ? expNum : 0;
+            if (exp <= DateTimeOffset.UtcNow.ToUnixTimeSeconds()) return null;
+            var email = root.TryGetProperty("email", out var e) && e.ValueKind == JsonValueKind.String
+                ? e.GetString() ?? ""
+                : "";
+            var verified = root.TryGetProperty("email_verified", out var v) && v.ValueKind switch
+            {
+                JsonValueKind.True => true,
+                JsonValueKind.String => string.Equals(v.GetString(), "true", StringComparison.OrdinalIgnoreCase),
+                _ => false,
+            };
+            var name = root.TryGetProperty("name", out var n) && n.ValueKind == JsonValueKind.String
+                ? n.GetString() ?? ""
+                : "";
+            if (name.Length > 80) name = name[..80];
+            var picture = root.TryGetProperty("picture", out var p) && p.ValueKind == JsonValueKind.String
+                ? p.GetString() ?? ""
+                : "";
+            if (picture.Length > 500) picture = picture[..500];
+            var subject = root.TryGetProperty("sub", out var subEl) && subEl.ValueKind == JsonValueKind.String
+                ? subEl.GetString() ?? ""
+                : "";
+            if (email.Length == 0) return null;
+            return new StudioGoogleIdentity(email, verified, name, picture, subject);
+        }
+        catch (Exception) when (!ct.IsCancellationRequested)
+        {
+            return null;
+        }
     }
 
     private async Task<string?> ExchangeAsync(StudioGoogleStateStore.Entry entry, string code, CancellationToken ct)
@@ -156,6 +211,8 @@ public sealed class StudioGoogleAuth
 
     private sealed record GoogleProfile(string Email, bool Verified, string Name);
 }
+
+public sealed record StudioGoogleIdentity(string Email, bool Verified, string Name, string Picture, string Subject);
 
 public sealed record StudioGoogleResult(bool Ok, Guid? UserId, string? Next, string? Error)
 {

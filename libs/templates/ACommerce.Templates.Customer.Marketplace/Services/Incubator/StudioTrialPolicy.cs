@@ -127,6 +127,7 @@ public static class StudioTrialPolicy
         if (!string.IsNullOrWhiteSpace(anchorSlug))
             anchor = await session.LoadAsync<TenantPlan>(anchorSlug, ct);
         if (anchor is not null && anchor.Status == PlatformPlanStatuses.Stopped) return 0;
+        if (StudioPlayEntitlement.HasActivePlay(user, nowUtc)) return tierLimit;
 
         var slugs = await session.Query<Tenant>()
             .Where(t => t.OwnerUserId == user.Id)
@@ -153,6 +154,7 @@ public static class StudioTrialPolicy
         StudioUser user, TenantPlan? anchorPlan, int paidActivePlans, int tierLimit, DateTime nowUtc)
     {
         if (anchorPlan is not null && anchorPlan.Status == PlatformPlanStatuses.Stopped) return 0;
+        if (StudioPlayEntitlement.HasActivePlay(user, nowUtc)) return tierLimit;
         if (!InTrial(user, nowUtc) && paidActivePlans <= 0) return 0;
         return Math.Min(tierLimit, Math.Max(0, paidActivePlans) + 1);
     }

@@ -20,6 +20,7 @@ using ACommerce.Kit.Versions;
 using ACommerce.Platform.Hosting;
 using ACommerce.Templates.Customer.Marketplace;
 using ACommerce.Templates.Customer.Marketplace.Services;
+using ACommerce.Templates.Customer.Marketplace.Services.Mobile;
 using ACommerce.Templates.Customer.Marketplace.Components;
 using ACommerce.V1.App.Seed;
 using System.Reflection;
@@ -233,6 +234,7 @@ switch (FileStorageSelection.Decide(isDev, s3Files))
 
 // القالَب — يُسَجِّل AuthSession + HttpContextAccessor
 builder.Services.AddCustomerMarketplaceTemplate();
+builder.Services.AddMobileStudio(builder.Configuration);
 builder.Services.AddHostedService<ACommerce.Templates.Customer.Marketplace.Services.PlanNotices.PlanReminderWorker>();
 builder.Services.AddHostedService<ACommerce.Templates.Customer.Marketplace.Services.RuntimeBilling.RuntimeBillingWorker>();
 
@@ -549,6 +551,7 @@ app.UseSessionVersionGate();
 
 // القالَب — يُسَجِّل form endpoints (auth/login/logout/chat send/favorite/...)
 app.MapCustomerMarketplaceTemplate();
+app.MapMobileStudio();
 
 // ‏(‏2026-11-11، مُراجَعَةُ إغلاقِ W13-4 الجَولَةُ الأُولى · SEC-C2z-R1-1) المَركَزانِ الحَيّانِ بِاسمِ تَركيبِهِما في `LiveConnections` — يَقيسُه تَوصيفُه بِالاسم.
 app.MapPlatformHub<RealtimeHub>("/realtime");

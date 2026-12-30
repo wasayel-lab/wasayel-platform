@@ -26,6 +26,7 @@ public sealed class StudioUser
     public string Email { get; set; } = "";
 
     public string FullName { get; set; } = "صاحِب المَشروع";
+    public string PictureUrl { get; set; } = "";
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime LastLoginAt { get; set; } = DateTime.UtcNow;
 
@@ -67,4 +68,11 @@ public sealed class StudioUser
     /// <summary><b>إصدارُ الجَلسَة</b> (‏2026-10-28، قَرارُ المالِك د28) — نَظيرُ <c>User.SessionVersion</c> لِحِسابِ الاستوديو، ومِنه مُشرِفُ
     /// المَنَصَّة: جَلسَتُه أَثمَنُ جَلسَةٍ تُسرَق، ورَمزُها مِن <c>AuthHandlers.MakeToken</c> نَفسِها.</summary>
     public int SessionVersion { get; set; }
+
+    // ─── Google Play Billing entitlement ───────────────────────────
+    public string PlayTier { get; set; } = "";
+    public DateTime? PlayTierExpiresAtUtc { get; set; }
+    public string PlayProductId { get; set; } = "";
+    public string PlayPurchaseTokenHash { get; set; } = "";
+    public DateTime? PlayLastVerifiedAtUtc { get; set; }
 }

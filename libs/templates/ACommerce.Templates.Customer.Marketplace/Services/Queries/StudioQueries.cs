@@ -37,6 +37,12 @@ public sealed class StudioQueries
 
     public StudioQueries(IDocumentStore store) => _store = store;
 
+    public async Task<StudioUser?> LoadUserAsync(Guid userId, CancellationToken ct = default)
+    {
+        await using var s = _store.QuerySession(StudioAuth.Tenant);
+        return await s.LoadAsync<StudioUser>(userId, ct);
+    }
+
     /// <summary>اسمُ مُستَخدِمِ الاستوديو مِن وَثيقَتِه وَقتَ الكِتابَة (‏2026-10-24، تَدقيقُ الإطلاق lens-security-11) — لا مِن كوكي
     /// <c>.acommerce.studio.name</c>؛ و<c>null</c> لِغائِبِ الجَلسَة. القاعِدَةُ في <see cref="ActorName.Of"/>.</summary>
     public async Task<string?> ActorNameAsync(Guid? userId, CancellationToken ct = default)
