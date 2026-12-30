@@ -60,6 +60,10 @@ public sealed class StudioUser
     /// MVP لِيَكون لَدَيك platform-admin مَوجود مِن البِدايَة).</summary>
     public bool IsPlatformAdmin { get; set; }
 
+    /// <summary>حِسابُ مُراجَعَةِ Google Play المُهَيَّأ مِن إعدادات الخادِم — صَلاحِيَّتُه الكامِلَةُ
+    /// مَربوطَةٌ بِهذا العَلَمِ لا بِباقَةٍ مُشتَراةٍ ولا بِرَمزٍ مَجهول.</summary>
+    public bool IsReviewAccount { get; set; }
+
     /// <summary>بِدايَة فَترَةِ التَجرِبَة المَجّانِيَّة (٣ أَيّام) لِأَوَّلِ دُخول.</summary>
     public DateTime? TrialStartedAtUtc { get; set; }
     public DateTime? TrialEndsAtUtc { get; set; }

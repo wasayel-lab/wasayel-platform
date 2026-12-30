@@ -71,6 +71,7 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener {
     private String playAccountId = "";
     private String googleClientId = "";
     private String googlePicture = "";
+    private boolean passwordLoginEnabled = false;
     private JSONObject me;
     private JSONArray storesCache;
     private JSONArray plansCache;
@@ -133,11 +134,14 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener {
             @Override
             public void ok(JSONObject json) {
                 googleClientId = Json.str(json, "client_id");
+                passwordLoginEnabled = Json.bool(json, false, "password_login");
+                if (token.isEmpty()) showLogin();
             }
 
             @Override
             public void error(String message) {
                 googleClientId = "";
+                passwordLoginEnabled = false;
             }
         });
     }
@@ -159,6 +163,10 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener {
                     else if ("purchase_token_bound_elsewhere".equals(reason)) msg = "هذا الاشتراك مرتبط بحساب آخر";
                     else if ("google_play_not_configured".equals(reason)) msg = "الدفع عبر Google Play غير مهيأ على الخادم بعد";
                     else if ("purchase_inactive".equals(reason)) msg = "الاشتراك غير نشط بعد";
+                    else if ("credentials_invalid".equals(reason)) msg = "البريد الإلكتروني أو كلمة المرور غير صحيحة";
+                    else if ("credentials_required".equals(reason)) msg = "أدخل البريد الإلكتروني وكلمة المرور";
+                    else if ("rate_limited".equals(reason)) msg = "محاولات كثيرة، انتظر قليلاً ثم حاول مرة أخرى";
+                    else if ("password_login_unavailable".equals(reason)) msg = "الدخول بكلمة المرور غير مفعّل على الخادم";
                 }
                 String finalMsg = msg;
                 main.post(() -> cb.error(finalMsg));
@@ -271,6 +279,48 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener {
                 }
             });
         });
+
+        if (passwordLoginEnabled) {
+            TextView passwordDivider = Ui.muted(this, "أو الدخول بالإيميل وكلمة المرور");
+            passwordDivider.setGravity(Gravity.CENTER);
+            passwordDivider.setPadding(0, Ui.dp(this, 4), 0, Ui.dp(this, 12));
+            root.addView(passwordDivider);
+
+            LinearLayout passwordCard = Ui.card(this);
+            EditText email = Ui.input(this, "البريد الإلكتروني", false);
+            email.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+            passwordCard.addView(email);
+            passwordCard.addView(Ui.spacer(this, 10));
+            EditText password = Ui.input(this, "كلمة المرور", false);
+            password.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+            passwordCard.addView(password);
+            passwordCard.addView(Ui.spacer(this, 10));
+            Button passwordLogin = Ui.button(this, "دخول", true);
+            passwordCard.addView(passwordLogin);
+            root.addView(passwordCard);
+
+            passwordLogin.setOnClickListener(v -> {
+                String e = email.getText().toString().trim();
+                String p = password.getText().toString();
+                if (e.isEmpty() || p.isEmpty()) { toast("أدخل البريد الإلكتروني وكلمة المرور"); return; }
+                JSONObject body = new JSONObject();
+                try {
+                    body.put("email", e);
+                    body.put("password", p);
+                } catch (Exception ignored) {}
+                passwordLogin.setEnabled(false);
+                apiCall(true, "/api/mobile/auth/password", body, new ApiCallback() {
+                    @Override public void ok(JSONObject json) {
+                        passwordLogin.setEnabled(true);
+                        acceptAuth(json);
+                    }
+                    @Override public void error(String message) {
+                        passwordLogin.setEnabled(true);
+                        toast(message);
+                    }
+                });
+            });
+        }
 
         setContentView(scrollPage(root));
     }
@@ -1192,7 +1242,8 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener {
                 .build());
         QueryProductDetailsParams params = QueryProductDetailsParams.newBuilder()
                 .setProductList(products).build();
-        billing.queryProductDetailsAsync(params, (result, detailsList) -> {
+        billing.queryProductDetailsAsync(params, (result, queryResult) -> {
+            List<ProductDetails> detailsList = queryResult == null ? null : queryResult.getProductDetailsList();
             if (result.getResponseCode() != BillingClient.BillingResponseCode.OK
                     || detailsList == null || detailsList.isEmpty()) {
                 toast("تعذّر جلب تفاصيل الاشتراك من Google Play");

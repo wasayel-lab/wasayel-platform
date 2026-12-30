@@ -24,11 +24,18 @@ public static class MobileStudioEndpoints
             return (await service.VerifyCodeAsync(body, ct)).ToResult();
         });
 
-        app.MapGet("/api/mobile/auth/google/config", (StudioGoogleAuth google) =>
+        app.MapPost("/api/mobile/auth/password", async (HttpContext http, MobileStudioService service, CancellationToken ct) =>
+        {
+            var body = await ApiBody.ReadAsync<MobilePasswordLoginRequest>(http);
+            return (await service.PasswordLoginAsync(body, Ip(http), ct)).ToResult();
+        });
+
+        app.MapGet("/api/mobile/auth/google/config", (StudioGoogleAuth google, PlayReviewOptions review) =>
             ApiOutcome.Ok(new
             {
                 enabled = google.IsMobileConfigured,
                 client_id = google.IsMobileConfigured ? google.ClientId : "",
+                password_login = review.Enabled,
             }).ToResult());
 
         app.MapPost("/api/mobile/auth/google", async (HttpContext http, MobileStudioService service, CancellationToken ct) =>

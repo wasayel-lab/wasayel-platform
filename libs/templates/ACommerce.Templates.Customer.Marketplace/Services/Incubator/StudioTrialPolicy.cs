@@ -15,7 +15,7 @@ public static class StudioTrialPolicy
     public const string TrialPlanId = "manual";
     private static readonly DateTime TrialEpochUtc = new(2000, 1, 1, 0, 0, 0, DateTimeKind.Utc);
 
-    public static bool HasTrial(StudioUser? user) => TrialWindow(user) is not null;
+    public static bool HasTrial(StudioUser? user) => !StudioPlayEntitlement.IsReview(user) && TrialWindow(user) is not null;
 
     public static (DateTime Start, DateTime End)? TrialWindow(StudioUser? user)
     {
@@ -76,7 +76,7 @@ public static class StudioTrialPolicy
     }
 
     public static bool InTrial(StudioUser? user, DateTime nowUtc)
-        => TrialWindow(user) is { } w && nowUtc >= w.Start && nowUtc <= w.End;
+        => !StudioPlayEntitlement.IsReview(user) && TrialWindow(user) is { } w && nowUtc >= w.Start && nowUtc <= w.End;
 
     public static bool TrialExpired(StudioUser? user, DateTime nowUtc)
         => TrialWindow(user) is { } w && nowUtc > w.End;

@@ -27,6 +27,7 @@ public sealed class MobileStudioService
     private readonly GooglePlayBillingClient _play;
     private readonly GooglePlayBillingOptions _playOptions;
     private readonly StudioGoogleAuth _google;
+    private readonly PlayReviewOptions _review;
     private readonly IServiceProvider _services;
 
     public MobileStudioService(
@@ -41,6 +42,7 @@ public sealed class MobileStudioService
         GooglePlayBillingClient play,
         GooglePlayBillingOptions playOptions,
         StudioGoogleAuth google,
+        PlayReviewOptions review,
         IServiceProvider services)
     {
         _store = store;
@@ -54,6 +56,7 @@ public sealed class MobileStudioService
         _play = play;
         _playOptions = playOptions;
         _google = google;
+        _review = review;
         _services = services;
     }
 
@@ -135,6 +138,48 @@ public sealed class MobileStudioService
         if (!string.IsNullOrWhiteSpace(profile.Name) && (existing is null || user.FullName == "صاحِب المَشروع"))
             user.FullName = profile.Name.Trim();
         if (!string.IsNullOrWhiteSpace(profile.Picture)) user.PictureUrl = profile.Picture.Trim();
+        user.LastLoginAt = DateTime.UtcNow;
+        session.Store(user);
+        await session.SaveChangesAsync(ct);
+
+        var token = AuthHandlers.MakeToken(user.Id, StudioAuth.Tenant, user.SessionVersion);
+        var consented = await _studio.HasConsentedAsync(user.Id, ConsentPolicy.CurrentVersion, ct);
+        var reason = _mobile.AgentReason();
+        return ApiOutcome.Ok(new
+        {
+            ok = true,
+            token,
+            user_id = user.Id,
+            play_account_id = user.Id.ToString("N"),
+            full_name = user.FullName,
+            picture_url = user.PictureUrl,
+            email = user.Email,
+            consented,
+            agent_available = reason is null,
+            agent_reason = reason,
+        });
+    }
+
+    public async Task<ApiOutcome> PasswordLoginAsync(
+        MobilePasswordLoginRequest? body, string? ip, CancellationToken ct)
+    {
+        if (body is null) return Invalid("body_required");
+        if (!_review.Enabled) return Invalid("password_login_unavailable");
+        var email = EmailAddress.Normalize(body.Email ?? "");
+        if (email.Length == 0 || string.IsNullOrEmpty(body.Password)) return Invalid("credentials_required");
+        if (!AuthHandlers.TryConsumeVerifyQuota($"{StudioAuth.Tenant}|password|{email}")
+            || (!string.IsNullOrWhiteSpace(ip)
+                && !AuthHandlers.TryConsumeVerifyQuota($"{StudioAuth.Tenant}|password-ip|{ip}")))
+            return Invalid("rate_limited");
+        if (!_review.Matches(email, body.Password)) return Invalid("credentials_invalid");
+
+        await using var session = _store.LightweightSession(StudioAuth.Tenant);
+        var existing = (await session.Query<StudioUser>().Where(u => u.Email == email).ToListAsync(ct))
+            .FirstOrDefault();
+        var user = existing ?? new StudioUser { Id = Guid.NewGuid(), Email = email };
+        user.IsReviewAccount = true;
+        if (string.IsNullOrWhiteSpace(user.FullName) || user.FullName == "صاحِب المَشروع")
+            user.FullName = _review.FullName;
         user.LastLoginAt = DateTime.UtcNow;
         session.Store(user);
         await session.SaveChangesAsync(ct);

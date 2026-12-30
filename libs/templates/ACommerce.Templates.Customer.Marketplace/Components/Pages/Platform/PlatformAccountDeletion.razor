@@ -1,0 +1,90 @@
+@page "/account-deletion"
+@page "/account-deletion/{Lang}"
+
+@{
+    var en = string.Equals(Lang, "en", StringComparison.OrdinalIgnoreCase);
+    var dir = en ? "ltr" : "rtl";
+    var lang = en ? "en" : "ar";
+    var contact = "mailto:support@wasayel.com?subject=" +
+        Uri.EscapeDataString(en ? "Account deletion request - Wasayel" : "طلب حذف الحساب - وسايل");
+}
+
+<div class="acs-page">
+    <article class="wsl-doc" dir="@dir" lang="@lang">
+        <h1 class="wsl-doc-title">@(en ? "Delete your Wasayel account and data" : "حذف حسابك وبياناتك في وسايل")</h1>
+        <p class="wsl-doc-meta">@(en ? "Last updated: 31 December 2026" : "آخر تحديث: 31 ديسمبر 2026")</p>
+
+        <nav class="wsl-doc-nav" aria-label="@(en ? "Policy pages" : "صفحات السياسات")">
+            <a class="wsl-doc-navlink" href="@(en ? "/privacy/en" : "/privacy")">@(en ? "Privacy Policy" : "سياسة الخصوصية")</a>
+            <a class="wsl-doc-navlink" href="@(en ? "/terms/en" : "/terms")">@(en ? "Terms of Service" : "الشروط والأحكام")</a>
+            <a class="wsl-doc-navlink" href="@(en ? "/contact/en" : "/contact")">@(en ? "Contact" : "اتصل بنا")</a>
+            <a class="wsl-doc-navlink" href="@(en ? "/account-deletion" : "/account-deletion/en")">@(en ? "العربية" : "English")</a>
+        </nav>
+
+        <p class="wsl-doc-lead">
+            @(en
+                ? "This page explains how to request deletion of your Wasayel account and personal data, including data associated with the Wasayel Android app (package com.wasayel.app) and the Wasayel web studio at wasayel.com."
+                : "توضح هذه الصفحة كيفية طلب حذف حسابك في وسايل وبياناتك الشخصية، بما يشمل بيانات تطبيق وسايل لأندرويد (com.wasayel.app) واستوديو الويب على wasayel.com.")
+        </p>
+
+        <section class="wsl-doc-section">
+            <h2>@(en ? "App and developer" : "التطبيق والمطوّر")</h2>
+            <ul class="wsl-doc-facts">
+                <li>@(en ? "App: Wasayel (وسايل)" : "التطبيق: وسايل (Wasayel)")</li>
+                <li>@(en ? "Developer: Alhusseen Commerce" : "المطوّر: Alhusseen Commerce")</li>
+                <li>@(en ? "Support: support@wasayel.com" : "الدعم: support@wasayel.com")</li>
+            </ul>
+        </section>
+
+        <section class="wsl-doc-section">
+            <h2>@(en ? "Delete your full account" : "حذف الحساب بالكامل")</h2>
+            <p>
+                @(en
+                    ? "Send a deletion request from the email address or phone number linked to your account to the support email below, or use the email link. Include your registered email address or phone number and your full name. Do not send your password or verification codes."
+                    : "أرسل طلب الحذف من البريد الإلكتروني أو رقم الهاتف المرتبط بحسابك إلى بريد الدعم أدناه، أو استخدم رابط البريد. اذكر بريدك أو رقم هاتفك المسجّل واسمك الكامل. لا ترسل كلمة المرور أو رموز التحقق.")
+            </p>
+            <p><a class="wsl-doc-navlink" href="@contact">support@wasayel.com</a></p>
+            <p>
+                @(en
+                    ? "For your protection, we may ask you to confirm the request from the registered contact method. We acknowledge requests within 7 days and complete verified deletions within 30 days."
+                    : "لحمايتك قد نطلب تأكيد الطلب عبر وسيلة التواصل المسجّلة. نؤكد استلام الطلب خلال 7 أيام وننفّذ الحذف بعد التحقق خلال 30 يوماً.")
+            </p>
+        </section>
+
+        <section class="wsl-doc-section">
+            <h2>@(en ? "Delete some data without deleting your account" : "حذف بعض البيانات دون حذف الحساب")</h2>
+            <p>
+                @(en
+                    ? "You may request deletion of specific personal data or content, such as your profile photo, a store you own, or agent conversation history, by emailing support@wasayel.com from your registered contact method and describing the data to delete. You can also edit or remove store content from the app or web studio where those controls are available."
+                    : "يمكنك طلب حذف بيانات شخصية أو محتوى محدّد، مثل صورة الملف الشخصي أو متجر تملكه أو سجل محادثات الوكيل، بمراسلة support@wasayel.com من وسيلة التواصل المسجّلة وتحديد البيانات المطلوب حذفها. كما يمكنك تعديل محتوى المتجر أو حذفه من التطبيق أو استوديو الويب حيث تتوفر هذه الأدوات.")
+            </p>
+        </section>
+
+        <section class="wsl-doc-section">
+            <h2>@(en ? "What is deleted" : "ما الذي يُحذف")</h2>
+            <ul class="wsl-doc-list">
+                <li>@(en ? "Account profile: name, email address, phone number, profile photo, and user identifiers." : "ملف الحساب: الاسم، البريد الإلكتروني، رقم الهاتف، صورة الملف الشخصي، ومعرّفات المستخدم.")</li>
+                <li>@(en ? "Stores you own and their settings, branding, catalog, and content created through the app or agent." : "المتاجر التي تملكها وإعداداتها وهويتها ومحتواها وكتالوجها المنشأ عبر التطبيق أو الوكيل.")</li>
+                <li>@(en ? "Agent conversations, preferences, push subscriptions, and consent records." : "محادثات الوكيل والتفضيلات واشتراكات الإشعارات وسجلات الموافقة.")</li>
+            </ul>
+        </section>
+
+        <section class="wsl-doc-section">
+            <h2>@(en ? "What may be retained" : "ما الذي قد يُحتفظ به")</h2>
+            <p>
+                @(en
+                    ? "We retain order, invoice, subscription, and payment records when required by tax, accounting, consumer-protection, or fraud-prevention law, and security logs for the period needed to protect the service. These records are restricted and deleted or anonymized when their retention period ends. Backup copies are overwritten on the normal backup cycle, normally within 90 days."
+                    : "نحتفظ بسجلات الطلبات والفواتير والاشتراكات والمدفوعات عند اقتضاء القوانين الضريبية أو المحاسبية أو حماية المستهلك أو منع الاحتيال، وبسجلات الأمان للمدة اللازمة لحماية الخدمة. تكون هذه السجلات مقيّدة وتُحذف أو تُجهَّل الهوية عند انتهاء مدة الاحتفاظ. تُستبدل النسخ الاحتياطية وفق دورة النسخ المعتادة، وعادة خلال 90 يوماً.")
+            </p>
+            <p>
+                @(en
+                    ? "Deleting your account does not cancel a Google Play subscription. To cancel, open Google Play Store > Payments & subscriptions > Subscriptions."
+                    : "حذف الحساب لا يلغي اشتراك Google Play. لإلغاء الاشتراك افتح متجر Google Play ثم المدفوعات والاشتراكات ثم الاشتراكات.")
+            </p>
+        </section>
+    </article>
+</div>
+
+@code {
+    [Parameter] public string? Lang { get; set; }
+}

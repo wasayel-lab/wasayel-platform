@@ -10,12 +10,15 @@ public static class StudioPlayEntitlement
            && expiresAtUtc is DateTime exp
            && exp > nowUtc;
 
+    public static bool IsReview(StudioUser? user) => user?.IsReviewAccount == true;
+
     public static bool HasActivePlay(StudioUser? user, DateTime nowUtc)
-        => user is not null && IsActive(user.PlayTier, user.PlayTierExpiresAtUtc, nowUtc);
+        => IsReview(user) || (user is not null && IsActive(user.PlayTier, user.PlayTierExpiresAtUtc, nowUtc));
 
     public static string EffectiveTier(StudioUser? user, DateTime nowUtc)
     {
         if (user is null) return "spark";
+        if (IsReview(user)) return "scale";
         var baseTier = string.IsNullOrWhiteSpace(user.Tier)
             ? "spark"
             : user.Tier.Trim().ToLowerInvariant();

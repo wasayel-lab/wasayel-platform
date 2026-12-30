@@ -589,6 +589,7 @@ public sealed class StudioTierService
         await using var s = _store.LightweightSession(StudioAuth.Tenant);
         var user = await s.LoadAsync<StudioUser>(ownerId, ct);
         var now = DateTime.UtcNow;
+        if (StudioPlayEntitlement.HasActivePlay(user, now)) return;
         if (!StudioTrialPolicy.InTrial(user, now)) return;
         if (!string.IsNullOrWhiteSpace(user!.TrialTenantSlug))
         {

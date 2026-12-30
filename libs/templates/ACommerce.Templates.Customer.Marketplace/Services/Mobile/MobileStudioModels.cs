@@ -14,6 +14,10 @@ public sealed record MobileVerifyCodeRequest(
 public sealed record MobileGoogleRequest(
     [property: JsonPropertyName("id_token")] string? IdToken);
 
+public sealed record MobilePasswordLoginRequest(
+    [property: JsonPropertyName("email")] string? Email,
+    [property: JsonPropertyName("password")] string? Password);
+
 public sealed record MobileConsentRequest(
     [property: JsonPropertyName("accepted")] bool? Accepted);
 

@@ -749,7 +749,7 @@ public class EndpointBodyBleedTests
         new("libs/core/ACommerce.Platform.Hosting/Readiness.cs", 2),
 
         // ─── طَبَقَةُ تَطبيقِ أَندرويد — ‏ADR-053 ──────────────────────
-        // سِتَّ عَشرَةَ نُقطَةٍ في **104 أَسطُر**: كُلُّها حارِسٌ
+        // سَبعَ عَشرَةَ نُقطَةٍ في **110 أَسطر**: كُلُّها حارِسٌ
         // (`MobileStudioAuth.RequireAsync`) وَنِداءٌ واحِدٌ إِلى
         // `MobileStudioService` أَو `MobileStudioQueries`، وَرَدُّ خَطَإٍ
         // مِن مَعجَمٍ مُغلَق. لا فَتحَ جَلسَةٍ وَلا قَرارَ في الجِسم؛
@@ -757,7 +757,7 @@ public class EndpointBodyBleedTests
         // كُلُّها في الخِدمَةِ وَالاستِعلاماتِ، وَحارِسُ الكِتابَةِ يَطلُبُ
         // الحارِسَ في كُلِّ بابٍ غَيرِ عامّ. والسَطحُ عامٌّ مَقصودٌ لِأَنَّ
         // تَطبيقَ أَندرويد عَميلٌ أَصيلٌ يَستَهلِك نَفسَ خِدماتِ الاستوديو.
-        new("libs/templates/ACommerce.Templates.Customer.Marketplace/Api/MobileStudioEndpoints.cs", 104),
+        new("libs/templates/ACommerce.Templates.Customer.Marketplace/Api/MobileStudioEndpoints.cs", 110),
     };
 
     /// <summary>مَجموع أَسطُر المَنطِق في أَجسام النِقاط كُلِّها —
@@ -1362,9 +1362,9 @@ public class EndpointBodyBleedTests
     // ‏3385 ← 3414 يَوم ‏2026-12-25: بابا Google OAuth (`start` وَ`complete`) في الاستوديو،
     // وَتَوجيه `design/start` إِلى صَفحَة التَّلخيص العَلنِيَّة — نِقطَتانِ وَ+29 سَطراً.
     // ‏3414 ← 3517 يَوم ‏2026-12-30 (‏ADR-053): طَبَقَةُ `/api/mobile` الرَقيقَةُ
-    // لِتَطبيقِ أَندرويد — ‏16 نُقطَةً في `Api/MobileStudioEndpoints.cs`،
+    // لِتَطبيقِ أَندرويد — ‏17 نُقطَةً في `Api/MobileStudioEndpoints.cs` (بابُ كلمةِ المرور لِحِسابِ مُراجَعَةِ Play)،
     // وَالتَفصيلُ عِندَ سَقفِ المِلَفّ؛ وَلا مَنطِقَ خارِجَ الخِدماتِ وَالاستِعلامات.
-    private const int PinnedTotal = 3517;
+    private const int PinnedTotal = 3523;
 
     /// <summary>وعَدَد النِقاط نَفسِها — سَقفٌ ثانٍ. فَنَقلُ المَنطِق
     /// إلى مُعالِج يُنقِص الأَسطُر <b>والنِقاط</b> مَعاً، ونُقطَةٌ
@@ -1566,9 +1566,9 @@ public class EndpointBodyBleedTests
     // (`DealChainEndpoints.cs`).
     // ‏155 ← 157 يَوم ‏2026-12-25: نُقطَتا Google OAuth (`start` وَ`complete`)
     // في `MarketplaceTemplateExtensions.cs`.
-    // ‏157 ← 173 يَوم ‏2026-12-30 (‏ADR-053): ‏16 نُقطَةً لِتَطبيقِ أَندرويد
+    // ‏157 ← 174 يَوم ‏2026-12-31: بابُ كلمةِ مرورِ حسابِ مُراجَعَةِ Play في طَبَقَةِ `/api/mobile` (+1)
     // في `Api/MobileStudioEndpoints.cs`.
-    private const int PinnedEndpointCount = 173;
+    private const int PinnedEndpointCount = 174;
 
     // ─── الفَحص ───────────────────────────────────────────────────────
 

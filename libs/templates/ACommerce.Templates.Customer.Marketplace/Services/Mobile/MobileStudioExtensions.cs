@@ -14,6 +14,8 @@ public static class MobileStudioExtensions
     {
         services.Configure<GooglePlayBillingOptions>(configuration.GetSection("GooglePlay"));
         services.AddSingleton(sp => sp.GetRequiredService<IOptions<GooglePlayBillingOptions>>().Value);
+        services.Configure<PlayReviewOptions>(configuration.GetSection(PlayReviewOptions.Section));
+        services.AddSingleton(sp => sp.GetRequiredService<IOptions<PlayReviewOptions>>().Value);
         ProviderHttpExtensions.AddProviderHttp<GooglePlayBillingClient>(services);
         services.AddSingleton<GooglePlayBillingClient>();
         services.AddScoped<MobileStudioAccess>();
