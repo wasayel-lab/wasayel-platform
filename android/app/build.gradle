@@ -23,9 +23,9 @@ android {
 
     signingConfigs {
         release {
-            def storeFile = System.getenv("WASAYEL_KEYSTORE_PATH")
-            if (storeFile) {
-                storeFile file(storeFile)
+            def storePath = System.getenv("WASAYEL_KEYSTORE_PATH")
+            if (storePath) {
+                storeFile file(storePath)
                 storePassword System.getenv("WASAYEL_KEYSTORE_PASSWORD")
                 keyAlias System.getenv("WASAYEL_KEY_ALIAS")
                 keyPassword System.getenv("WASAYEL_KEY_PASSWORD")
