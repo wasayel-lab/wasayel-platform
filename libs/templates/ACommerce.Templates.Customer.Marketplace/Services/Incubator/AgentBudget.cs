@@ -38,7 +38,7 @@ public static class AgentBudgetCatalog
     // صَغيرَةٍ مِن سِعرِ كُلِّ باقَةٍ حَتّى لَو استَهلَكَ المُستَخدِمُ كُلَّ حُدودِها.
     public static readonly AgentBudgetLimits Spark = new(
         "spark",
-        SystemPromptChars: 8000, InputTokens: 2200, OutputTokens: 384,
+        SystemPromptChars: 8000, InputTokens: 2200, OutputTokens: 1024,
         UserMessageChars: 700, EditChars: 15000,
         MessagesPerDay: 8, MessagesPerWeek: 20, MessagesPerMonth: 35,
         WorksPerDay: 4, WorksPerWeek: 10, WorksPerMonth: 18,
@@ -51,7 +51,7 @@ public static class AgentBudgetCatalog
     /// مُستَثنى مِن <see cref="StudioTrialPolicy.InTrial"/> فَيَأخُذُ باقَتَه كامِلَةً.</summary>
     public static readonly AgentBudgetLimits Trial = new(
         "trial",
-        SystemPromptChars: 8000, InputTokens: 2200, OutputTokens: 384,
+        SystemPromptChars: 8000, InputTokens: 2200, OutputTokens: 1024,
         UserMessageChars: 700, EditChars: 15000,
         MessagesPerDay: 8, MessagesPerWeek: 20, MessagesPerMonth: 35,
         WorksPerDay: 4, WorksPerWeek: 10, WorksPerMonth: 18,
@@ -60,7 +60,7 @@ public static class AgentBudgetCatalog
 
     public static readonly AgentBudgetLimits Lite = new(
         "lite",
-        SystemPromptChars: 11000, InputTokens: 4500, OutputTokens: 768,
+        SystemPromptChars: 11000, InputTokens: 4500, OutputTokens: 1536,
         UserMessageChars: 3000, EditChars: 120000,
         MessagesPerDay: 60, MessagesPerWeek: 240, MessagesPerMonth: 800,
         WorksPerDay: 60, WorksPerWeek: 240, WorksPerMonth: 720,
@@ -69,7 +69,7 @@ public static class AgentBudgetCatalog
 
     public static readonly AgentBudgetLimits Growth = new(
         "growth",
-        SystemPromptChars: 14000, InputTokens: 6500, OutputTokens: 1024,
+        SystemPromptChars: 14000, InputTokens: 6500, OutputTokens: 2048,
         UserMessageChars: 5000, EditChars: 220000,
         MessagesPerDay: 120, MessagesPerWeek: 480, MessagesPerMonth: 1600,
         WorksPerDay: 120, WorksPerWeek: 480, WorksPerMonth: 1440,
@@ -78,7 +78,7 @@ public static class AgentBudgetCatalog
 
     public static readonly AgentBudgetLimits Scale = new(
         "scale",
-        SystemPromptChars: 18000, InputTokens: 9000, OutputTokens: 1536,
+        SystemPromptChars: 18000, InputTokens: 9000, OutputTokens: 3072,
         UserMessageChars: 8000, EditChars: 360000,
         MessagesPerDay: 240, MessagesPerWeek: 960, MessagesPerMonth: 3200,
         WorksPerDay: 240, WorksPerWeek: 960, WorksPerMonth: 2880,

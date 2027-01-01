@@ -634,7 +634,8 @@ public sealed class OpenAIBackend : IAgentBackend
     private readonly ProviderHttp<IAgentBackend> _http;
     private static readonly JsonSerializerOptions JsonOpts = new()
     {
-        DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull
+        DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
+        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
     };
 
     public OpenAIBackend(ProviderHttp<IAgentBackend> http, AgentProfile profile)
@@ -677,11 +678,11 @@ public sealed class OpenAIBackend : IAgentBackend
         };
         foreach (var m in req.Messages) messages.Add(ToOpenAIMessage(m));
 
-        var body = new
+        var body = new Dictionary<string, object?>
         {
-            model = req.Model,
-            messages = messages.ToArray(),
-            tools = req.Tools.Select(t => new
+            ["model"] = req.Model,
+            ["messages"] = messages.ToArray(),
+            ["tools"] = req.Tools.Select(t => new
             {
                 type = "function",
                 function = new
@@ -691,8 +692,10 @@ public sealed class OpenAIBackend : IAgentBackend
                     parameters = JsonSerializer.Deserialize<JsonElement>(t.InputSchemaJson)
                 }
             }).ToArray(),
-            max_completion_tokens = req.MaxTokens
+            ["max_completion_tokens"] = req.MaxTokens
         };
+        if (req.Model.Contains("gpt-oss", StringComparison.OrdinalIgnoreCase))
+            body["reasoning_effort"] = "low";
 
         using var http = new HttpRequestMessage(HttpMethod.Post, new Uri(_base, "v1/chat/completions"))
         {
@@ -716,7 +719,10 @@ public sealed class OpenAIBackend : IAgentBackend
             if (choices.GetArrayLength() == 0)
                 return new AgentBackendResponse(null, null,
                     AgentErrorText.Malformed(ProviderName, Endpoint, "no choices"));
-            var msg = choices[0].GetProperty("message");
+            var choice = choices[0];
+            var msg = choice.GetProperty("message");
+            var finishReason = choice.TryGetProperty("finish_reason", out var fr) &&
+                               fr.ValueKind == JsonValueKind.String ? fr.GetString() : null;
 
             string? text = msg.TryGetProperty("content", out var c) &&
                            c.ValueKind == JsonValueKind.String ? c.GetString() : null;
@@ -731,6 +737,11 @@ public sealed class OpenAIBackend : IAgentBackend
                     fn.GetProperty("name").GetString() ?? "",
                     fn.GetProperty("arguments").GetString() ?? "{}");
             }
+            if (tool is null && (string.IsNullOrWhiteSpace(text)
+                || string.Equals(finishReason, "length", StringComparison.OrdinalIgnoreCase)))
+                return new AgentBackendResponse(null, null,
+                    AgentErrorText.Malformed(ProviderName, Endpoint,
+                        $"incomplete response (finish_reason={finishReason ?? "empty"})"));
             return new AgentBackendResponse(text, tool, null, ReadUsage(doc.RootElement));
         }
         catch (Exception ex) when (AgentCallBound.Expired(ex, bound, ct))

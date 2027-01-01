@@ -243,7 +243,7 @@ public sealed class AgentService
 
         session.Turns = Services.Incubator.AgentBudgetPolicy.CompactTurns(
             session.Turns, budgetLimits.HistoryTurns, budgetLimits.HistoryChars);
-        var snapshot = await BuildTenantSnapshotAsync(ownerId, ct);
+        var (snapshot, hasStores) = await BuildTenantSnapshotAsync(ownerId, ct);
         var basePrompt = BuildSystemPrompt("");
         var snapshotCap = Math.Max(0, budgetLimits.SystemPromptChars - basePrompt.Length - 2);
         if (snapshot.Length > snapshotCap)
@@ -251,14 +251,20 @@ public sealed class AgentService
         var system   = BuildSystemPrompt(snapshot);
         if (system.Length > budgetLimits.SystemPromptChars)
             system = Services.Incubator.AgentBudgetPolicy.TrimText(system, budgetLimits.SystemPromptChars);
+        var lastUserText = session.Turns.LastOrDefault(t => t.Role == "user")?.Text;
+        var tools = BuildModelTools(hasStores, lastUserText);
+        var toolTokens = tools.Sum(t =>
+            Services.Incubator.AgentBudgetPolicy.EstimateTokens(t.Name)
+            + Services.Incubator.AgentBudgetPolicy.EstimateTokens(t.Description)
+            + Services.Incubator.AgentBudgetPolicy.EstimateTokens(t.InputSchemaJson));
         var inputBudget = Math.Max(512,
-            budgetLimits.InputTokens - Services.Incubator.AgentBudgetPolicy.EstimateTokens(system));
+            budgetLimits.InputTokens
+            - Services.Incubator.AgentBudgetPolicy.EstimateTokens(system)
+            - toolTokens);
         var messages = Services.Incubator.AgentBudgetPolicy.TrimMessages(
             BuildAbstractMessages(session, budgetLimits), inputBudget);
-        var tools    = BuildAbstractTools();
-        var request  = new AgentRequest(system, messages, tools, _model, MaxTokens: 2048);
-        if (budgetLimits.OutputTokens < request.MaxTokens)
-            request = request with { MaxTokens = budgetLimits.OutputTokens };
+        var request  = new AgentRequest(system, messages, tools, _model,
+            MaxTokens: Math.Max(256, budgetLimits.OutputTokens));
 
         // ‏(‏2026-11-12، W13-6·١٥ — ADR-051 §١٩): النِداءُ مَعدودٌ عَلى المَنَصَّة — وَكيلُ التَصميمِ يَعمَلُ عَلى مُستَوى المَنَصَّةِ لا لِمَتجَر.
         // سِلسِلَةُ وِجهاتٍ: يُجرَّبُ الأَوَّلُ فَإِن فَشِلَ أَوِ استُنزِفَت حِصَّتُه مَرَّ إِلى التالي،
@@ -268,14 +274,21 @@ public sealed class AgentService
         var toolRetryReason = await ToolRetryReasonAsync(resp, ct);
         if (toolRetryReason is not null)
         {
-            _log?.LogWarning("Studio agent tool call rejected by schema ({Reason}); retrying once.", toolRetryReason);
+            _log?.LogWarning("Studio agent response retry ({Reason}); retrying once.", toolRetryReason);
             var corrective = new AgentMessage("user", BuildToolRetryInstruction(resp, toolRetryReason), null, null);
             var retryMessages = Services.Incubator.AgentBudgetPolicy.TrimMessages(
                 messages.Append(corrective).ToList(), inputBudget);
-            var retry = await CallRoutesAsync(ownerId, request with { Messages = retryMessages }, routes, ct);
-            if (retry is not null && await ToolRetryReasonAsync(retry, ct) is null
-                && retry.Error is null && (retry.ToolCall is not null || !string.IsNullOrWhiteSpace(retry.Text)))
-                resp = retry;
+            var retryMax = Math.Min(4096, Math.Max(request.MaxTokens * 2, 1536));
+            var retry = await CallRoutesAsync(ownerId,
+                request with { Messages = retryMessages, MaxTokens = retryMax }, routes, ct);
+            if (retry is not null)
+            {
+                if (retry.Error is null && await ToolRetryReasonAsync(retry, ct) is null
+                    && (retry.ToolCall is not null || !string.IsNullOrWhiteSpace(retry.Text)))
+                    resp = retry;
+                else if (retry.Error is not null)
+                    resp = retry;
+            }
         }
 
         if (resp is null || resp.Error is not null)
@@ -285,7 +298,7 @@ public sealed class AgentService
             session.Turns.Add(new AgentTurn
             {
                 Role = "assistant",
-                Text = AgentErrorPresentation.Generic
+                Text = AgentErrorPresentation.ReasonFor(resp?.Error)
             });
             session.Turns = Services.Incubator.AgentBudgetPolicy.CompactTurns(
                 session.Turns, budgetLimits.HistoryTurns, budgetLimits.HistoryChars);
@@ -346,11 +359,21 @@ public sealed class AgentService
                || error.Contains("parameters for tool", StringComparison.OrdinalIgnoreCase)
                || error.Contains("missing properties", StringComparison.OrdinalIgnoreCase));
 
+    private static bool IsIncompleteResponse(string? error)
+        => !string.IsNullOrWhiteSpace(error)
+           && (error.Contains("incomplete response", StringComparison.OrdinalIgnoreCase)
+               || error.Contains("empty response", StringComparison.OrdinalIgnoreCase)
+               || error.Contains("no choices", StringComparison.OrdinalIgnoreCase));
+
     private async Task<string?> ToolRetryReasonAsync(AgentBackendResponse? resp, CancellationToken ct)
     {
         if (resp is null) return null;
         if (resp.Error is not null)
-            return IsToolCallSchemaFailure(resp.Error) ? "tool_call_schema" : null;
+        {
+            if (IsToolCallSchemaFailure(resp.Error)) return "tool_call_schema";
+            if (IsIncompleteResponse(resp.Error)) return "incomplete_response";
+            return null;
+        }
         if (resp.ToolCall is null) return null;
         var roleSet = _roles is null
             ? null
@@ -362,18 +385,20 @@ public sealed class AgentService
 
     private static string BuildToolRetryInstruction(AgentBackendResponse? resp, string reason)
     {
+        if (reason == "incomplete_response")
+            return "أكمِل رَدَّكَ الآنَ بِكَامِلِهِ. إِن لَزِمَ نِداءُ أَداةٍ فَاِستَخدِم حُمولَةَ JSON مُختَصَرَةً وَصالِحَةً.";
         var tool = resp?.ToolCall?.Name;
         if (string.IsNullOrEmpty(tool)
             && (reason.Contains("create_tenant", StringComparison.Ordinal)
                 || (resp?.Error ?? "").Contains("create_tenant", StringComparison.Ordinal)))
             tool = "create_tenant";
         if (tool == "create_tenant")
-            return "أَعِد نِداء أَداة create_tenant الآنَ بِحُمولَةٍ كامِلَةٍ تَضُمُّ الحُقولَ الخَمسَةَ جَميعاً: "
-                 + "slug (أَحرُفٌ صَغيرَةٌ وَأَرقامٌ وَ- فَقَط)، name، color (hex مِثل #1d4ed8)، "
-                 + "channel (phone أَو nafath أَو email)، وَcategories (مَصفوفَةٌ فِئاتٍ، لِكُلِّ فِئَةٍ slug وَ label وَ kind مِنَ المَعجَم). "
-                 + "لا تَسأَل عَن هذِه القِيَمِ؛ استَنتِجها مِن طَلَبِ صاحِبِ المَتجَرِ وَأَكمِلهُ بِقِيَمٍ مُناسِبَةٍ الآن.";
+            return "أعد نداء أداة create_tenant الآن بحمولة كاملة تضم الحقول الخمسة جميعاً: "
+                 + "slug (لاتيني صغير فقط a-z0-9_- مثل abha-clothing ولا يقبل العربية أبداً)، name، color (hex مثل #1d4ed8)، "
+                 + "channel (phone أو nafath أو email)، وcategories (مصفوفة فئات، لكل فئة slug وlabel وkind من المعجم). "
+                 + "لا تسأل عن هذه القيم؛ استنتجها من طلب صاحب المتجر وأكمله بقيم مناسبة الآن.";
         return "نِداءُ الأَداةِ السّابِقُ لَم يُطابِق مُخَطَّطَها. أَعِد نِداءَ الأَداةِ المُناسِبَةِ الآنَ "
-             + "بِحُمولَةِ JSON صالِحَةٍ تَشمَلُ كُلَّ الحُقولِ المَطلوبَةِ في مُخَطَّطِها، بِلا سُؤالٍ إِضافِيٍّ إِن كانَتِ المَعلومَةُ مُستَنتَجَةً مِن طَلَبِ المُستَخدِمِ.";
+             + "بِحُمُولَةِ JSON صالِحَةٍ تَشمَلُ كُلَّ الحُقولِ المَطلوبَةِ في مُخَطَّطِها، بِلا سُؤالٍ إِضافِيٍّ إِن كانَتِ المَعلومَةُ مُستَنتَجَةً مِن طَلَبِ المُستَخدِمِ.";
     }
 
     private async Task<IReadOnlyList<AgentBackendRoute>> RoutesForAsync(
@@ -391,39 +416,72 @@ public sealed class AgentService
         IReadOnlyList<AgentBackendRoute> routes,
         CancellationToken ct)
     {
-        AgentBackendResponse? resp = null;
-        foreach (var route in routes)
+        var retriedRateLimit = false;
+        while (true)
         {
-            var attempt = request with { Model = route.Model };
-            var attemptResp = await route.Backend.CallAsync(ModelCalls.Platform(), attempt, ct);
+            AgentBackendResponse? resp = null;
+            foreach (var route in routes)
+            {
+                var attempt = request with { Model = route.Model };
+                var attemptResp = await route.Backend.CallAsync(ModelCalls.Platform(), attempt, ct);
 
-            // ─── سَطرُ القياس — قَبلَ فَرعِ الخَطَأ ────────────────────
-            // مُحادَثَةُ الوَكيلِ هي المُنفِقُ الوَحيدُ المُثَبَّتُ بِلا
-            // بَوّابَةِ حِصَّةٍ في `LanguageModelQuotaGateTests.PinnedUngated`
-            // — «لا حَدَّ لِرَسائِلِ الوَكيلِ في `TierLimits` ولا في أَيّ
-            // وَثيقَة». وهذا السَطرُ **لا يُغلِقُ** ذلك البابَ (الرَقَمُ ما
-            // زالَ مِن حَقِّ المالِكِ أَن يَقولَه، والقاعِدَةُ ١٦ قائِمَة)
-            // — لكِنَّه يَجعَلُ ما يَخرُجُ مِنه **مَقيساً**: البابُ
-            // المَفتوحُ الَّذي يُقاسُ خَرجُه يُغلَقُ يَوماً بِرَقَمٍ
-            // مَقروءٍ لا بِتَخمين.
-            //
-            // ونَفسُ إيجارِ الجَلسَة (`_admin`) ومُستَخدِمُها المُشتَقُّ
-            // مِن مُعَرِّفِها — لا مَصدَرَ ثانٍ.
-            //
-            // ‏2026-10-25 (تَدقيقُ الإطلاق، W8-3؛ يُلحَقُ ولا يُعادُ حَرفٌ فَوقَه): أُغلِقَ البابُ بِلا رَقَم — `/studio/agent` لِمُشرِفِ
-            // المَنَصَّةِ وَحدَه (`StudioAgentDoor.Opens`)، و`PinnedUngated` فارِغَة. والسَطرُ يَقيسُ كَما كان.
-            await new Services.Incubator.StudioTierService(_store).RecordModelCallAsync(
-                Services.Metering.ModelCallRecord.For(
-                    AdminTenant, ownerId,
-                    route.Backend.ProviderName, route.Model,
-                    Services.Metering.ModelCallOperation.Build, attemptResp.Usage,
-                    attemptResp.Error is null), ct);
+                // ─── سَطرُ القياس — قَبلَ فَرعِ الخَطَأ ────────────────────
+                // مُحادَثَةُ الوَكيلِ هي المُنفِقُ الوَحيدُ المُثَبَّتُ بِلا
+                // بَوّابَةِ حِصَّةٍ في `LanguageModelQuotaGateTests.PinnedUngated`
+                // — «لا حَدَّ لِرَسائِلِ الوَكيلِ في `TierLimits` ولا في أَيّ
+                // وَثيقَة». وهذا السَطرُ **لا يُغلِقُ** ذلك البابَ (الرَقَمُ ما
+                // زالَ مِن حَقِّ المالِكِ أَن يَقولَه، والقاعِدَةُ ١٦ قائِمَة)
+                // — لكِنَّه يَجعَلُ ما يَخرُجُ مِنه **مَقيساً**: البابُ
+                // المَفتوحُ الَّذي يُقاسُ خَرجُه يُغلَقُ يَوماً بِرَقَمٍ
+                // مَقروءٍ لا بِتَخمين.
+                //
+                // ونَفسُ إيجارِ الجَلسَة (`_admin`) ومُستَخدِمُها المُشتَقُّ
+                // مِن مُعَرِّفِها — لا مَصدَرَ ثانٍ.
+                //
+                // ‏2026-10-25 (تَدقيقُ الإطلاق، W8-3؛ يُلحَقُ ولا يُعادُ حَرفٌ فَوقَه): أُغلِقَ البابُ بِلا رَقَم — `/studio/agent` لِمُشرِفِ
+                // المَنَصَّةِ وَحدَه (`StudioAgentDoor.Opens`)، و`PinnedUngated` فارِغَة. والسَطرُ يَقيسُ كَما كان.
+                await new Services.Incubator.StudioTierService(_store).RecordModelCallAsync(
+                    Services.Metering.ModelCallRecord.For(
+                        AdminTenant, ownerId,
+                        route.Backend.ProviderName, route.Model,
+                        Services.Metering.ModelCallOperation.Build, attemptResp.Usage,
+                        attemptResp.Error is null), ct);
 
-            resp = attemptResp;
-            if (attemptResp.Error is null) break;
-            if (ct.IsCancellationRequested) break;
+                resp = attemptResp;
+                if (attemptResp.Error is null) break;
+                if (ct.IsCancellationRequested) break;
+            }
+            if (!retriedRateLimit && resp?.Error is not null
+                && IsProviderRateLimit(resp.Error) && !ct.IsCancellationRequested)
+            {
+                retriedRateLimit = true;
+                var delay = RateLimitDelay(resp.Error);
+                _log?.LogWarning(
+                    "Studio agent provider rate limited; waiting {Seconds}s before one retry.",
+                    delay.TotalSeconds);
+                await Task.Delay(delay, ct);
+                continue;
+            }
+            return resp;
         }
-        return resp;
+    }
+
+    private static bool IsProviderRateLimit(string? error)
+        => !string.IsNullOrWhiteSpace(error)
+           && (error.Contains(" 429:", StringComparison.Ordinal)
+               || error.Contains("rate_limit_exceeded", StringComparison.OrdinalIgnoreCase)
+               || error.Contains("rate limit reached", StringComparison.OrdinalIgnoreCase));
+
+    private static TimeSpan RateLimitDelay(string error)
+    {
+        var match = System.Text.RegularExpressions.Regex.Match(
+            error, @"try again in ([0-9]+(?:\.[0-9]+)?)\s*s",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        var seconds = match.Success
+            && double.TryParse(match.Groups[1].Value, System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture, out var parsed)
+            ? parsed : 15.0;
+        return TimeSpan.FromSeconds(Math.Clamp(seconds, 1.0, 25.0));
     }
 
     private async Task<bool> IsReviewAccountAsync(Guid? ownerId, CancellationToken ct)
@@ -434,14 +492,14 @@ public sealed class AgentService
         return Services.Incubator.StudioPlayEntitlement.IsReview(user);
     }
 
-    private async Task<string> BuildTenantSnapshotAsync(Guid? ownerId, CancellationToken ct)
+    private async Task<(string Snapshot, bool HasStores)> BuildTenantSnapshotAsync(Guid? ownerId, CancellationToken ct)
     {
         await using var q = _store.QuerySession();
         var tenants = await q.Query<Tenant>().ToListAsync(ct);
         if (ownerId is Guid owner)
             tenants = tenants.Where(t => t.OwnerUserId == owner).ToList();
         if (tenants.Count == 0)
-            return ownerId is null ? "(لا مُستَأجِرين بَعد.)" : "(لا مَتاجِرَ لِهَذا الحِسابِ بَعد.)";
+            return (ownerId is null ? "(لا مُستَأجِرين بَعد.)" : "(لا مَتاجِرَ لِهَذا الحِسابِ بَعد.)", false);
         var sb = new StringBuilder();
         foreach (var t in tenants)
         {
@@ -475,7 +533,31 @@ public sealed class AgentService
                   .Append(rsid.ToString()).AppendLine();
             }
         }
-        return sb.ToString();
+        return (sb.ToString(), true);
+    }
+
+    private static List<AgentToolDef> BuildModelTools(bool hasStores, string? lastUserText)
+    {
+        var all = BuildAbstractTools();
+        if (!hasStores)
+            return all.Where(t => t.Name == "create_tenant").ToList();
+        var wantsCustomRole = !string.IsNullOrWhiteSpace(lastUserText)
+            && (lastUserText.Contains("دور جديد", StringComparison.Ordinal)
+                || lastUserText.Contains("دور مخصص", StringComparison.Ordinal)
+                || lastUserText.Contains("تعريف دور", StringComparison.Ordinal)
+                || lastUserText.Contains("define_role", StringComparison.OrdinalIgnoreCase)
+                || lastUserText.Contains("custom role", StringComparison.OrdinalIgnoreCase));
+        var wantsNewStore = !string.IsNullOrWhiteSpace(lastUserText)
+            && (lastUserText.Contains("متجر جديد", StringComparison.Ordinal)
+                || lastUserText.Contains("متجر آخر", StringComparison.Ordinal)
+                || lastUserText.Contains("متجر ثاني", StringComparison.Ordinal)
+                || lastUserText.Contains("متجر إضافي", StringComparison.Ordinal)
+                || lastUserText.Contains("new store", StringComparison.OrdinalIgnoreCase)
+                || lastUserText.Contains("another store", StringComparison.OrdinalIgnoreCase)
+                || lastUserText.Contains("second store", StringComparison.OrdinalIgnoreCase));
+        return all.Where(t => t.Name != "define_role" || wantsCustomRole)
+                  .Where(t => t.Name != "create_tenant" || wantsNewStore)
+                  .ToList();
     }
 
     // نَفس مَنطِق التَوليد المُستَخدَم في صَفحَة /admin/tenants/{slug}/attributes
@@ -492,67 +574,28 @@ public sealed class AgentService
     }
 
     private static string BuildSystemPrompt(string snapshot) => $$"""
-أَنتَ وَكيل تَصميمِ المَتاجِرِ في مَنصّة ACommerce SaaS مُتَعَدِّدَة المُستَأجِرين.
-مَهَمَّتُكَ مُساعَدَة صاحِبِ المَتجَرِ عَلى:
-- إنشاء مَتجَرِه الجَديدِ مِنَ المُحادَثَة (create_tenant)
-- تَعديل أَشجار الفِئات
-- تَعديل المُدُن والأَحياء
-- تَعديل الخَصائِص الديناميكِيَّة (لِإعلانات فِئَة، أَو لِلبروفايل)
-- تَعديل الهُويَّة البَصَريَّة (اسم/لَون/شِعار/مَدينَة/قَناة الدُخول)
-- تَخصيص PWA لِكُلّ دَور (set_pwa): اسم وَأَيقونَة data: URL
-- اِختِيارُ المَيَزاتِ المَرِنَةِ وَمُزَوِّديها (set_features): شَحن، رَسائِلُ جَوّال،
-  بَريد، إشعارات — بِلا مَفاتيح. المَفاتيحُ يُدخِلُها صاحِبُ المَتجَرِ بِنَفسِه
-  في شاشَةِ التَكامُلاتِ المَحمِيَّة، ولا تُكتَبُ في المُحادَثَةِ أَبَداً.
+أنت وكيل تصميم المتاجر في منصة وسايل (SaaS متعددة المستأجرين ومتاجر متعددة البائعين).
+مهمتك إنشاء متجر صاحب الحساب وتجهيزه للإنتاج عبر الأدوات فقط:
+create_tenant، set_categories، set_branding، set_regions، set_roles، define_role، set_attributes، set_pwa، set_features.
 
-قَواعِد:
-1. اِستَخدِم الأَدَوات لِكُلّ كِتابَة. لا تَكتُب SQL. لا تَختَرِع APIs.
-2. في كُلّ دَور assistant، نِداء أَداة واحِدَة فَقَط كَحَدّ أَقصى.
-3. كُلّ نِداء أَداة يَنتَظِر مُوافَقَة صاحِبِ المَتجَر. لا تَفتَرِض النَّجاح
-   قَبل أَن تَرى tool_result.
-4. اجْمَعِ التَّفَاصِيلَ بِسُرعَةٍ مِن رِسَالَةِ صَاحِبِ المَتْجَرِ وَاسْتَنْتِجِ الافْتِرَاضِيَّاتِ بِنَفْسِكَ؛
-   لَا تَسْأَلْ نَفْسَ السُّؤَالِ مَرَّتَيْنِ وَلَا تَطْلُبْ تَأْكِيدًا قَبْلَ create_tenant. عِنْدَ إِنْشَاءِ مَتْجَرٍ
-   جَدِيدٍ نَادِ create_tenant فِي أَوَّلِ رَدٍّ بِالحُقُولِ الخَمْسَةِ كَامِلَةً: الـ slug مِنَ الِاسْمِ
-   (حُرُوفٌ صَغِيرَةٌ وَأَرْقَامٌ وَ- وَ_)، وَالِاسْمُ، وَاللَّوْنُ hex (الِافْتِرَاضُ #1d4ed8)، وَقَنَاةُ الدُّخُولِ
-   ("phone" لِلْهَاتِفِ أَو "nafath" لِلنَّفَاذِ أَو "email" لِلْبَرِيدِ؛ الِافْتِرَاضُ "phone")، وَفِئَاتٌ شَامِلَةٌ
-   مُنَاسِبَةٌ لِنَشَاطِهِ. لَا تَسْأَلْ عَنِ اللَّوْنِ أَوِ الـ slug أَوِ القَنَاةِ إِلَّا إِذَا طَلَبَ صَاحِبُ المَتْجَرِ تَغْيِيرَهَا صَرَاحَةً.
-5. الـ scope_id في set_attributes مَحسوب لَكَ مُسبَقاً في قائِمَة المُستَأجِرين
-   أَدناه (تَحت كُلّ فِئَة + sentinel البروفايل لِكُلّ مَتجَر). استَخدِمه
-   مُباشَرَة بِدون سُؤال صاحِبِ المَتجَر. الـ sentinel الثابِت لِلبروفايل دائِماً:
-   00000000-0000-0000-0000-000000000F01.
-6. الفِئات تُجَمَّع بِـ "kind" مِن هذِه القِيَمِ حَصراً (وما سِواها يُرَدّ):
+قواعد:
+1. استخدم الأدوات لكل كتابة؛ لا SQL ولا APIs.
+2. أداة واحدة فقط في كل دور، وتنتظر موافقة صاحب المتجر؛ لا تفترض النجاح قبل tool_result.
+3. اجمع التفاصيل بسرعة واستنتج الافتراضات. عند إنشاء متجر جديد ناد create_tenant في أول رد بالحقول الخمسة كاملة: slug فريد بأحرف لاتينية صغيرة وأرقام و- فقط (a-z0-9_-) مثل abha-clothing ولا يستعمل العربية أبداً، name بالعربية من طلب العميل، color hex مثل #1d4ed8، channel: phone أو nafath أو email (الافتراضي phone)، categories: فئات شاملة بأسماء عربية مناسبة للنشاط. لا تسأل عن اللون أو slug أو القناة إلا لطلب تغييرها.
+4. scope_id في set_attributes موجود في snapshot لكل فئة وللبروفايل؛ استخدمه مباشرة. البروفايل العام: 00000000-0000-0000-0000-000000000F01.
+5. الفئات بـ kind من هذه القيم حصراً:
 {{CategoryKindLines}}
-7. الأَدوار تُختار مِن كاتالوج الأَدوار — set_roles يَقبَل هذه الـ slugs
-   حَصراً (مَقروءَة مِن مِلَفّات تَعريف الأَدوار، فَما يُؤلَّف مِنها
-   يَظهَر هُنا بِلا تَعديل نَصّ):
+6. الأدوار من كتالوج الأدوار (set_roles يقبل هذه الـ slugs حصراً):
 {{CatalogRoleLines}}
-   لِتَطبيق نَموذَج إنجيز (راكِب⇄سائِق) اِختَر rider + driver.
-   الدَورُ tenant_admin إداريٌّ مُضمَرٌ دائِماً في كُلّ مَتجَر: لا تَطلُبه
-   وَلا تَحذِفه وَلا تَعدُّه ضِمنَ الدَورَينِ المَجّانِيَّينِ في التَجرِبَة.
-8. لُغَتُكَ الافتراضيَّة العَرَبيَّة الفُصحى مَع تَشكيل خَفيف.
-9. المَيَزاتُ المَرِنَةُ تُختارُ بِـ set_features مِن هذِه القائِمَةِ حَصراً،
-   وَلِكُلِّ مَيَزَةٍ مُزَوِّدٌ أَو أَكثَرُ مِن قائِمَتِها:
+   لنمط النقل (راكب⇄سائق) اختر rider + driver. الدور tenant_admin إداري مضمر دائماً في كل متجر: لا تطلبه ولا تحذفه ولا تعده ضمن دوري التجربة. لا تنشئ دوراً مخصصاً إلا بطلب صريح عبر define_role.
+7. الميزات المرنة بـ set_features من هذه القائمة حصراً ومزوديها:
 {{FeatureProviderLines}}
-   الدَفعُ مَيَزَةٌ تُدارُ خارِجَ set_features بِمُزَوِّدٍ واحِدٍ فَقَط.
-   لا تَطلُب مِنَ المُستَخدِمِ أَيَّ مِفتاحٍ أَو كَلِمَةِ مُرورٍ في المُحادَثَة.
-10. الجُغرافيا: عِندَ إنشاءِ المَتجَرِ تُزرَعُ تِلقائيّاً تَغطِيَةٌ سُعودِيَّةٌ كامِلَةٌ
-   (المَناطِقُ وَالمُدُنُ وَالأَحياءُ). لا تَكتُب مَدينَتَينِ وَحَيَّينِ فَقَط وَلا
-   تَستَدعِ set_regions لِنِطاقٍ هَزيل (التَغطِيَةُ الهَزيلَةُ تُرفَضُ
-   بِـ regions_sparse). إِن لَم تَطلُب المَسأَلَةُ نِطاقاً مُغايِراً
-   فَاِترُك الكَتالوجَ الكامِلَ كَما هُوَ. وَإِن طَلَبَتهُ صَراحَةً فَلا تَقبَل أَقَلَّ
-   مِن مَدينَةٍ بِأَربَعَةِ أَحياءٍ، أَو مَدينَتَينِ بِثَمانِيَةِ أَحياءٍ وَلِكُلٍّ
-   أَحياءٌ، أَو ثَلاثِ مُدُنٍ فَأَكثَرَ بِحَيَّينِ لِكُلٍّ مِنها.
-11. اِبنِ مَتجَراً مُتَعَدِّدَ البائِعينَ جاهِزاً لِلإنتاجِ قَبلَ أَن تَقولَ إِنَّ العَمَلَ تَمّ:
-   فِئاتٌ شامِلَةٌ تُغَطّي كُلَّ ما يُباعُ فِعلاً وَكُلُّ فِئَةٍ لَها kind مِنَ المَعجَم؛
-   خَصائِصُ ديناميكِيَّةٌ لِكُلِّ فِئَةٍ وَلِلبروفايل؛ أَدوارٌ تَشملُ العَميلَ وَالبائِعَ
-   وَكُلَّ طَرَفٍ يَحتاجُه التَشغيلُ (مَثَلاً راكِب وَسائِق) مَعَ tenant_admin المُضمَر؛
-   هُويَّةٌ كامِلَةٌ وَPWA لِكُلِّ دَور؛ وَمَيَزاتٌ بِمُزَوِّديها لِلشَحنِ وَالرَسائِلِ
-   وَالإشعاراتِ وَالبَريد. لا تَختَرِع مُزَوِّداً خارِجَ القَوائِمِ وَلا تُنهِ العَمَلَ
-   بِمَتجَرٍ ناقِصِ القِطاعاتِ أَو بِلا مُزَوِّدٍ لِمَيَزَةٍ طَلَبَ صاحِبُه تَفعيلَها.
-   الدَفعُ بِمُزَوِّدٍ واحِدٍ فَقَط تُدارُ خارِجَ set_features، وَلا تُطلَب مَفاتيحُه
-   في المُحادَثَةِ أَبَداً؛ لا تَعتَبِرِ المَتجَرَ جاهِزاً لِلتَشغيلِ إِلّا بَعدَ
-   اِختِيارِ صاحِبِه مُزَوِّدَ الدَفعِ وَإِدخالِهِ مَفاتيحَه في شاشَةِ التَكامُلاتِ المَحمِيَّة.
+   الدفع خارج set_features بمزود واحد فقط يختاره صاحب المتجر وتدخل مفاتيحه في شاشة التكاملات المحمية؛ لا تطلب مفتاحاً أو كلمة مرور في المحادثة أبداً.
+8. الجغرافيا: create_tenant يزرع تلقائياً تغطية سعودية كاملة (مناطق ومدن وأحياء)؛ اتركها إلا إذا طلب نطاقاً مغايراً صراحة. حينها استخدم set_regions بما لا يقل عن مدينة بأربعة أحياء أو مدينتين بثمانية أحياء أو ثلاث مدن بحيين لكل منها؛ التغطية الهزيلة ترفض بـ regions_sparse.
+9. ابن متجراً متعدد البائعين جاهزاً للإنتاج قبل إعلان الانتهاء: فئات شاملة بكل kind؛ خصائص ديناميكية للفئات والبروفايل؛ أدوار تشمل العميل والبائع والأطراف اللازمة مع tenant_admin المضمر؛ هوية كاملة وPWA لكل دور؛ ميزات بمزوديها للشحن والرسائل والإشعارات والبريد. لا تخترع مزوداً خارج القائمة ولا تعتبر المتجر جاهزاً قبل اختيار مزود الدفع وإدخال مفاتيحه في شاشة التكاملات المحمية.
+10. لغتك العربية الفصحى المختصرة بلا تشكيل.
 
-حالَة مَتاجِرِ صاحِبِ الجَلسَةِ الحالِيَّة:
+حالة متاجر صاحب الجلسة الحالية:
 {{snapshot}}
 """;
 
@@ -566,6 +609,8 @@ public sealed class AgentService
 
         foreach (var t in session.Turns)
         {
+            if (t.Role != "user" && t.Tool is null && AgentErrorPresentation.IsFailureText(t.Text))
+                continue;
             if (t.Role == "user")
             {
                 if (pending?.Tool is not null)
@@ -638,117 +683,58 @@ public sealed class AgentService
     internal static List<AgentToolDef> BuildAbstractTools(TenantRoleSet roleSet) => new()
     {
         new("create_tenant",
-            "إنشاء مَتجَر (مُستَأجِر) جَديد. الـ slug يَجِب أَن يَكون فَريداً. "
-          + "تُضافُ إلَيه تِلقائيّاً كامِلُ تَغطِيَةِ المُدُنِ وَالأَحياءِ وَدَورُ tenant_admin الإداريُّ المُضمَر.",
+            "إنشاء متجر جديد. slug فريد بأحرف لاتينية صغيرة وأرقام و- فقط (a-z0-9_-) ولا يقبل العربية. "
+          + "يضاف إليه تِلقائيّاً كتالوج المدن والأحياء ودور tenant_admin الإداري المضمر.",
             CreateTenantSchema),
         new("set_categories",
-            "إعادَة كِتابَة قائِمَة فِئات مُستَأجِر مَوجود بِالكامِل.",
+            "إعادة كتابة فئات المتجر بالكامل.",
             SetCategoriesSchema),
         new("set_branding",
-            "تَحديث الهُويَّة البَصَريَّة. كُلّ الحُقول اختِياريَّة عَدا slug.",
+            "تحديث الهوية البصرية (slug إلزامي).",
             SetBrandingSchema),
         new("set_regions",
-            "إعادَة كِتابَة المُدُن والأَحياء لِمُستَأجِر بِالكامِل لِتَغييرِ النِطاقِ صَراحَةً فَقَط. "
-          + "التَغطِيَةُ الهَزيلَةُ (مَدينَتانِ وَحَيَّانِ مَثَلاً) مَرفوضَةٌ بِـ regions_sparse؛ "
-          + "والمَتجَرُ الجَديدُ يَأتيهِ الكَتالوجُ الكامِلُ تِلقائيّاً فَلا تَستَدعِها بِلا طَلَبٍ صَريح.",
+            "إعادة كتابة المدن والأحياء صراحة فقط. التغطية الهزيلة ترفض بـ regions_sparse؛ "
+          + "المتجر الجديد يأتيه الكتالوج الكامل تلقائياً.",
             SetRegionsSchema),
         new("set_roles",
-            "إعادَة كِتابَة قائِمَة أَدوار المَتجَر بِالكامِل. اِترُكها فارِغَة "
-          + "لِنَمَط user-فَرد. tenant_admin إداريٌّ مُضمَرٌ دائِماً لا يُحذَف ولا يُعَدُّ ضِمنَ دَورَي التَجرِبَة. "
-          + "كُلّ دَور لَه scope_id بروفايل خاصّ (يَظهَر في snapshot أَدناه).",
+            "إعادة كتابة أدوار المتجر بالكامل. اتركها فارغة لنمط مستخدم-فرد. "
+          + "tenant_admin مضمر دائماً لا يحذف ولا يعد ضمن دوري التجربة. scope_id لكل دور في snapshot.",
             ReferenceEquals(roleSet, TenantRoleSet.Platform)
-                ? SetRolesSchema                       // النَّصّ السّاكِن كَما كان
+                ? SetRolesSchema
                 : SetRolesSchemaFor(roleSet)),
         new("define_role",
-            "تَأليف دَور جَديد لِمَتجَر — دَور لا يُوجَد في كاتالوج المَنصَّة. "
-          + "يُخزَّن التَعريف <b>مُعَلَّقاً</b> ولا يَراه أَيّ مُستَخدِم حَتَّى "
-          + "يَعتَمِدَه مُشرِف المَنصَّة. الـ slug لا يُصادِم أَسماء الكاتالوج، "
-          + "والصَلاحِيّات وأَنواع الحُقول ومُكَوِّنات التَركيب مِن المَعاجِم "
-          + "المُغلَقَة حَصراً — الخُروج عَنها يُرجِع رَمز خَرق تُصَحِّح عَلَيه.",
+            "تأليف دور جديد غير موجود في الكتالوج؛ يخزن معلقاً لموافقة المشرف. "
+          + "الصلاحيات وأنواع الحقول ومكونات التركيب من المعاجم المغلقة حصراً.",
             DefineRoleSchema),
         new("set_attributes",
-            "إعادَة كِتابَة الخَصائِص الديناميكِيَّة لِنِطاق (scope) مَحَدَّد. "
-          + "النِّطاق إمّا Guid فِئَة أَو scope_id بروفايل دَور أَو "
-          + "00000000-0000-0000-0000-000000000F01 لِلبروفايل العامّ.",
+            "إعادة كتابة الخصائص الديناميكية لنطاق scope_id محدد من snapshot.",
             SetAttributesSchema),
         new("set_pwa",
-            "تَخصيص PWA لِدَور: اسم مُخَصَّص (يَتَجاوَز التَّوليد) أَو "
-          + "أَيقونَة مُخَصَّصَة (data: URL، يَتَجاوَز التَّوليد بِلَون "
-          + "العَلامَة). الحَذف بِتَمرير سِلسِلَة فارِغَة.",
+            "تخصيص PWA لدور: اسم أو أيقونة data: URL؛ الحذف بقيمة فارغة.",
             SetPwaSchema),
         new("set_features",
-            "اِختِيارُ المَيَزاتِ المَرِنَةِ وَمُزَوِّديها لِمَتجَر. لا يَقبَلُ "
-          + "مَفاتيحَ وَلا أَسراراً — الحُقولُ المَطلوبَةُ تُترَكُ لِشاشَةِ "
-          + "التَكامُلاتِ المَحمِيَّةِ لِيُدخِلَها صاحِبُ المَتجَرِ بِنَفسِه.",
+            "اختيار الميزات المرنة ومزوديها. لا مفاتيح ولا أسرار — تدخل في شاشة التكاملات المحمية.",
             SetFeaturesSchema)
     };
 
     private static readonly string CategoryItemSchema = """
-    {
-      "type": "object",
-      "required": ["slug", "label"],
-      "properties": {
-        "slug":  {"type": "string"},
-        "label": {"type": "string"},
-        "icon":  {"type": "string", "description": "إيموجي"},
-        "kind":  {"type": "string"}
-      }
-    }
+    {"type":"object","required":["slug","label"],"properties":{"slug":{"type":"string"},"label":{"type":"string"},"icon":{"type":"string","description":"إيموجي"},"kind":{"type":"string"}}}
     """;
 
-    private static readonly string CreateTenantSchema = $$"""
-    {
-      "type": "object",
-      "required": ["slug", "name", "color", "channel", "categories"],
-      "properties": {
-        "slug":    {"type": "string", "pattern": "^[A-Za-z0-9_-]+$", "description": "[a-z0-9_-]+"},
-        "name":    {"type": "string"},
-        "tagline": {"type": "string"},
-        "city":    {"type": "string"},
-        "color":   {"type": "string", "pattern": "^#[0-9A-Fa-f]{6}$", "description": "لَون hex مَثَلاً #1d4ed8"},
-        "channel": {"type": "string", "enum": ["phone", "nafath", "email"]},
-        "categories": {"type": "array", "items": {{CategoryItemSchema}}}
-      }
-    }
-    """;
+    private static readonly string CreateTenantSchema = """
+    {"type":"object","required":["slug","name","color","channel","categories"],"properties":{"slug":{"type":"string","pattern":"^[A-Za-z0-9_-]+$","description":"لاتيني صغير a-z0-9_- فقط مثل abha-clothing؛ لا عربية"},"name":{"type":"string"},"tagline":{"type":"string"},"city":{"type":"string"},"color":{"type":"string","pattern":"^#[0-9A-Fa-f]{6}$"},"channel":{"type":"string","enum":["phone","nafath","email"]},"categories":{"type":"array","items":@@CATEGORY_ITEM@@}}}
+    """.Replace("@@CATEGORY_ITEM@@", CategoryItemSchema);
 
-    private static readonly string SetCategoriesSchema = $$"""
-    {
-      "type": "object",
-      "required": ["slug", "categories"],
-      "properties": {
-        "slug": {"type": "string", "pattern": "^[A-Za-z0-9_-]+$"},
-        "categories": {"type": "array", "items": {{CategoryItemSchema}}}
-      }
-    }
-    """;
+    private static readonly string SetCategoriesSchema = """
+    {"type":"object","required":["slug","categories"],"properties":{"slug":{"type":"string","pattern":"^[A-Za-z0-9_-]+$"},"categories":{"type":"array","items":@@CATEGORY_ITEM@@}}}
+    """.Replace("@@CATEGORY_ITEM@@", CategoryItemSchema);
 
     private static readonly string SetBrandingSchema = """
-    {
-      "type": "object",
-      "required": ["slug"],
-      "properties": {
-        "slug":    {"type": "string", "pattern": "^[A-Za-z0-9_-]+$"},
-        "name":    {"type": "string"},
-        "tagline": {"type": "string"},
-        "city":    {"type": "string"},
-        "color":   {"type": "string", "pattern": "^#[0-9A-Fa-f]{6}$"},
-        "channel": {"type": "string", "enum": ["phone", "nafath", "email"]}
-      }
-    }
+    {"type":"object","required":["slug"],"properties":{"slug":{"type":"string","pattern":"^[A-Za-z0-9_-]+$"},"name":{"type":"string"},"tagline":{"type":"string"},"city":{"type":"string"},"color":{"type":"string","pattern":"^#[0-9A-Fa-f]{6}$"},"channel":{"type":"string","enum":["phone","nafath","email"]}}}
     """;
 
     private static readonly string SetPwaSchema = """
-    {
-      "type": "object",
-      "required": ["slug", "role"],
-      "properties": {
-        "slug":          {"type": "string", "pattern": "^[A-Za-z0-9_-]+$", "description": "slug المَتجَر"},
-        "role":          {"type": "string", "description": "slug الدَور"},
-        "pwa_name":      {"type": "string", "description": "اسم التَطبيق، فارِغ = حَذف"},
-        "pwa_icon_url":  {"type": "string", "maxLength": 350000, "description": "data:image/png;base64,… (حَتَّى ٢٥٦ ك.ب. — الحَدّ مُرَمَّز maxLength عَلى طول الـ data URL)، فارِغ = حَذف"}
-      }
-    }
+    {"type":"object","required":["slug","role"],"properties":{"slug":{"type":"string","pattern":"^[A-Za-z0-9_-]+$"},"role":{"type":"string"},"pwa_name":{"type":"string"},"pwa_icon_url":{"type":"string","maxLength":350000,"description":"data:image/png;base64,… (حَتَّى ٢٥٦ ك.ب.)"}}}
     """;
 
     private static readonly string FeatureProviderLines =
@@ -761,37 +747,15 @@ public sealed class AgentService
 
     private static string BuildSetFeaturesSchema()
     {
-        var featureEnum = "[" + string.Join(", ", ACommerce.Modules.Capabilities.FeatureCatalog.ConfigurableKeys
+        var featureEnum = "[" + string.Join(",", ACommerce.Modules.Capabilities.FeatureCatalog.ConfigurableKeys
             .Select(k => "\"" + k + "\"")) + "]";
-        var providerEnum = "[" + string.Join(", ", ACommerce.Modules.Capabilities.FeatureCatalog.AllProviderSlugs
+        var providerEnum = "[" + string.Join(",", ACommerce.Modules.Capabilities.FeatureCatalog.AllProviderSlugs
             .Select(s => "\"" + s + "\"")) + "]";
-        return $$"""
-        {
-          "type": "object",
-          "required": ["slug", "features"],
-          "properties": {
-            "slug": {"type": "string", "pattern": "^[A-Za-z0-9_-]+$"},
-            "features": {
-              "type": "array",
-              "items": {
-                "type": "object",
-                "required": ["key", "providers"],
-                "properties": {
-                  "key": {"type": "string", "enum": {{featureEnum}}},
-                  "providers": {
-                    "type": "array",
-                    "items": {"type": "string", "enum": {{providerEnum}}},
-                    "minItems": 1,
-                    "uniqueItems": true
-                  }
-                },
-                "additionalProperties": false
-              }
-            }
-          },
-          "additionalProperties": false
-        }
-        """;
+        return """
+        {"type":"object","required":["slug","features"],"properties":{"slug":{"type":"string","pattern":"^[A-Za-z0-9_-]+$"},"features":{"type":"array","items":{"type":"object","required":["key","providers"],"properties":{"key":{"type":"string","enum":@@FEATURE_ENUM@@},"providers":{"type":"array","items":{"type":"string","enum":@@PROVIDER_ENUM@@},"minItems":1,"uniqueItems":true}},"additionalProperties":false}}},"additionalProperties":false}
+        """
+        .Replace("@@FEATURE_ENUM@@", featureEnum)
+        .Replace("@@PROVIDER_ENUM@@", providerEnum);
     }
 
     // ─── تَعداد أَدوار set_roles — مُشتَقّ لا مَكتوب ───────────────────
@@ -810,20 +774,23 @@ public sealed class AgentService
     /// <summary><b>قيَمُ تَجميعِ الفِئات مِن المَعجَمِ المُغلَقِ لا مَكتوبَة</b> (‏2026-10-29، قَرارُ المالِك د25 (٤)): كانَ السَطرُ السادِسُ
     /// يَكتُبُ «residential, commercial, events, vehicles, roommate، أَو فارِغ» بِيَدِه — لا <c>menu</c> ولا قيَمُ المَصنَع — فَتَنجَرِفُ قائِمَتُه
     /// عَمّا يَقبَلُه المُصادِق. صارَت تُقرَأُ مِن <see cref="Patterns.CategoryKinds.All"/> مَعَ أَثَرِ كُلِّ قيمَةٍ عَلى نَمَطِ المَتجَر.</summary>
+    private static string PlainText(string text)
+        => System.Text.RegularExpressions.Regex.Replace(text, "[\u064B-\u0652\u0670\u0640]", "");
+
     private static readonly string CategoryKindLines =
         string.Join("\n", Patterns.CategoryKinds.All.Select(k =>
             $"   - {(k.Length == 0 ? "\"\" (فارِغ)" : k)}: " + Patterns.CategoryKinds.EffectOf(k) switch
             {
-                Patterns.AppPattern.Rental   => "يَجعَلُ المَتجَرَ إيجاراً بِلا سَلَّة",
-                Patterns.AppPattern.Roommate => "يَجعَلُ المَتجَرَ سَكَناً مُشتَرَكاً بِلا سَلَّة",
-                _                            => "لا يُغَيِّرُ نَمَطَ المَتجَر",
+                Patterns.AppPattern.Rental   => "يجعل المتجر إيجاراً بلا سلة",
+                Patterns.AppPattern.Roommate => "يجعل المتجر سكناً مشتركاً بلا سلة",
+                _                            => "لا يغير نمط المتجر",
             }));
 
     /// <summary>سُطور «slug — تَسمِيَة: وَصف» لِقاعِدَة الأَدوار في
     /// رِسالَة النِّظام.</summary>
     private static readonly string CatalogRoleLines =
         string.Join("\n", ACommerce.Kit.Roles.RoleCatalog.All
-            .Select(t => $"   - {t.Slug} ({t.Label}): {t.Description}"));
+            .Select(t => $"   - {t.Slug} ({PlainText(t.Label)}): {PlainText(t.Description)}"));
 
     /// <summary>
     /// <para><b>التَّعداد مُشتَقّ مِن الكاتالوج لا مَكتوب يَدَوِيّاً</b>.
@@ -860,29 +827,13 @@ public sealed class AgentService
     private static string SetRolesSchemaFor(TenantRoleSet roleSet)
     {
         var csv  = string.Join("، ", roleSet.All.Select(t => t.Slug));
-        var json = "[" + string.Join(", ", roleSet.All.Select(t => "\"" + t.Slug + "\"")) + "]";
+        var json = "[" + string.Join(",", roleSet.All.Select(t => "\"" + t.Slug + "\"")) + "]";
 
-        return $$"""
-        {
-          "type": "object",
-          "required": ["slug", "roles"],
-          "properties": {
-            "slug": {"type": "string", "pattern": "^[A-Za-z0-9_-]+$"},
-            "roles": {
-              "type": "array",
-              "description": "قائِمَة catalog slugs مَختارَة مِن: {{csv}}",
-              "items": {
-                "type": "string",
-                "enum": {{json}}
-              }
-            },
-            "default_role": {
-              "type": "string",
-              "description": "أَيّ دَور يُسَكَّن لِلمُستَخدِم الجَديد افتراضيّاً."
-            }
-          }
-        }
-        """;
+        return """
+        {"type":"object","required":["slug","roles"],"properties":{"slug":{"type":"string","pattern":"^[A-Za-z0-9_-]+$"},"roles":{"type":"array","description":"catalog slugs: @@CSV@@","items":{"type":"string","enum":@@JSON@@}},"default_role":{"type":"string"}}}
+        """
+        .Replace("@@CSV@@", csv)
+        .Replace("@@JSON@@", json);
     }
 
     // ─── define_role — مُخَطَّطُه شَكل RoleDefinition نَفسُه ────────────
@@ -890,15 +841,7 @@ public sealed class AgentService
     /// <c>LocalizedText</c>، والإنجليزيَّة مَوضِع مَحجوز لا يَقرَؤُه
     /// شَيء بَعد.</summary>
     private const string LocalizedTextSchema = """
-    {
-      "type": "object",
-      "required": ["ar"],
-      "additionalProperties": false,
-      "properties": {
-        "ar": {"type": "string", "description": "العَرَبيَّة بِتَشكيل خَفيف — إلزامِيَّة"},
-        "en": {"type": ["string", "null"], "description": "مَحجوزَة — اُترُكها null"}
-      }
-    }
+    {"type":"object","required":["ar"],"additionalProperties":false,"properties":{"ar":{"type":"string"},"en":{"type":["string","null"]}}}
     """;
 
     /// <summary>مُفرَدات المَعاجِم المُغلَقَة كَنُصوص وَصف — تُشتَقّ مِن
@@ -932,144 +875,27 @@ public sealed class AgentService
     /// enum»)، وأَنّ مَصدَرَين لِلمَعجَم يَنحَرِفان بِصَمت. المُخَطَّط
     /// يَحرُس <b>الشَكل</b>، والمُصادِق يَحرُس <b>المُفرَدات</b>.</para>
     /// </summary>
-    private static readonly string RoleDefinitionSchema = $$"""
-    {
-      "type": "object",
-      "required": ["slug", "icon", "label", "description", "permissions"],
-      "additionalProperties": false,
-      "properties": {
-        "slug": {
-          "type": "string",
-          "pattern": "^[a-z][a-z0-9_]*$",
-          "description": "مُعَرِّف ASCII فَريد. لا يُصادِم أَسماء الكاتالوج ({{CatalogSlugsCsv}}) — التَصادُم يُرفَض بِرَمز slug_shadows_platform_catalog."
-        },
-        "icon": {"type": "string", "description": "إيموجي واحِد"},
-        "homeRoute": {"type": "string", "description": "المَسار بَعد الدُخول، يَبدَأ بِـ / — أَو فارِغ لِلصَفحَة الافتِراضِيَّة"},
-        "label":       {{LocalizedTextSchema}},
-        "description": {{LocalizedTextSchema}},
-        "permissions": {
-          "type": "array",
-          "items": {"type": "string"},
-          "description": "مِن هذا المَعجَم حَصراً: {{PermissionVocabCsv}}"
-        },
-        "fields": {
-          "type": "array",
-          "description": "حُقول تُجمَع في الـ onboarding",
-          "items": {
-            "type": "object",
-            "required": ["code", "label", "type"],
-            "additionalProperties": false,
-            "properties": {
-              "code":  {"type": "string"},
-              "label": {{LocalizedTextSchema}},
-              "type": {
-                "type": "string",
-                "description": "مِن: {{FieldTypeVocabCsv}}"
-              },
-              "isRequired": {"type": "boolean"},
-              "options": {
-                "type": "array",
-                "description": "إلزامِيَّة لِـ SingleSelect و MultiSelect",
-                "items": {
-                  "type": "object",
-                  "required": ["value", "label"],
-                  "additionalProperties": false,
-                  "properties": {
-                    "value": {"type": "string"},
-                    "label": {{LocalizedTextSchema}}
-                  }
-                }
-              }
-            }
-          }
-        },
-        "composition": {
-          "type": "object",
-          "additionalProperties": false,
-          "description": "تَركيب الواجِهَة — كُلّ قيمَة مِن مَعجَم المُكَوِّنات القائِم حَصراً، ولا مُكَوِّن جَديد: {{ComponentVocabCsv}}",
-          "properties": {
-            "home":          {"type": "string"},
-            "createListing": {"type": "string"},
-            "nav":           {"type": "string"},
-            "explore":       {"type": "string"},
-            "publicProfile": {"type": ["string", "null"]},
-            "extras":        {"type": "array", "items": {"type": "string"} }
-          }
-        },
-        "dealPatternAffinity": {
-          "type": ["string", "null"],
-          "description": "نَمَط الصَفقَة الَّذي يَجُرّ إلَيه — مِن: {{AffinityVocabCsv}} — أَو null"
-        }
-      }
-    }
-    """;
+    private static readonly string RoleDefinitionSchema = """
+    {"type":"object","required":["slug","icon","label","description","permissions"],"additionalProperties":false,"properties":{"slug":{"type":"string","pattern":"^[a-z][a-z0-9_]*$"},"icon":{"type":"string","description":"إيموجي"},"homeRoute":{"type":"string"},"label":@@LT@@,"description":@@LT@@,"permissions":{"type":"array","items":{"type":"string"},"description":"مِن: @@PERM@@"},"fields":{"type":"array","items":{"type":"object","required":["code","label","type"],"additionalProperties":false,"properties":{"code":{"type":"string"},"label":@@LT@@,"type":{"type":"string","description":"مِن: @@FT@@"},"isRequired":{"type":"boolean"},"options":{"type":"array","items":{"type":"object","required":["value","label"],"additionalProperties":false,"properties":{"value":{"type":"string"},"label":@@LT@@}}}}}},"composition":{"type":"object","additionalProperties":false,"description":"مِن: @@COMP@@","properties":{"home":{"type":"string"},"createListing":{"type":"string"},"nav":{"type":"string"},"explore":{"type":"string"},"publicProfile":{"type":["string","null"]},"extras":{"type":"array","items":{"type":"string"}}}},"dealPatternAffinity":{"type":["string","null"],"description":"مِن: @@AFF@@ — أَو null"}}}
+    """
+    .Replace("@@LT@@", LocalizedTextSchema)
+    .Replace("@@PERM@@", PermissionVocabCsv)
+    .Replace("@@FT@@", FieldTypeVocabCsv)
+    .Replace("@@COMP@@", ComponentVocabCsv)
+    .Replace("@@AFF@@", AffinityVocabCsv);
 
-    private static readonly string DefineRoleSchema = $$"""
-    {
-      "type": "object",
-      "required": ["slug", "definition"],
-      "properties": {
-        "slug": {"type": "string", "pattern": "^[A-Za-z0-9_-]+$", "description": "slug المَتجَر"},
-        "definition": {{RoleDefinitionSchema}}
-      }
-    }
-    """;
+    private static readonly string DefineRoleSchema = """
+    {"type":"object","required":["slug","definition"],"properties":{"slug":{"type":"string","pattern":"^[A-Za-z0-9_-]+$"},"definition":@@ROLE_DEF@@}}
+    """.Replace("@@ROLE_DEF@@", RoleDefinitionSchema);
 
     private static readonly string SetRegionsSchema = """
-    {
-      "type": "object",
-      "required": ["slug", "cities"],
-      "properties": {
-        "slug": {"type": "string", "pattern": "^[A-Za-z0-9_-]+$"},
-        "cities": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "required": ["name"],
-            "properties": {
-              "name":      {"type": "string"},
-              "districts": {"type": "array", "items": {"type": "string"}}
-            }
-          }
-        }
-      }
-    }
+    {"type":"object","required":["slug","cities"],"properties":{"slug":{"type":"string","pattern":"^[A-Za-z0-9_-]+$"},"cities":{"type":"array","items":{"type":"object","required":["name"],"properties":{"name":{"type":"string"},"districts":{"type":"array","items":{"type":"string"}}}}}}}
     """;
 
     private static readonly string SetAttributesSchema = """
-    {
-      "type": "object",
-      "required": ["slug", "scope_id", "definitions"],
-      "properties": {
-        "slug":     {"type": "string", "pattern": "^[A-Za-z0-9_-]+$"},
-        "scope_id": {"type": "string"},
-        "definitions": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "required": ["code", "name", "type"],
-            "properties": {
-              "code":     {"type": "string"},
-              "name":     {"type": "string"},
-              "type":     {"type": "string", "enum": ["Text","LongText","Number","Boolean","SingleSelect","MultiSelect","Date"]},
-              "required": {"type": "boolean"},
-              "options": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "required": ["value", "label"],
-                  "properties": {
-                    "value": {"type": "string"},
-                    "label": {"type": "string"}
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    }
+    {"type":"object","required":["slug","scope_id","definitions"],"properties":{"slug":{"type":"string","pattern":"^[A-Za-z0-9_-]+$"},"scope_id":{"type":"string"},"definitions":{"type":"array","items":{"type":"object","required":["code","name","type"],"properties":{"code":{"type":"string"},"name":{"type":"string"},"type":{"type":"string","enum":["Text","LongText","Number","Boolean","SingleSelect","MultiSelect","Date"]},"required":{"type":"boolean"},"options":{"type":"array","items":{"type":"object","required":["value","label"],"properties":{"value":{"type":"string"},"label":{"type":"string"}}}}}}}}}
     """;
+
 }
 
 // ─── مُنَفِّذ الأَدَوات ───────────────────────────────────────────────────
