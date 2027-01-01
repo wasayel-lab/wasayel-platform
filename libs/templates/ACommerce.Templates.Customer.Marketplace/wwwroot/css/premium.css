@@ -2055,7 +2055,7 @@ a.ac-stat:hover, a.acm-role-cta-pill:hover {
     font-weight: 700;
 }
 .acs-page.wsl-public-shell .wsl-doc-navlink:hover { background: #d1fae5; color: #198754; }
-.acs-page.wsl-public-shell .wsl-doc a { color: #198754; }
+.acs-page.wsl-public-shell .wsl-doc a:not([class]) { color: #198754; }
 
 /* بِطاقاتُ التَسعير */
 .acs-page.wsl-public-shell .wsl-price-card {
@@ -2073,10 +2073,9 @@ a.ac-stat:hover, a.acm-role-cta-pill:hover {
     inset-inline: 0;
     top: 0;
     height: 4px;
-    background: linear-gradient(90deg, #198754, #E8833A);
+    background: #198754;
 }
 .acs-page.wsl-public-shell .wsl-price-card:hover {
-    transform: translateY(-2px);
     border-color: #198754;
     box-shadow: 0 24px 48px -24px rgba(25,135,84,.35);
 }
@@ -2085,17 +2084,17 @@ a.ac-stat:hover, a.acm-role-cta-pill:hover {
 .acs-page.wsl-public-shell .wsl-price-desc { color: #334155; }
 .acs-page.wsl-public-shell .wsl-price-meta { color: #64748b; }
 .acs-page.wsl-public-shell .wsl-price-cta {
-    background: linear-gradient(135deg, #198754, #0F5132);
+    background: #198754;
     border-radius: 12px;
     color: #fff;
     padding: 12px 20px;
     font-weight: 700;
     box-shadow: 0 4px 14px rgba(25,135,84,.35);
-    transition: box-shadow 160ms var(--ac-ease), transform 160ms var(--ac-ease);
+    transition: box-shadow 160ms var(--ac-ease), background 160ms var(--ac-ease);
 }
 .acs-page.wsl-public-shell .wsl-price-cta:hover {
     color: #fff;
-    transform: translateY(-1px);
+    background: #0F5132;
     box-shadow: 0 10px 30px rgba(25,135,84,.35);
 }
 .acs-page.wsl-public-shell .wsl-price-card .wsl-price-cta ~ .wsl-price-cta {
