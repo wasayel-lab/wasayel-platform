@@ -40,6 +40,12 @@ public sealed class MobileStudioQueries
         var stores = await _tenants.ListOwnedByAsync(userId, ct);
         var now = DateTime.UtcNow;
         var effective = TierCatalog.For(StudioPlayEntitlement.EffectiveTier(user, now));
+        var onTrial = StudioTrialPolicy.InTrial(user, now)
+            && !StudioPlayEntitlement.HasActivePlay(user, now);
+        var trialEndsAt = StudioTrialPolicy.TrialEndsAt(user);
+        var trialDaysLeft = onTrial && trialEndsAt is DateTime trialEnd
+            ? Math.Max(0, (int)Math.Ceiling((trialEnd - now).TotalDays))
+            : 0;
         var consented = await _studio.HasConsentedAsync(userId, ConsentPolicy.CurrentVersion, ct);
         var agentReason = AgentReason();
         return new
@@ -52,8 +58,11 @@ public sealed class MobileStudioQueries
             phone = user.Phone,
             tier = effective.Tier,
             tier_base = user.Tier,
-            plan_label = effective.LabelAr,
-            price_sar = effective.MonthlyPriceSar,
+            plan_label = onTrial ? "الباقة التجريبية المجانية" : effective.LabelAr,
+            price_sar = onTrial ? 0m : effective.MonthlyPriceSar,
+            in_trial = onTrial,
+            trial_ends_at = trialEndsAt,
+            trial_days_left = trialDaysLeft,
             period_start = user.PeriodStart,
             analyses_used = user.AnalysesUsed,
             refines_used = user.RefinesUsed,
