@@ -1910,13 +1910,13 @@ a.ac-stat:hover, a.acm-role-cta-pill:hover {
 .wsl-public-login { color: #0F5132; border-color: #d1fae5; border-radius: 12px; }
 .wsl-public-login:hover { background: #ecfdf3; color: #0F5132; }
 .wsl-public-cta {
-    background: linear-gradient(135deg, #198754, #0F5132);
+    background: #198754;
     color: #fff;
     border-radius: 12px;
     padding: 10px 20px;
     box-shadow: 0 4px 14px rgba(25,135,84,.35);
 }
-.wsl-public-cta:hover { color: #fff; box-shadow: 0 10px 30px rgba(25,135,84,.35); transform: translateY(-1px); }
+.wsl-public-cta:hover { color: #fff; background: #0F5132; box-shadow: 0 10px 30px rgba(25,135,84,.35); }
 
 /* ─── الهَيكَلُ العامُّ: بِطاقاتٌ بَيضاءُ عَلى خَلفِيَّةٍ خَضراءَ خَفيفَة ─── */
 .acs-page.wsl-public-shell {
@@ -1975,7 +1975,7 @@ a.ac-stat:hover, a.acm-role-cta-pill:hover {
 }
 .acs-page.wsl-public-shell .st-btn { border-radius: 12px; font-weight: 700; }
 .acs-page.wsl-public-shell .st-btn-primary {
-    background: linear-gradient(135deg, #198754, #0F5132);
+    background: #198754;
     border-color: #198754;
     color: #fff;
     box-shadow: 0 4px 14px rgba(25,135,84,.35);
@@ -1993,7 +1993,7 @@ a.ac-stat:hover, a.acm-role-cta-pill:hover {
 .acs-page.wsl-public-shell .st-chip-warn { background: #fef3c7; border-color: #fef3c7; color: #b45309; }
 .acs-page.wsl-public-shell .st-label { color: #334155; }
 .acs-page.wsl-public-shell .ac-btn-primary {
-    background: linear-gradient(135deg, #198754, #0F5132);
+    background: #198754;
     border-color: #198754;
     color: #fff;
     box-shadow: 0 4px 14px rgba(25,135,84,.35);
@@ -2020,7 +2020,7 @@ a.ac-stat:hover, a.acm-role-cta-pill:hover {
     inset-inline: 0;
     top: 0;
     height: 5px;
-    background: linear-gradient(90deg, #198754, #E8833A);
+    background: #198754;
 }
 .acs-page.wsl-public-shell .wsl-doc-title { color: #0F5132; font-size: 32px; line-height: 1.4; font-weight: 800; }
 .acs-page.wsl-public-shell .wsl-doc-lead { color: #334155; font-size: 16px; line-height: 1.9; }
@@ -2111,7 +2111,7 @@ a.ac-stat:hover, a.acm-role-cta-pill:hover {
 .acs-page.wsl-public-shell .wsl-price-note {
     background: #ecfdf3;
     border: 1px solid #d1fae5;
-    border-inline-start: 4px solid #E8833A;
+    border-inline-start: 4px solid #198754;
     border-radius: 12px;
 }
 .acs-page.wsl-public-shell .wsl-price-note p { color: #334155; }

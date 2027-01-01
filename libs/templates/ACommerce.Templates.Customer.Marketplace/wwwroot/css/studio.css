@@ -683,7 +683,7 @@
 .studio-root .landing-actions .st-btn { padding: 10px 18px; }
 .studio-root .landing-hero { position: relative; max-width: 920px; padding: 64px 24px 40px; }
 .studio-root .landing-title { color: var(--st-ink); font-size: 36px; font-weight: 800; line-height: 1.25; letter-spacing: 0; margin: 0 0 14px; }
-.landing-title .grad { color: var(--st-primary-700); }
+.landing-title .grad { background: none; -webkit-text-fill-color: currentColor; color: var(--st-primary-700); }
 .studio-root .landing-sub { color: var(--st-muted); font-size: 17px; line-height: 1.8; max-width: 680px; margin: 0 auto 28px; }
 .studio-root .landing-eyebrow {
     display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px;
@@ -755,9 +755,9 @@
 }
 .studio-root .landing-preview-dots { display: flex; gap: 6px; }
 .studio-root .landing-preview-dots i { width: 8px; height: 8px; border-radius: 50%; display: block; background: var(--st-line); }
-.studio-root .landing-preview-dots i:nth-child(1) { background: var(--st-danger); }
-.studio-root .landing-preview-dots i:nth-child(2) { background: var(--st-warning); }
-.studio-root .landing-preview-dots i:nth-child(3) { background: var(--st-success); }
+.studio-root .landing-preview-dots i:nth-child(1) { background: var(--st-line); }
+.studio-root .landing-preview-dots i:nth-child(2) { background: var(--st-line); }
+.studio-root .landing-preview-dots i:nth-child(3) { background: var(--st-line); }
 .studio-root .landing-preview-title { font-size: 13px; font-weight: 700; color: var(--st-ink-700); }
 .studio-root .landing-preview-status {
     margin-inline-start: auto; display: inline-flex; align-items: center; gap: 6px;
