@@ -3,24 +3,34 @@ package com.wasayel.app;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
+import android.graphics.Insets;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.Editable;
 import android.text.InputType;
+import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -77,7 +87,12 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener {
     private JSONArray plansCache;
     private int tab = TAB_AGENT;
     private FrameLayout contentBox;
-    private final Button[] navButtons = new Button[3];
+    private final LinearLayout[] navItems = new LinearLayout[3];
+    private final ImageView[] navIcons = new ImageView[3];
+    private final TextView[] navLabels = new TextView[3];
+    private LinearLayout passwordBox;
+    private boolean barLightStatus = true;
+    private boolean barLightNav = true;
 
     private BillingClient billing;
     private boolean billingReady = false;
@@ -135,7 +150,9 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener {
             public void ok(JSONObject json) {
                 googleClientId = Json.str(json, "client_id");
                 passwordLoginEnabled = Json.bool(json, false, "password_login");
-                if (token.isEmpty()) showLogin();
+                if (passwordBox != null) {
+                    passwordBox.setVisibility(passwordLoginEnabled ? View.VISIBLE : View.GONE);
+                }
             }
 
             @Override
@@ -180,6 +197,94 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener {
         Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
     }
 
+    // ─── شريط النظام والحواف ─────────────────────────────────────────
+
+    private void styleSystemBars(boolean lightStatus, boolean lightNav) {
+        barLightStatus = lightStatus;
+        barLightNav = lightNav;
+        applyBarStyle();
+    }
+
+    private void applyBarStyle() {
+        Window w = getWindow();
+        View decor = w.getDecorView();
+        int legacy = View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;
+        if (barLightStatus) legacy |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+        if (barLightNav && Build.VERSION.SDK_INT >= 26) legacy |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        decor.setSystemUiVisibility(legacy);
+        if (Build.VERSION.SDK_INT >= 30) {
+            w.setDecorFitsSystemWindows(false);
+            WindowInsetsController ctrl = w.getInsetsController();
+            if (ctrl != null) {
+                int mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                        | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                int appearance = 0;
+                if (barLightStatus) appearance |= WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS;
+                if (barLightNav) appearance |= WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                ctrl.setSystemBarsAppearance(appearance, mask);
+            }
+        }
+        w.setStatusBarColor(Color.TRANSPARENT);
+        w.setNavigationBarColor(Color.TRANSPARENT);
+        if (Build.VERSION.SDK_INT >= 29) w.setNavigationBarContrastEnforced(false);
+    }
+
+    @Override
+    public void onContentChanged() {
+        super.onContentChanged();
+        applyBarStyle();
+    }
+
+    private int[] readInsets(WindowInsets in) {
+        int top;
+        int bottom;
+        int ime = 0;
+        if (Build.VERSION.SDK_INT >= 30) {
+            Insets bars = in.getInsets(WindowInsets.Type.systemBars());
+            top = bars.top;
+            bottom = bars.bottom;
+            Insets keyboard = in.getInsets(WindowInsets.Type.ime());
+            ime = keyboard.bottom;
+        } else {
+            top = in.getSystemWindowInsetTop();
+            bottom = in.getSystemWindowInsetBottom();
+            if (bottom > Ui.dp(this, 120)) ime = bottom;
+        }
+        return new int[]{top, bottom, ime};
+    }
+
+    private void applyScrollInsets(final ScrollView sv) {
+        sv.setOnApplyWindowInsetsListener((v, insets) -> {
+            int[] d = readInsets(insets);
+            v.setPadding(0, d[0], 0, Math.max(d[1], d[2]));
+            return insets;
+        });
+        sv.requestApplyInsets();
+    }
+
+    private void applyRootInsets(final View root) {
+        root.setOnApplyWindowInsetsListener((v, insets) -> {
+            int[] d = readInsets(insets);
+            v.setPadding(0, d[0], 0, Math.max(d[1], d[2]));
+            return insets;
+        });
+        root.requestApplyInsets();
+    }
+
+    private void applyShellInsets(final LinearLayout root, final LinearLayout header, final LinearLayout bottomWrap) {
+        root.setOnApplyWindowInsetsListener((v, insets) -> {
+            int[] d = readInsets(insets);
+            header.setPadding(Ui.dp(this, 16), Ui.dp(this, 10) + d[0], Ui.dp(this, 16), Ui.dp(this, 10));
+            int navPad = d[2] > 0 ? 0 : d[1];
+            bottomWrap.setPadding(0, 0, 0, navPad);
+            v.setPadding(0, 0, 0, d[2]);
+            return insets;
+        });
+        root.requestApplyInsets();
+    }
+
     // ─── الدخول ───────────────────────────────────────────────────────
 
     private View scrollPage(LinearLayout inner) {
@@ -187,54 +292,109 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener {
         sv.setBackgroundColor(Ui.BG);
         sv.setFillViewport(true);
         sv.addView(inner);
+        applyScrollInsets(sv);
         return sv;
     }
 
-    private LinearLayout paddedColumn() {
-        LinearLayout l = Ui.column(this);
-        l.setPadding(Ui.dp(this, 22), Ui.dp(this, 34), Ui.dp(this, 22), Ui.dp(this, 28));
-        return l;
+    private View googleButton(String text, Runnable onClick) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.HORIZONTAL);
+        box.setGravity(Gravity.CENTER);
+        box.setClickable(true);
+        box.setFocusable(true);
+        box.setBackground(Ui.ripple(Ui.stroke(Ui.CARD, Ui.LINE, 12, 1.2f, this), 0x140F172A));
+        box.setPadding(Ui.dp(this, 16), Ui.dp(this, 13), Ui.dp(this, 16), Ui.dp(this, 13));
+        box.setMinimumHeight(Ui.dp(this, 52));
+        box.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        TextView mark = new TextView(this);
+        mark.setText("G");
+        mark.setTextColor(Ui.PRIMARY_700);
+        mark.setTextSize(13);
+        mark.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        mark.setGravity(Gravity.CENTER);
+        mark.setIncludeFontPadding(false);
+        mark.setBackground(Ui.circle(Ui.PRIMARY_50, 0, 0, this));
+        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(Ui.dp(this, 24), Ui.dp(this, 24));
+        mlp.setMarginEnd(Ui.dp(this, 10));
+        mark.setLayoutParams(mlp);
+        box.addView(mark);
+
+        TextView label = new TextView(this);
+        label.setText(text);
+        label.setTextColor(Ui.INK);
+        label.setTextSize(15);
+        label.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        label.setIncludeFontPadding(false);
+        box.addView(label);
+        box.setOnClickListener(v -> onClick.run());
+        return box;
+    }
+
+    private TextView footerLink(String text, String url) {
+        TextView link = new TextView(this);
+        link.setText(text);
+        link.setTextColor(Ui.MUTED);
+        link.setTextSize(12);
+        link.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        link.setGravity(Gravity.CENTER);
+        link.setPadding(Ui.dp(this, 10), Ui.dp(this, 6), Ui.dp(this, 10), Ui.dp(this, 6));
+        link.setBackground(Ui.ripple(Ui.round(0x00000000, 999, this), 0x140F172A));
+        link.setOnClickListener(v -> openUrl(url));
+        return link;
     }
 
     private void showLogin() {
-        LinearLayout root = paddedColumn();
-        TextView brand = Ui.title(this, "وسايل");
-        brand.setTextSize(34);
-        brand.setTextColor(Ui.PRIMARY);
-        root.addView(brand);
-        TextView sub = Ui.body(this, "وكيل ذكاء اصطناعي يبني متجرك متعدد البائعين جاهزاً للإنتاج في دقائق");
-        sub.setTextColor(Ui.MUTED);
-        sub.setPadding(0, Ui.dp(this, 6), 0, Ui.dp(this, 24));
-        root.addView(sub);
+        styleSystemBars(true, true);
+        LinearLayout root = Ui.column(this);
+        root.setGravity(Gravity.CENTER_HORIZONTAL);
+        root.setPadding(Ui.dp(this, 20), Ui.dp(this, 34), Ui.dp(this, 20), Ui.dp(this, 28));
+        root.addView(Ui.logoLockup(this, false));
 
-        LinearLayout googleCard = Ui.card(this);
-        Button google = Ui.button(this, "المتابعة عبر Google", true);
-        google.setOnClickListener(v -> startGoogleSignIn());
-        googleCard.addView(google);
-        TextView googleHint = Ui.muted(this, "بدون كلمة مرور — اختر حسابك ثم تابع، وسنأخذ اسمك وصورتك.");
-        googleHint.setPadding(0, Ui.dp(this, 8), 0, 0);
-        googleCard.addView(googleHint);
-        root.addView(googleCard);
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(Ui.stroke(Ui.CARD, Ui.LINE, 20, 1f, this));
+        card.setElevation(Ui.dp(this, 4));
+        card.setPadding(Ui.dp(this, 22), Ui.dp(this, 24), Ui.dp(this, 22), Ui.dp(this, 24));
+        LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        cardLp.topMargin = Ui.dp(this, 22);
+        card.setLayoutParams(cardLp);
 
-        TextView divider = Ui.muted(this, "أو الدخول برمز التحقق (هاتف / بريد)");
-        divider.setGravity(Gravity.CENTER);
-        divider.setPadding(0, Ui.dp(this, 4), 0, Ui.dp(this, 12));
-        root.addView(divider);
+        TextView title = Ui.title(this, "تسجيل الدخول");
+        title.setTextSize(24);
+        title.setGravity(Gravity.CENTER);
+        title.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        card.addView(title);
+        TextView sub = Ui.muted(this,
+                "أكمل الدخول بحساب Google أو برمز التحقق إلى هاتفك أو بريدك.");
+        sub.setTextSize(14);
+        sub.setGravity(Gravity.CENTER);
+        sub.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        sub.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 20));
+        card.addView(sub);
 
-        LinearLayout otpCard = Ui.card(this);
-        EditText subject = Ui.input(this, "رقم الهاتف أو البريد الإلكتروني", false);
-        otpCard.addView(subject);
-        otpCard.addView(Ui.spacer(this, 10));
-        Button send = Ui.button(this, "إرسال رمز التحقق", false);
-        otpCard.addView(send);
-        otpCard.addView(Ui.spacer(this, 10));
-        EditText code = Ui.input(this, "رمز التحقق", false);
-        code.setInputType(InputType.TYPE_CLASS_NUMBER);
-        otpCard.addView(code);
-        otpCard.addView(Ui.spacer(this, 10));
-        Button verify = Ui.button(this, "دخول", true);
-        otpCard.addView(verify);
-        root.addView(otpCard);
+        card.addView(googleButton("المتابعة عبر Google", this::startGoogleSignIn));
+        card.addView(Ui.orDivider(this, "أو"));
+
+        card.addView(Ui.label(this, "رقم الجوال أو البريد الإلكتروني"));
+        card.addView(Ui.spacer(this, 6));
+        EditText subject = Ui.input(this, "مثال: 05xxxxxxxx أو name@example.com", false);
+        card.addView(subject);
+        card.addView(Ui.spacer(this, 12));
+        Button send = Ui.button(this, "إرسال رمز التحقق", true);
+        card.addView(send);
+        card.addView(Ui.spacer(this, 16));
+        card.addView(Ui.label(this, "رمز التحقق"));
+        card.addView(Ui.spacer(this, 6));
+        EditText code = Ui.otpInput(this, "······");
+        card.addView(code);
+        card.addView(Ui.spacer(this, 12));
+        Button verify = Ui.button(this, "تحقق ودخول", true);
+        card.addView(verify);
 
         send.setOnClickListener(v -> {
             String s = subject.getText().toString().trim();
@@ -245,13 +405,17 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener {
                 body.put("subject", s);
             } catch (Exception ignored) {}
             send.setEnabled(false);
+            send.setAlpha(0.55f);
             apiCall(true, "/api/mobile/auth/send", body, new ApiCallback() {
                 @Override public void ok(JSONObject json) {
                     send.setEnabled(true);
+                    send.setAlpha(1f);
                     toast("أُرسل الرمز. تحقق من هاتفك أو بريدك.");
+                    code.requestFocus();
                 }
                 @Override public void error(String message) {
                     send.setEnabled(true);
+                    send.setAlpha(1f);
                     toast(message);
                 }
             });
@@ -268,59 +432,81 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener {
                 body.put("code", c);
             } catch (Exception ignored) {}
             verify.setEnabled(false);
+            verify.setAlpha(0.55f);
             apiCall(true, "/api/mobile/auth/verify", body, new ApiCallback() {
                 @Override public void ok(JSONObject json) {
                     verify.setEnabled(true);
+                    verify.setAlpha(1f);
                     acceptAuth(json);
                 }
                 @Override public void error(String message) {
                     verify.setEnabled(true);
+                    verify.setAlpha(1f);
                     toast(message);
                 }
             });
         });
 
-        if (passwordLoginEnabled) {
-            TextView passwordDivider = Ui.muted(this, "أو الدخول بالإيميل وكلمة المرور");
-            passwordDivider.setGravity(Gravity.CENTER);
-            passwordDivider.setPadding(0, Ui.dp(this, 4), 0, Ui.dp(this, 12));
-            root.addView(passwordDivider);
+        passwordBox = Ui.column(this);
+        passwordBox.setVisibility(passwordLoginEnabled ? View.VISIBLE : View.GONE);
+        passwordBox.addView(Ui.orDivider(this, "أو الدخول بالبريد وكلمة المرور"));
+        passwordBox.addView(Ui.label(this, "البريد الإلكتروني"));
+        passwordBox.addView(Ui.spacer(this, 6));
+        EditText email = Ui.input(this, "name@example.com", false);
+        email.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+        passwordBox.addView(email);
+        passwordBox.addView(Ui.spacer(this, 12));
+        passwordBox.addView(Ui.label(this, "كلمة المرور"));
+        passwordBox.addView(Ui.spacer(this, 6));
+        EditText password = Ui.input(this, "••••••••", false);
+        password.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        passwordBox.addView(password);
+        passwordBox.addView(Ui.spacer(this, 14));
+        Button passwordLogin = Ui.button(this, "دخول", true);
+        passwordBox.addView(passwordLogin);
+        card.addView(passwordBox);
 
-            LinearLayout passwordCard = Ui.card(this);
-            EditText email = Ui.input(this, "البريد الإلكتروني", false);
-            email.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
-            passwordCard.addView(email);
-            passwordCard.addView(Ui.spacer(this, 10));
-            EditText password = Ui.input(this, "كلمة المرور", false);
-            password.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-            passwordCard.addView(password);
-            passwordCard.addView(Ui.spacer(this, 10));
-            Button passwordLogin = Ui.button(this, "دخول", true);
-            passwordCard.addView(passwordLogin);
-            root.addView(passwordCard);
-
-            passwordLogin.setOnClickListener(v -> {
-                String e = email.getText().toString().trim();
-                String p = password.getText().toString();
-                if (e.isEmpty() || p.isEmpty()) { toast("أدخل البريد الإلكتروني وكلمة المرور"); return; }
-                JSONObject body = new JSONObject();
-                try {
-                    body.put("email", e);
-                    body.put("password", p);
-                } catch (Exception ignored) {}
-                passwordLogin.setEnabled(false);
-                apiCall(true, "/api/mobile/auth/password", body, new ApiCallback() {
-                    @Override public void ok(JSONObject json) {
-                        passwordLogin.setEnabled(true);
-                        acceptAuth(json);
-                    }
-                    @Override public void error(String message) {
-                        passwordLogin.setEnabled(true);
-                        toast(message);
-                    }
-                });
+        passwordLogin.setOnClickListener(v -> {
+            String e = email.getText().toString().trim();
+            String p = password.getText().toString();
+            if (e.isEmpty() || p.isEmpty()) { toast("أدخل البريد الإلكتروني وكلمة المرور"); return; }
+            JSONObject body = new JSONObject();
+            try {
+                body.put("email", e);
+                body.put("password", p);
+            } catch (Exception ignored) {}
+            passwordLogin.setEnabled(false);
+            passwordLogin.setAlpha(0.55f);
+            apiCall(true, "/api/mobile/auth/password", body, new ApiCallback() {
+                @Override public void ok(JSONObject json) {
+                    passwordLogin.setEnabled(true);
+                    passwordLogin.setAlpha(1f);
+                    acceptAuth(json);
+                }
+                @Override public void error(String message) {
+                    passwordLogin.setEnabled(true);
+                    passwordLogin.setAlpha(1f);
+                    toast(message);
+                }
             });
-        }
+        });
+
+        root.addView(card);
+
+        TextView termsNote = Ui.caption(this, "بالمتابعة توافق على شروط الاستخدام وسياسة الخصوصية.");
+        termsNote.setGravity(Gravity.CENTER);
+        termsNote.setPadding(0, Ui.dp(this, 18), 0, Ui.dp(this, 4));
+        root.addView(termsNote);
+
+        LinearLayout links = new LinearLayout(this);
+        links.setOrientation(LinearLayout.HORIZONTAL);
+        links.setGravity(Gravity.CENTER);
+        links.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        links.addView(footerLink("الشروط", "https://wasayel.com/terms"));
+        links.addView(footerLink("الخصوصية", "https://wasayel.com/privacy"));
+        links.addView(footerLink("التواصل", "https://wasayel.com/contact"));
+        root.addView(links);
 
         setContentView(scrollPage(root));
     }
@@ -403,45 +589,88 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener {
     }
 
     private void showConsent() {
-        LinearLayout root = paddedColumn();
+        styleSystemBars(true, true);
+        LinearLayout root = Ui.column(this);
+        root.setGravity(Gravity.CENTER_HORIZONTAL);
+        root.setPadding(Ui.dp(this, 20), Ui.dp(this, 34), Ui.dp(this, 20), Ui.dp(this, 28));
+        root.addView(Ui.logoLockup(this, false));
+
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(Ui.stroke(Ui.CARD, Ui.LINE, 20, 1f, this));
+        card.setElevation(Ui.dp(this, 4));
+        card.setPadding(Ui.dp(this, 22), Ui.dp(this, 24), Ui.dp(this, 22), Ui.dp(this, 24));
+        LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        cardLp.topMargin = Ui.dp(this, 22);
+        card.setLayoutParams(cardLp);
+
         TextView title = Ui.title(this, "قبل أن نبدأ");
-        root.addView(title);
-        root.addView(Ui.spacer(this, 8));
+        title.setGravity(Gravity.CENTER);
+        title.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        card.addView(title);
+        card.addView(Ui.spacer(this, 12));
         TextView body = Ui.body(this,
                 "بالمتابعة توافق على شروط الاستخدام وسياسة الخصوصية لمنصة وسايل، " +
                 "وتفويض الوكيل في إنشاء متجرك وإدارة إعداداته وفق طلباتك. " +
                 "يمكنك مراجعة الشروط والسياسة في أي وقت من صفحات المنصة.");
-        root.addView(body);
-        root.addView(Ui.spacer(this, 12));
-        LinearLayout links = Ui.row(this);
+        body.setTextSize(14);
+        body.setTextColor(Ui.INK_700);
+        card.addView(body);
+        card.addView(Ui.spacer(this, 14));
+
+        LinearLayout links = new LinearLayout(this);
+        links.setOrientation(LinearLayout.HORIZONTAL);
+        links.setGravity(Gravity.CENTER);
+        links.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         Button terms = Ui.smallButton(this, "شروط الاستخدام", false);
         terms.setOnClickListener(v -> openUrl("https://wasayel.com/terms"));
         Button privacy = Ui.smallButton(this, "سياسة الخصوصية", false);
         privacy.setOnClickListener(v -> openUrl("https://wasayel.com/privacy"));
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        terms.setLayoutParams(tlp);
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        plp.setMarginStart(Ui.dp(this, 8));
+        privacy.setLayoutParams(plp);
         links.addView(terms);
-        links.addView(Ui.spacer(this, 8));
         links.addView(privacy);
-        root.addView(links);
-        root.addView(Ui.spacer(this, 18));
+        card.addView(links);
+        card.addView(Ui.spacer(this, 18));
+
         CheckBox agree = new CheckBox(this);
         agree.setText("أوافق على الشروط وسياسة الخصوصية");
         agree.setTextColor(Ui.INK);
-        agree.setTextSize(15);
+        agree.setTextSize(14);
+        agree.setButtonTintList(ColorStateList.valueOf(Ui.PRIMARY));
         agree.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        root.addView(agree);
-        root.addView(Ui.spacer(this, 14));
+        agree.setPadding(Ui.dp(this, 2), Ui.dp(this, 4), Ui.dp(this, 2), Ui.dp(this, 4));
+        card.addView(agree);
+        card.addView(Ui.spacer(this, 14));
+
         Button accept = Ui.button(this, "متابعة", true);
-        root.addView(accept);
+        card.addView(accept);
         accept.setOnClickListener(v -> {
             if (!agree.isChecked()) { toast("يرجى الموافقة على الشروط أولاً"); return; }
             JSONObject payload = new JSONObject();
             try { payload.put("accepted", true); } catch (Exception ignored) {}
             accept.setEnabled(false);
+            accept.setAlpha(0.55f);
             apiCall(true, "/api/mobile/consent/accept", payload, new ApiCallback() {
-                @Override public void ok(JSONObject json) { accept.setEnabled(true); loadMe(); }
-                @Override public void error(String message) { accept.setEnabled(true); toast(message); }
+                @Override public void ok(JSONObject json) {
+                    accept.setEnabled(true);
+                    accept.setAlpha(1f);
+                    loadMe();
+                }
+                @Override public void error(String message) {
+                    accept.setEnabled(true);
+                    accept.setAlpha(1f);
+                    toast(message);
+                }
             });
         });
+        root.addView(card);
         setContentView(scrollPage(root));
     }
 
@@ -496,38 +725,57 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener {
     }
 
     private void showLoading(String message) {
+        styleSystemBars(true, true);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setGravity(Gravity.CENTER);
         root.setBackgroundColor(Ui.BG);
+        ProgressBar pb = new ProgressBar(this);
+        pb.setIndeterminate(true);
+        pb.setIndeterminateTintList(ColorStateList.valueOf(Ui.PRIMARY));
+        pb.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, 34), Ui.dp(this, 34)));
+        root.addView(pb);
+        root.addView(Ui.spacer(this, 14));
         TextView t = Ui.body(this, message);
         t.setTextColor(Ui.MUTED);
+        t.setTextSize(14);
         root.addView(t);
+        applyRootInsets(root);
         setContentView(root);
     }
 
     private void showRetry(String message, Runnable retry) {
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
+        styleSystemBars(true, true);
+        LinearLayout root = Ui.column(this);
         root.setGravity(Gravity.CENTER);
-        root.setPadding(Ui.dp(this, 28), Ui.dp(this, 28), Ui.dp(this, 28), Ui.dp(this, 28));
         root.setBackgroundColor(Ui.BG);
-        TextView t = Ui.body(this, message);
+        root.setPadding(Ui.dp(this, 24), Ui.dp(this, 24), Ui.dp(this, 24), Ui.dp(this, 24));
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(Ui.stroke(Ui.CARD, Ui.LINE, 20, 1f, this));
+        card.setElevation(Ui.dp(this, 2));
+        card.setPadding(Ui.dp(this, 22), Ui.dp(this, 22), Ui.dp(this, 22), Ui.dp(this, 22));
+        card.setGravity(Gravity.CENTER_HORIZONTAL);
+        TextView heading = Ui.heading(this, "تعذّر الاتصال");
+        heading.setTextSize(18);
+        card.addView(heading);
+        card.addView(Ui.spacer(this, 8));
+        TextView t = Ui.muted(this, message);
         t.setGravity(Gravity.CENTER);
-        root.addView(t);
-        root.addView(Ui.spacer(this, 16));
+        card.addView(t);
+        card.addView(Ui.spacer(this, 16));
         Button b = Ui.button(this, "إعادة المحاولة", true);
         b.setOnClickListener(v -> retry.run());
-        root.addView(b);
+        card.addView(b);
+        root.addView(card);
+        applyRootInsets(root);
         setContentView(root);
     }
 
-    private View buildAvatar(String name, String pictureUrl) {
-        int size = Ui.dp(this, 42);
+    private View buildAvatar(String name, String pictureUrl, int sizeDp) {
+        int size = Ui.dp(this, sizeDp);
         FrameLayout box = new FrameLayout(this);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setShape(GradientDrawable.OVAL);
-        bg.setColor(Ui.ACCENT);
+        GradientDrawable bg = Ui.circle(Ui.PRIMARY, 0x44FFFFFF, 1.2f, this);
         box.setBackground(bg);
         LinearLayout.LayoutParams boxLp = new LinearLayout.LayoutParams(size, size);
         box.setLayoutParams(boxLp);
@@ -544,8 +792,9 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener {
         TextView letter = new TextView(this);
         letter.setText(initial);
         letter.setTextColor(Color.WHITE);
-        letter.setTextSize(18);
+        letter.setTextSize(sizeDp <= 38 ? 14 : 18);
         letter.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        letter.setIncludeFontPadding(false);
         letter.setGravity(Gravity.CENTER);
         box.addView(letter, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -583,6 +832,7 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener {
     }
 
     private void showShell() {
+        styleSystemBars(false, true);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Ui.BG);
@@ -593,37 +843,55 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener {
         String picture = me != null ? Json.str(me, "picture_url") : "";
         if (picture.isEmpty()) picture = googlePicture;
 
-        LinearLayout top = Ui.row(this);
-        top.setBackgroundColor(Ui.PRIMARY);
-        top.setPadding(Ui.dp(this, 14), Ui.dp(this, 12), Ui.dp(this, 14), Ui.dp(this, 10));
-        top.addView(buildAvatar(fullName, picture));
-        View avatarGap = new View(this);
-        avatarGap.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, 10), 1));
-        top.addView(avatarGap);
+        LinearLayout header = Ui.row(this);
+        header.setBackgroundColor(Ui.PRIMARY_700);
+        header.setPadding(Ui.dp(this, 16), Ui.dp(this, 10), Ui.dp(this, 16), Ui.dp(this, 10));
+        header.addView(Ui.logoLockup(this, true));
 
-        LinearLayout brandCol = Ui.column(this);
-        brandCol.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView brand = Ui.heading(this, "وسايل");
-        brand.setTextColor(0xFFFFFFFF);
-        brand.setTextSize(19);
-        brandCol.addView(brand);
-        if (!fullName.isEmpty()) {
-            TextView user = Ui.body(this, fullName);
-            user.setTextColor(0xFFFFFFFF);
-            user.setTextSize(14);
-            user.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
-            brandCol.addView(user);
-        }
-        TextView tier = Ui.muted(this, planLine());
-        tier.setTextColor(0xFFC9DED5);
-        brandCol.addView(tier);
-        top.addView(brandCol);
+        View headerGap = new View(this);
+        headerGap.setLayoutParams(new LinearLayout.LayoutParams(0, 1, 1f));
+        header.addView(headerGap);
 
-        Button account = Ui.smallButton(this, "تبديل الحساب", false);
-        account.setTextColor(Ui.PRIMARY);
+        LinearLayout userCol = Ui.column(this);
+        userCol.setGravity(Gravity.END);
+        userCol.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        TextView userName = new TextView(this);
+        userName.setText(fullName.isEmpty() ? "حسابك" : fullName);
+        userName.setTextColor(Color.WHITE);
+        userName.setTextSize(13);
+        userName.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        userName.setIncludeFontPadding(false);
+        userName.setMaxLines(1);
+        userName.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        userName.setGravity(Gravity.END);
+        userCol.addView(userName);
+        TextView tier = new TextView(this);
+        tier.setText(planLine());
+        tier.setTextColor(Color.parseColor("#C9E3D6"));
+        tier.setTextSize(11);
+        tier.setIncludeFontPadding(false);
+        tier.setMaxLines(1);
+        tier.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        tier.setGravity(Gravity.END);
+        tier.setPadding(0, Ui.dp(this, 2), 0, 0);
+        userCol.addView(tier);
+        LinearLayout.LayoutParams userLp = (LinearLayout.LayoutParams) userCol.getLayoutParams();
+        userLp.setMarginEnd(Ui.dp(this, 8));
+        userCol.setLayoutParams(userLp);
+        header.addView(userCol);
+
+        View avatar = buildAvatar(fullName, picture, 36);
+        LinearLayout.LayoutParams avLp = new LinearLayout.LayoutParams(Ui.dp(this, 36), Ui.dp(this, 36));
+        avLp.setMarginEnd(Ui.dp(this, 8));
+        avatar.setLayoutParams(avLp);
+        header.addView(avatar);
+
+        Button account = Ui.headerButton(this, "تبديل");
+        account.setContentDescription("تبديل الحساب");
         account.setOnClickListener(v -> clearSessionAndLogin());
-        top.addView(account);
-        root.addView(top);
+        header.addView(account);
+        root.addView(header);
 
         contentBox = new FrameLayout(this);
         LinearLayout.LayoutParams contentLp = new LinearLayout.LayoutParams(
@@ -631,27 +899,59 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener {
         contentBox.setLayoutParams(contentLp);
         root.addView(contentBox);
 
-        LinearLayout nav = Ui.row(this);
-        nav.setBackgroundColor(0xFFFFFFFF);
-        nav.setPadding(Ui.dp(this, 10), Ui.dp(this, 8), Ui.dp(this, 10), Ui.dp(this, 10));
+        LinearLayout bottomWrap = Ui.column(this);
+        bottomWrap.setBackgroundColor(Color.WHITE);
+        bottomWrap.setElevation(Ui.dp(this, 8));
+        View topLine = new View(this);
+        topLine.setBackgroundColor(Ui.LINE);
+        bottomWrap.addView(topLine, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 1)));
+
+        LinearLayout nav = new LinearLayout(this);
+        nav.setOrientation(LinearLayout.HORIZONTAL);
+        nav.setGravity(Gravity.CENTER_VERTICAL);
+        nav.setPadding(Ui.dp(this, 8), Ui.dp(this, 8), Ui.dp(this, 8), Ui.dp(this, 8));
+        nav.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         String[] labels = {"الوكيل", "متاجري", "الباقات"};
+        int[] iconRes = {R.drawable.ic_tab_agent, R.drawable.ic_tab_stores, R.drawable.ic_tab_plans};
         for (int i = 0; i < 3; i++) {
             final int idx = i;
-            Button b = new Button(this);
-            b.setText(labels[i]);
-            b.setAllCaps(false);
-            b.setTextSize(13);
-            b.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-            b.setStateListAnimator(null);
-            b.setPadding(Ui.dp(this, 4), Ui.dp(this, 8), Ui.dp(this, 4), Ui.dp(this, 8));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Ui.dp(this, 46), 1f);
-            lp.setMargins(Ui.dp(this, 3), 0, Ui.dp(this, 3), 0);
-            b.setLayoutParams(lp);
-            b.setOnClickListener(v -> selectTab(idx));
-            navButtons[i] = b;
-            nav.addView(b);
+            LinearLayout item = new LinearLayout(this);
+            item.setOrientation(LinearLayout.VERTICAL);
+            item.setGravity(Gravity.CENTER);
+            item.setPadding(Ui.dp(this, 6), Ui.dp(this, 6), Ui.dp(this, 6), Ui.dp(this, 6));
+            item.setClickable(true);
+            item.setFocusable(true);
+            item.setBackground(Ui.ripple(Ui.round(0x00000000, 12, this), 0x140F172A));
+            item.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            ImageView icon = new ImageView(this);
+            icon.setImageResource(iconRes[i]);
+            icon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+            icon.setColorFilter(Ui.MUTED);
+            icon.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, 22), Ui.dp(this, 22)));
+            item.addView(icon);
+            TextView label = new TextView(this);
+            label.setText(labels[i]);
+            label.setTextSize(11);
+            label.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+            label.setTextColor(Ui.MUTED);
+            label.setIncludeFontPadding(false);
+            LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            llp.topMargin = Ui.dp(this, 3);
+            label.setLayoutParams(llp);
+            item.addView(label);
+            item.setOnClickListener(v -> selectTab(idx));
+            navItems[i] = item;
+            navIcons[i] = icon;
+            navLabels[i] = label;
+            nav.addView(item);
         }
-        root.addView(nav);
+        bottomWrap.addView(nav);
+        root.addView(bottomWrap);
+
+        applyShellInsets(root, header, bottomWrap);
         setContentView(root);
         selectTab(TAB_AGENT);
     }
@@ -667,8 +967,12 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener {
         tab = index;
         for (int i = 0; i < 3; i++) {
             boolean active = i == index;
-            navButtons[i].setTextColor(active ? 0xFFFFFFFF : Ui.MUTED);
-            navButtons[i].setBackground(active ? Ui.round(Ui.PRIMARY, 12, this) : Ui.round(0x00000000, 12, this));
+            if (navItems[i] == null) continue;
+            navItems[i].setBackground(active
+                    ? Ui.round(Ui.PRIMARY_50, 12, this)
+                    : Ui.ripple(Ui.round(0x00000000, 12, this), 0x140F172A));
+            navIcons[i].setColorFilter(active ? Ui.PRIMARY_700 : Ui.MUTED);
+            navLabels[i].setTextColor(active ? Ui.PRIMARY_700 : Ui.MUTED);
         }
         if (index == TAB_AGENT) showAgent();
         else if (index == TAB_STORES) showStores();
@@ -680,11 +984,11 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener {
         contentBox.addView(view);
     }
 
-    private View paddedContent(LinearLayout inner) {
+    private ScrollView paddedContent(LinearLayout inner) {
         ScrollView sv = new ScrollView(this);
         sv.setBackgroundColor(Ui.BG);
         sv.setFillViewport(true);
-        inner.setPadding(Ui.dp(this, 16), Ui.dp(this, 16), Ui.dp(this, 16), Ui.dp(this, 20));
+        inner.setPadding(Ui.dp(this, 16), Ui.dp(this, 16), Ui.dp(this, 16), Ui.dp(this, 24));
         sv.addView(inner);
         return sv;
     }
@@ -709,10 +1013,18 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener {
     private void showContentLoading(String message) {
         if (contentBox == null) return;
         LinearLayout l = new LinearLayout(this);
+        l.setOrientation(LinearLayout.VERTICAL);
         l.setGravity(Gravity.CENTER);
         l.setBackgroundColor(Ui.BG);
+        ProgressBar pb = new ProgressBar(this);
+        pb.setIndeterminate(true);
+        pb.setIndeterminateTintList(ColorStateList.valueOf(Ui.PRIMARY));
+        pb.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, 30), Ui.dp(this, 30)));
+        l.addView(pb);
+        l.addView(Ui.spacer(this, 12));
         TextView t = Ui.body(this, message);
         t.setTextColor(Ui.MUTED);
+        t.setTextSize(14);
         l.addView(t);
         setContent(l);
     }
@@ -723,49 +1035,127 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener {
         l.setGravity(Gravity.CENTER);
         l.setPadding(Ui.dp(this, 24), Ui.dp(this, 24), Ui.dp(this, 24), Ui.dp(this, 24));
         l.setBackgroundColor(Ui.BG);
-        TextView t = Ui.body(this, message);
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(Ui.stroke(Ui.CARD, Ui.LINE, 20, 1f, this));
+        card.setElevation(Ui.dp(this, 2));
+        card.setPadding(Ui.dp(this, 22), Ui.dp(this, 22), Ui.dp(this, 22), Ui.dp(this, 22));
+        card.setGravity(Gravity.CENTER_HORIZONTAL);
+        TextView heading = Ui.heading(this, "تعذّر التحميل");
+        heading.setTextSize(17);
+        card.addView(heading);
+        card.addView(Ui.spacer(this, 8));
+        TextView t = Ui.muted(this, message);
         t.setGravity(Gravity.CENTER);
-        l.addView(t);
-        l.addView(Ui.spacer(this, 12));
+        card.addView(t);
+        card.addView(Ui.spacer(this, 14));
         Button b = Ui.button(this, "إعادة المحاولة", true);
         b.setOnClickListener(v -> retry.run());
-        l.addView(b);
+        card.addView(b);
+        l.addView(card);
         return l;
     }
 
     private void renderAgent(boolean available, String reason, JSONObject session) {
         LinearLayout root = Ui.column(this);
+
         LinearLayout head = Ui.row(this);
+        head.setGravity(Gravity.TOP);
         LinearLayout headCol = Ui.column(this);
-        headCol.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        Ui.weight(headCol, 1f);
+        headCol.addView(Ui.eyebrow(this, "مساحة عمل وكيل التصميم", Ui.PRIMARY_700));
+        headCol.addView(Ui.spacer(this, 5));
         headCol.addView(Ui.title(this, "وكيل وسايل"));
-        TextView sub = Ui.muted(this, "أخبرني بفكرة المتجر وسأبنيه خطوة بخطوة — وأنت توافق على كل إجراء قبل تنفيذه.");
+        TextView sub = Ui.muted(this,
+                "أخبرني بفكرة المتجر وسأبنيه خطوة بخطوة — وأنت توافق على كل إجراء قبل تنفيذه.");
+        sub.setPadding(0, Ui.dp(this, 6), 0, 0);
         headCol.addView(sub);
         head.addView(headCol);
+
         Button reset = Ui.smallButton(this, "محادثة جديدة", false);
-        reset.setOnClickListener(v -> {
-            rootResetAgent();
-        });
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rlp.setMarginStart(Ui.dp(this, 8));
+        reset.setLayoutParams(rlp);
+        reset.setOnClickListener(v -> rootResetAgent());
         head.addView(reset);
         root.addView(head);
-        root.addView(Ui.spacer(this, 12));
+        root.addView(Ui.spacer(this, 14));
+
+        EditText input = Ui.input(this,
+                "اكتب طلبك للوكيل... مثال: أنشئ متجراً إلكترونياً متعدد البائعين باسم متجر الريادة", true);
 
         if (!available) {
-            LinearLayout notice = Ui.card(this);
-            notice.setBackground(Ui.stroke(Ui.SOFT_GOLD, Ui.GOLD, 14, this));
-            notice.addView(Ui.heading(this, "الوكيل غير متاح حالياً"));
-            notice.addView(Ui.muted(this, reasonText(reason)));
+            LinearLayout notice = new LinearLayout(this);
+            notice.setOrientation(LinearLayout.VERTICAL);
+            notice.setBackground(Ui.stroke(Ui.WARN_CARD, Ui.WARN_LINE, 16, 1f, this));
+            notice.setPadding(Ui.dp(this, 18), Ui.dp(this, 16), Ui.dp(this, 18), Ui.dp(this, 16));
+            LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            nlp.bottomMargin = Ui.dp(this, 14);
+            notice.setLayoutParams(nlp);
+            TextView nh = Ui.heading(this, "الوكيل غير متاح حالياً");
+            nh.setTextColor(Ui.WARNING_TEXT);
+            notice.addView(nh);
+            notice.addView(Ui.spacer(this, 6));
+            notice.addView(Ui.body(this, reasonText(reason)));
             root.addView(notice);
         } else {
             JSONArray turns = Json.arr(session, "Turns", "turns");
             if (turns == null || turns.length() == 0) {
-                LinearLayout welcome = Ui.card(this);
-                welcome.setBackground(Ui.stroke(Ui.SOFT, Ui.ACCENT, 16, this));
-                welcome.addView(Ui.heading(this, "ابدأ بوصف متجرك"));
+                LinearLayout welcome = new LinearLayout(this);
+                welcome.setOrientation(LinearLayout.VERTICAL);
+                welcome.setBackground(Ui.stroke(Ui.PRIMARY_50, Ui.PRIMARY_100, 16, 1f, this));
+                welcome.setPadding(Ui.dp(this, 18), Ui.dp(this, 18), Ui.dp(this, 18), Ui.dp(this, 18));
+                LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                wlp.bottomMargin = Ui.dp(this, 14);
+                welcome.setLayoutParams(wlp);
+
+                TextView wh = Ui.heading(this, "ابدأ بوصف متجرك");
+                wh.setTextColor(Ui.PRIMARY_700);
+                welcome.addView(wh);
+                welcome.addView(Ui.spacer(this, 8));
                 TextView ex = Ui.body(this,
                         "مثال: «أنشئ متجراً متعدد البائعين لبيع المنتجات الإلكترونية في أبها باسم متجر الريادة، بهوية خضراء».\n\n" +
                         "سأقترح خطة وأدوات قابلة للتطبيق، ولن يُنفَّذ أي تغيير إلا بعد موافقتك.");
+                ex.setTextSize(14);
+                ex.setTextColor(Ui.INK_700);
                 welcome.addView(ex);
+                welcome.addView(Ui.spacer(this, 12));
+
+                HorizontalScrollView hsv = new HorizontalScrollView(this);
+                hsv.setHorizontalScrollBarEnabled(false);
+                hsv.setLayoutParams(new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                LinearLayout chipsRow = new LinearLayout(this);
+                chipsRow.setOrientation(LinearLayout.HORIZONTAL);
+                chipsRow.setLayoutParams(new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                String[] suggestions = {"متجر إلكترونيات متعدد البائعين", "متجر أزياء وعبايات", "سوق خدمات منزلية"};
+                for (int i = 0; i < suggestions.length; i++) {
+                    final String suggestion = suggestions[i];
+                    TextView chip = new TextView(this);
+                    chip.setText(suggestion);
+                    chip.setTextColor(Ui.INK_700);
+                    chip.setTextSize(12);
+                    chip.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+                    chip.setPadding(Ui.dp(this, 12), Ui.dp(this, 8), Ui.dp(this, 12), Ui.dp(this, 8));
+                    chip.setBackground(Ui.ripple(Ui.stroke(Ui.CARD, Ui.LINE, 999, 1f, this), 0x140F172A));
+                    chip.setClickable(true);
+                    LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                    if (i < suggestions.length - 1) clp.setMarginEnd(Ui.dp(this, 8));
+                    chip.setLayoutParams(clp);
+                    chip.setOnClickListener(v -> {
+                        input.setText(suggestion);
+                        input.requestFocus();
+                        input.setSelection(input.getText().length());
+                    });
+                    chipsRow.addView(chip);
+                }
+                hsv.addView(chipsRow);
+                welcome.addView(hsv);
                 root.addView(welcome);
             } else {
                 for (int i = 0; i < turns.length(); i++) {
@@ -777,12 +1167,18 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener {
         }
 
         LinearLayout composer = Ui.card(this);
-        EditText input = Ui.input(this, "اكتب طلبك للوكيل...", true);
-        composer.addView(input);
+        composer.addView(Ui.label(this, "رسالتك إلى الوكيل"));
         composer.addView(Ui.spacer(this, 8));
+        composer.addView(input);
+        composer.addView(Ui.spacer(this, 10));
         Button send = Ui.button(this, "إرسال إلى الوكيل", true);
         send.setEnabled(available);
+        if (!available) send.setAlpha(0.55f);
         composer.addView(send);
+        TextView note = Ui.caption(this, "لن يُطبَّق أي إجراء قبل موافقتك.");
+        note.setGravity(Gravity.CENTER);
+        note.setPadding(0, Ui.dp(this, 8), 0, 0);
+        composer.addView(note);
         root.addView(composer);
 
         send.setOnClickListener(v -> {
@@ -791,7 +1187,9 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener {
             JSONObject body = new JSONObject();
             try { body.put("message", text); } catch (Exception ignored) {}
             send.setEnabled(false);
+            send.setAlpha(0.55f);
             send.setText("الوكيل يعمل...");
+            input.setEnabled(false);
             apiCall(true, "/api/mobile/agent/send", body, new ApiCallback() {
                 @Override public void ok(JSONObject json) {
                     input.setText("");
@@ -800,13 +1198,17 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener {
                 }
                 @Override public void error(String message) {
                     send.setEnabled(true);
+                    send.setAlpha(1f);
                     send.setText("إرسال إلى الوكيل");
+                    input.setEnabled(true);
                     toast(message);
                 }
             });
         });
 
-        setContent(paddedContent(root));
+        ScrollView sv = paddedContent(root);
+        setContent(sv);
+        sv.post(() -> sv.fullScroll(View.FOCUS_DOWN));
     }
 
     private void rootResetAgent() {
@@ -831,79 +1233,184 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener {
         JSONObject tool = Json.obj(turn, "Tool", "tool");
         boolean user = "user".equalsIgnoreCase(role);
         LinearLayout wrapper = Ui.column(this);
-        wrapper.setLayoutParams(Ui.margin(this, 0, 0, 0, 10));
+        wrapper.setLayoutParams(Ui.margin(this, 0, 0, 0, 14));
+        int maxBubble = (int) (getResources().getDisplayMetrics().widthPixels * 0.78f);
 
+        if (user) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.END);
+            row.setLayoutParams(new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            if (!text.isEmpty()) {
+                TextView bubble = new TextView(this);
+                bubble.setText(text);
+                bubble.setTextSize(15);
+                bubble.setLineSpacing(Ui.dp(this, 3), 1f);
+                bubble.setTextColor(Ui.INK);
+                bubble.setPadding(Ui.dp(this, 14), Ui.dp(this, 11), Ui.dp(this, 14), Ui.dp(this, 11));
+                bubble.setBackground(Ui.stroke(Ui.PRIMARY_50, Ui.PRIMARY_100, 16, 1f, this));
+                bubble.setMaxWidth(maxBubble);
+                row.addView(bubble);
+            }
+            wrapper.addView(row);
+            if (tool != null) wrapper.addView(buildToolCard(tool, available));
+            return wrapper;
+        }
+
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.TOP);
+        row.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        TextView avatar = new TextView(this);
+        avatar.setText("و");
+        avatar.setTextColor(Ui.PRIMARY_700);
+        avatar.setTextSize(12);
+        avatar.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        avatar.setIncludeFontPadding(false);
+        avatar.setGravity(Gravity.CENTER);
+        avatar.setBackground(Ui.circle(Ui.PRIMARY_50, Ui.PRIMARY_100, 1f, this));
+        LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(Ui.dp(this, 30), Ui.dp(this, 30));
+        al.setMarginEnd(Ui.dp(this, 8));
+        avatar.setLayoutParams(al);
+        row.addView(avatar);
+
+        LinearLayout bodyCol = Ui.column(this);
+        Ui.weight(bodyCol, 1f);
         if (!text.isEmpty()) {
             TextView bubble = new TextView(this);
             bubble.setText(text);
             bubble.setTextSize(15);
-            bubble.setLineSpacing(Ui.dp(this, 2), 1f);
-            bubble.setTextColor(user ? 0xFFFFFFFF : Ui.INK);
-            bubble.setPadding(Ui.dp(this, 14), Ui.dp(this, 10), Ui.dp(this, 14), Ui.dp(this, 10));
-            bubble.setBackground(Ui.round(user ? Ui.USER_BUBBLE : 0xFFFFFFFF, 16, this));
-            if (!user) bubble.setBackground(Ui.stroke(0xFFFFFFFF, Ui.LINE, 16, this));
-            LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            if (user) {
-                bp.gravity = Gravity.START;
-                bp.leftMargin = Ui.dp(this, 36);
-            } else {
-                bp.gravity = Gravity.END;
-                bp.rightMargin = Ui.dp(this, 36);
-            }
-            bubble.setLayoutParams(bp);
-            wrapper.addView(bubble);
+            bubble.setLineSpacing(Ui.dp(this, 3), 1f);
+            bubble.setTextColor(Ui.INK);
+            bubble.setPadding(Ui.dp(this, 14), Ui.dp(this, 11), Ui.dp(this, 14), Ui.dp(this, 11));
+            bubble.setBackground(Ui.stroke(Ui.CARD, Ui.LINE, 16, 1f, this));
+            bubble.setElevation(Ui.dp(this, 1));
+            bubble.setLayoutParams(new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            bodyCol.addView(bubble);
+        }
+        if (tool != null) bodyCol.addView(buildToolCard(tool, available));
+        row.addView(bodyCol);
+        wrapper.addView(row);
+        return wrapper;
+    }
+
+    private View buildToolCard(JSONObject tool, boolean available) {
+        String id = Json.str(tool, "Id", "id");
+        String name = Json.str(tool, "Name", "name");
+        String status = Json.str(tool, "Status", "status");
+        String result = Json.str(tool, "Result", "result");
+        String input = Json.str(tool, "InputJson", "input_json");
+
+        int bg;
+        int border;
+        int chipBg;
+        int chipFg;
+        if ("pending".equalsIgnoreCase(status)) {
+            bg = Ui.WARN_CARD;
+            border = Ui.WARN_LINE;
+            chipBg = Ui.WARNING_BG;
+            chipFg = Ui.WARNING_TEXT;
+        } else if ("applied".equalsIgnoreCase(status)) {
+            bg = Color.parseColor("#F0FDF4");
+            border = Color.parseColor("#BBF7D0");
+            chipBg = Ui.SUCCESS_BG;
+            chipFg = Ui.SUCCESS_TEXT;
+        } else if ("error".equalsIgnoreCase(status)) {
+            bg = Color.parseColor("#FEF2F2");
+            border = Color.parseColor("#FECACA");
+            chipBg = Ui.DANGER_BG;
+            chipFg = Ui.DANGER_TEXT;
+        } else if ("rejected".equalsIgnoreCase(status)) {
+            bg = Ui.BG;
+            border = Ui.LINE;
+            chipBg = Ui.LINE_SOFT;
+            chipFg = Ui.MUTED;
+        } else {
+            bg = Ui.WARN_CARD;
+            border = Ui.WARN_LINE;
+            chipBg = Ui.WARNING_BG;
+            chipFg = Ui.WARNING_TEXT;
         }
 
-        if (tool != null) {
-            String id = Json.str(tool, "Id", "id");
-            String name = Json.str(tool, "Name", "name");
-            String status = Json.str(tool, "Status", "status");
-            String result = Json.str(tool, "Result", "result");
-            String input = Json.str(tool, "InputJson", "input_json");
-            LinearLayout card = Ui.card(this);
-            card.setBackground(Ui.stroke(Ui.SOFT_GOLD, Ui.GOLD, 16, this));
-            LinearLayout top = Ui.row(this);
-            TextView title = Ui.heading(this, "إجراء مقترح: " + toolLabel(name));
-            LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            title.setLayoutParams(tp);
-            top.addView(title);
-            top.addView(Ui.chip(this, statusLabel(status), statusColor(status), 0xFF1F2D27));
-            card.addView(top);
-            if (!input.isEmpty() && !"{}".equals(input)) {
-                TextView in = Ui.muted(this, shorten(input, 260));
-                in.setPadding(0, Ui.dp(this, 6), 0, 0);
-                card.addView(in);
-            }
-            if (!result.isEmpty()) {
-                TextView res = Ui.body(this, result);
-                res.setPadding(0, Ui.dp(this, 8), 0, 0);
-                card.addView(res);
-            }
-            if ("pending".equalsIgnoreCase(status) && available) {
-                card.addView(Ui.spacer(this, 10));
-                LinearLayout actions = Ui.row(this);
-                Button apply = Ui.smallButton(this, "تطبيق", true);
-                Button reject = Ui.smallButton(this, "رفض", false);
-                LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                ap.setMarginEnd(Ui.dp(this, 8));
-                apply.setLayoutParams(ap);
-                apply.setOnClickListener(v -> toolAction("apply", id, apply));
-                reject.setOnClickListener(v -> toolAction("reject", id, reject));
-                actions.addView(apply);
-                actions.addView(reject);
-                card.addView(actions);
-            }
-            wrapper.addView(card);
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(Ui.stroke(bg, border, 14, 1f, this));
+        card.setPadding(Ui.dp(this, 14), Ui.dp(this, 12), Ui.dp(this, 14), Ui.dp(this, 12));
+        LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        cl.topMargin = Ui.dp(this, 8);
+        card.setLayoutParams(cl);
+
+        LinearLayout top = Ui.row(this);
+        top.setGravity(Gravity.TOP);
+        LinearLayout titleCol = Ui.column(this);
+        Ui.weight(titleCol, 1f);
+        TextView eyebrow = Ui.caption(this, "إجراء مقترح");
+        eyebrow.setTextSize(11);
+        titleCol.addView(eyebrow);
+        TextView title = Ui.heading(this, toolLabel(name));
+        title.setTextSize(15);
+        titleCol.addView(title);
+        top.addView(titleCol);
+        TextView chip = Ui.chip(this, statusLabel(status), chipBg, chipFg);
+        LinearLayout.LayoutParams chlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        chlp.setMarginStart(Ui.dp(this, 8));
+        chip.setLayoutParams(chlp);
+        top.addView(chip);
+        card.addView(top);
+
+        if (!input.isEmpty() && !"{}".equals(input)) {
+            TextView in = new TextView(this);
+            in.setText(shorten(input, 280));
+            in.setTextSize(11);
+            in.setTypeface(Typeface.MONOSPACE);
+            in.setTextColor(Ui.INK_700);
+            in.setLineSpacing(Ui.dp(this, 2), 1f);
+            in.setPadding(Ui.dp(this, 10), Ui.dp(this, 8), Ui.dp(this, 10), Ui.dp(this, 8));
+            in.setBackground(Ui.stroke(Ui.CARD, Ui.LINE, 8, 1f, this));
+            LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            ilp.topMargin = Ui.dp(this, 10);
+            in.setLayoutParams(ilp);
+            card.addView(in);
         }
-        return wrapper;
+        if (!result.isEmpty()) {
+            TextView res = new TextView(this);
+            res.setText(result);
+            res.setTextSize(14);
+            res.setTextColor(Ui.INK_700);
+            res.setLineSpacing(Ui.dp(this, 3), 1f);
+            res.setPadding(0, Ui.dp(this, 8), 0, 0);
+            card.addView(res);
+        }
+        if ("pending".equalsIgnoreCase(status) && available) {
+            card.addView(Ui.spacer(this, 10));
+            LinearLayout actions = Ui.row(this);
+            Button apply = Ui.smallButton(this, "تطبيق", true);
+            Button reject = Ui.smallButton(this, "رفض", false);
+            LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            ap.setMarginEnd(Ui.dp(this, 8));
+            apply.setLayoutParams(ap);
+            apply.setOnClickListener(v -> toolAction("apply", id, apply));
+            reject.setOnClickListener(v -> toolAction("reject", id, reject));
+            actions.addView(apply);
+            actions.addView(reject);
+            card.addView(actions);
+        }
+        return card;
     }
 
     private void toolAction(String action, String toolId, Button trigger) {
         JSONObject body = new JSONObject();
         try { body.put("tool_id", toolId); } catch (Exception ignored) {}
         trigger.setEnabled(false);
+        trigger.setAlpha(0.55f);
         toast("apply".equals(action) ? "جارٍ تنفيذ الإجراء..." : "جارٍ رفض الإجراء...");
         apiCall(true, "/api/mobile/agent/" + action, body, new ApiCallback() {
             @Override public void ok(JSONObject json) {
@@ -916,6 +1423,7 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener {
             }
             @Override public void error(String message) {
                 trigger.setEnabled(true);
+                trigger.setAlpha(1f);
                 toast(message);
             }
         });
@@ -929,6 +1437,12 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener {
             case "add_listing": return "إضافة منتج";
             case "list_tenants": return "عرض المتاجر";
             case "publish_store": return "نشر المتجر";
+            case "set_categories": return "تحديث الفئات";
+            case "set_branding": return "تحديث الهوية";
+            case "set_regions": return "تحديث المدن";
+            case "set_roles": return "تحديث الأدوار";
+            case "set_attributes": return "تحديث الخصائص";
+            case "set_pwa": return "تحديث PWA";
             default: return name == null || name.isEmpty() ? "إجراء" : name;
         }
     }
@@ -939,13 +1453,6 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener {
         if ("rejected".equalsIgnoreCase(status)) return "مرفوض";
         if ("error".equalsIgnoreCase(status)) return "فشل التنفيذ";
         return Ui.orDash(status);
-    }
-
-    private int statusColor(String status) {
-        if ("pending".equalsIgnoreCase(status)) return 0xFFFFF3D6;
-        if ("applied".equalsIgnoreCase(status)) return 0xFFDDF5E8;
-        if ("error".equalsIgnoreCase(status)) return 0xFFFDE2E1;
-        return 0xFFE8EEEA;
     }
 
     private String shorten(String s, int max) {
@@ -973,22 +1480,45 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener {
     private void renderStores() {
         LinearLayout root = Ui.column(this);
         LinearLayout head = Ui.row(this);
+        head.setGravity(Gravity.TOP);
         LinearLayout headCol = Ui.column(this);
-        headCol.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        Ui.weight(headCol, 1f);
+        headCol.addView(Ui.eyebrow(this, "إدارة المتاجر", Ui.PRIMARY_700));
+        headCol.addView(Ui.spacer(this, 5));
         headCol.addView(Ui.title(this, "متاجري"));
-        headCol.addView(Ui.muted(this, "معاينة مباشرة وإعدادات سريعة لهوية كل متجر."));
+        TextView sub = Ui.muted(this, "معاينة مباشرة وإعدادات سريعة لهوية كل متجر.");
+        sub.setPadding(0, Ui.dp(this, 6), 0, 0);
+        headCol.addView(sub);
         head.addView(headCol);
         Button refresh = Ui.smallButton(this, "تحديث", false);
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rlp.setMarginStart(Ui.dp(this, 8));
+        refresh.setLayoutParams(rlp);
         refresh.setOnClickListener(v -> showStores());
         head.addView(refresh);
         root.addView(head);
-        root.addView(Ui.spacer(this, 12));
+        root.addView(Ui.spacer(this, 14));
 
         if (storesCache == null || storesCache.length() == 0) {
             LinearLayout empty = Ui.card(this);
-            empty.addView(Ui.heading(this, "لا توجد متاجر بعد"));
-            empty.addView(Ui.body(this, "افتح الوكيل واكتب فكرة متجرك، وسيبني لك متجراً متعدد البائعين جاهزاً للإنتاج."));
-            empty.addView(Ui.spacer(this, 10));
+            empty.setGravity(Gravity.CENTER_HORIZONTAL);
+            empty.setPadding(Ui.dp(this, 22), Ui.dp(this, 28), Ui.dp(this, 22), Ui.dp(this, 26));
+            ImageView icon = new ImageView(this);
+            icon.setImageResource(R.drawable.ic_tab_stores);
+            icon.setColorFilter(Ui.PRIMARY_700);
+            icon.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, 30), Ui.dp(this, 30)));
+            empty.addView(icon);
+            empty.addView(Ui.spacer(this, 12));
+            TextView eh = Ui.heading(this, "لا توجد متاجر بعد");
+            empty.addView(eh);
+            empty.addView(Ui.spacer(this, 8));
+            TextView eb = Ui.body(this, "افتح الوكيل واكتب فكرة متجرك، وسيبني لك متجراً متعدد البائعين جاهزاً للإنتاج.");
+            eb.setTextSize(14);
+            eb.setTextColor(Ui.INK_700);
+            eb.setGravity(Gravity.CENTER);
+            empty.addView(eb);
+            empty.addView(Ui.spacer(this, 16));
             Button go = Ui.button(this, "ابدأ مع الوكيل", true);
             go.setOnClickListener(v -> selectTab(TAB_AGENT));
             empty.addView(go);
@@ -1009,35 +1539,73 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener {
         String city = Json.str(store, "city");
         String tagline = Json.str(store, "tag_line");
         boolean suspended = Json.bool(store, false, "is_suspended");
+        String displayName = name.isEmpty() ? slug : name;
 
         LinearLayout top = Ui.row(this);
-        TextView title = Ui.heading(this, name.isEmpty() ? slug : name);
-        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        title.setLayoutParams(tp);
-        top.addView(title);
-        top.addView(Ui.chip(this, suspended ? "موقوف" : "نشط",
-                suspended ? 0xFFFDE2E1 : 0xFFDDF5E8, suspended ? Ui.DANGER : Ui.PRIMARY));
+        top.setGravity(Gravity.TOP);
+
+        int brand = Ui.color(Json.str(store, "brand_color"), Ui.PRIMARY);
+        TextView mono = new TextView(this);
+        mono.setText(displayName.isEmpty() ? "و" : displayName.substring(0, 1));
+        mono.setTextColor(Color.WHITE);
+        mono.setTextSize(20);
+        mono.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        mono.setIncludeFontPadding(false);
+        mono.setGravity(Gravity.CENTER);
+        mono.setBackground(Ui.round(brand, 14, this));
+        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(Ui.dp(this, 46), Ui.dp(this, 46));
+        mlp.setMarginEnd(Ui.dp(this, 12));
+        mono.setLayoutParams(mlp);
+        top.addView(mono);
+
+        LinearLayout info = Ui.column(this);
+        Ui.weight(info, 1f);
+        TextView title = Ui.heading(this, displayName);
+        title.setTextSize(17);
+        title.setMaxLines(1);
+        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        info.addView(title);
+        TextView meta = Ui.muted(this, slug + (city.isEmpty() ? "" : " · " + city));
+        meta.setTextSize(12);
+        meta.setPadding(0, Ui.dp(this, 4), 0, 0);
+        meta.setMaxLines(1);
+        meta.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        info.addView(meta);
+        top.addView(info);
+
+        TextView status = suspended ? Ui.chipDanger(this, "موقوف") : Ui.chipSuccess(this, "نشط");
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        slp.setMarginStart(Ui.dp(this, 8));
+        status.setLayoutParams(slp);
+        top.addView(status);
         card.addView(top);
-        card.addView(Ui.muted(this, slug + (city.isEmpty() ? "" : " · " + city)));
+
         if (!tagline.isEmpty()) {
             TextView tl = Ui.body(this, tagline);
-            tl.setPadding(0, Ui.dp(this, 6), 0, 0);
+            tl.setTextSize(14);
+            tl.setTextColor(Ui.INK_700);
+            tl.setPadding(0, Ui.dp(this, 12), 0, 0);
             card.addView(tl);
         }
-        card.addView(Ui.spacer(this, 10));
+        card.addView(Ui.spacer(this, 14));
+        card.addView(Ui.divider(this));
+        card.addView(Ui.spacer(this, 12));
+
         LinearLayout actions = Ui.row(this);
         Button preview = Ui.smallButton(this, "معاينة الصفحة", true);
         Button settings = Ui.smallButton(this, "الإعدادات السريعة", false);
-        LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        pp.setMarginEnd(Ui.dp(this, 8));
+        LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         preview.setLayoutParams(pp);
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        sp.setMarginStart(Ui.dp(this, 10));
+        settings.setLayoutParams(sp);
         preview.setOnClickListener(v -> {
             String url = Json.str(store, "preview_url");
             if (url.isEmpty()) { toast("رابط المعاينة غير متاح"); return; }
             Intent i = new Intent(this, PreviewActivity.class);
             i.putExtra("url", url);
-            i.putExtra("title", name.isEmpty() ? slug : name);
+            i.putExtra("title", displayName);
             startActivity(i);
         });
         settings.setOnClickListener(v -> renderSettings(store));
@@ -1049,60 +1617,132 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener {
 
     private void renderSettings(JSONObject store) {
         String slug = Json.str(store, "slug");
+        String displayName = Json.str(store, "name");
+        if (displayName.isEmpty()) displayName = slug;
+
         LinearLayout root = Ui.column(this);
         LinearLayout head = Ui.row(this);
-        Button back = Ui.smallButton(this, "رجوع", false);
+        Button back = Ui.smallButton(this, "→ رجوع", false);
         back.setOnClickListener(v -> {
             if (storesCache != null) renderStores(); else showStores();
         });
         head.addView(back);
+
+        LinearLayout titleCol = Ui.column(this);
+        Ui.weight(titleCol, 1f);
+        titleCol.setPadding(Ui.dp(this, 12), 0, 0, 0);
         TextView title = Ui.title(this, "الإعدادات السريعة");
-        title.setTextSize(20);
-        title.setPadding(Ui.dp(this, 10), 0, 0, 0);
-        head.addView(title);
+        title.setTextSize(22);
+        titleCol.addView(title);
+        TextView sub = Ui.muted(this, displayName);
+        sub.setPadding(0, Ui.dp(this, 4), 0, 0);
+        titleCol.addView(sub);
+        head.addView(titleCol);
         root.addView(head);
-        root.addView(Ui.spacer(this, 12));
+        root.addView(Ui.spacer(this, 14));
 
         LinearLayout form = Ui.card(this);
-        form.addView(label("اسم المتجر"));
+        form.addView(Ui.subheading(this, "بيانات المتجر"));
+        form.addView(Ui.spacer(this, 12));
+
+        form.addView(Ui.label(this, "اسم المتجر"));
+        form.addView(Ui.spacer(this, 6));
         EditText name = Ui.input(this, "اسم المتجر", false);
         name.setText(Json.str(store, "name"));
         form.addView(name);
-        form.addView(Ui.spacer(this, 10));
 
-        form.addView(label("الوصف المختصر"));
+        form.addView(Ui.spacer(this, 12));
+        form.addView(Ui.label(this, "الوصف المختصر"));
+        form.addView(Ui.spacer(this, 6));
         EditText tagline = Ui.input(this, "جملة تعريفية قصيرة", true);
         tagline.setText(Json.str(store, "tag_line"));
         form.addView(tagline);
-        form.addView(Ui.spacer(this, 10));
 
-        form.addView(label("المدينة"));
+        form.addView(Ui.spacer(this, 12));
+        form.addView(Ui.label(this, "المدينة"));
+        form.addView(Ui.spacer(this, 6));
         EditText city = Ui.input(this, "المدينة", false);
         city.setText(Json.str(store, "city"));
         form.addView(city);
-        form.addView(Ui.spacer(this, 10));
 
-        form.addView(label("لون الهوية (مثال #198754)"));
-        EditText color = Ui.input(this, "#198754", false);
+        form.addView(Ui.spacer(this, 16));
+        form.addView(Ui.divider(this));
+        form.addView(Ui.spacer(this, 16));
+        form.addView(Ui.subheading(this, "الهوية البصرية"));
+        form.addView(Ui.spacer(this, 12));
+        form.addView(Ui.label(this, "لون الهوية"));
+        form.addView(Ui.spacer(this, 6));
+
+        LinearLayout colorRow = Ui.row(this);
+        final View swatchPreview = new View(this);
         String existingColor = Json.str(store, "brand_color");
-        color.setText(existingColor.isEmpty() ? "#198754" : existingColor);
-        form.addView(color);
-        form.addView(Ui.spacer(this, 10));
+        String colorInit = existingColor.isEmpty() ? "#198754" : existingColor;
+        swatchPreview.setBackground(Ui.stroke(Ui.color(colorInit, Ui.PRIMARY), Ui.LINE, 12, 1f, this));
+        LinearLayout.LayoutParams pvlp = new LinearLayout.LayoutParams(Ui.dp(this, 46), Ui.dp(this, 46));
+        pvlp.setMarginEnd(Ui.dp(this, 10));
+        swatchPreview.setLayoutParams(pvlp);
+        colorRow.addView(swatchPreview);
+        EditText color = Ui.input(this, "#198754", false);
+        color.setText(colorInit);
+        color.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                swatchPreview.setBackground(Ui.stroke(Ui.color(s.toString(), Ui.PRIMARY), Ui.LINE, 12, 1f, MainActivity.this));
+            }
+            @Override public void afterTextChanged(Editable s) {}
+        });
+        Ui.weight(color, 1f);
+        colorRow.addView(color);
+        form.addView(colorRow);
 
-        form.addView(label("قناة دخول عملاء المتجر"));
-        String authChannel = Json.str(store, "auth_channel");
-        EditText channel = Ui.input(this, "phone أو email", false);
-        channel.setText(authChannel.isEmpty() ? "phone" : authChannel);
-        form.addView(channel);
-        form.addView(Ui.spacer(this, 10));
+        LinearLayout swatches = new LinearLayout(this);
+        swatches.setOrientation(LinearLayout.HORIZONTAL);
+        swatches.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        swatches.setPadding(0, Ui.dp(this, 10), 0, 0);
+        String[] palette = {"#198754", "#0F5132", "#E8833A", "#2563EB", "#0F172A"};
+        for (int i = 0; i < palette.length; i++) {
+            final String hex = palette[i];
+            View dot = new View(this);
+            dot.setBackground(Ui.ripple(Ui.circle(Ui.color(hex, Ui.PRIMARY), 0x1A0F172A, 1f, this), 0x33FFFFFF));
+            dot.setClickable(true);
+            dot.setContentDescription("اللون " + hex);
+            LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(Ui.dp(this, 28), Ui.dp(this, 28));
+            dlp.setMarginEnd(Ui.dp(this, 8));
+            dot.setLayoutParams(dlp);
+            dot.setOnClickListener(v -> color.setText(hex));
+            swatches.addView(dot);
+        }
+        form.addView(swatches);
 
-        form.addView(label("نمط السلة (mixed أو per_vendor)"));
-        String cartMode = Json.str(store, "cart_mode");
-        EditText cart = Ui.input(this, "mixed", false);
-        cart.setText(cartMode.isEmpty() ? "mixed" : cartMode);
-        form.addView(cart);
+        form.addView(Ui.spacer(this, 16));
+        form.addView(Ui.divider(this));
+        form.addView(Ui.spacer(this, 16));
+        form.addView(Ui.subheading(this, "إعدادات الدخول والسلة"));
+
+        form.addView(Ui.spacer(this, 12));
+        form.addView(Ui.label(this, "قناة دخول عملاء المتجر"));
+        form.addView(Ui.spacer(this, 6));
+        String authInit = Json.str(store, "auth_channel");
+        if (!"phone".equals(authInit) && !"email".equals(authInit)) authInit = "phone";
+        final String[] authValue = {authInit};
+        form.addView(choiceRow(
+                new String[]{"هاتف", "بريد إلكتروني"},
+                new String[]{"phone", "email"},
+                authInit, authValue));
+
         form.addView(Ui.spacer(this, 14));
+        form.addView(Ui.label(this, "نمط السلة"));
+        form.addView(Ui.spacer(this, 6));
+        String cartInit = Json.str(store, "cart_mode");
+        if (!"mixed".equals(cartInit) && !"per_vendor".equals(cartInit)) cartInit = "mixed";
+        final String[] cartValue = {cartInit};
+        form.addView(choiceRow(
+                new String[]{"سلة موحّدة", "سلة لكل بائع"},
+                new String[]{"mixed", "per_vendor"},
+                cartInit, cartValue));
 
+        form.addView(Ui.spacer(this, 20));
         Button save = Ui.button(this, "حفظ الإعدادات", true);
         form.addView(save);
         root.addView(form);
@@ -1114,19 +1754,24 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener {
                 body.put("tag_line", tagline.getText().toString().trim());
                 body.put("city", city.getText().toString().trim());
                 body.put("brand_color", color.getText().toString().trim());
-                body.put("auth_channel", channel.getText().toString().trim());
-                String cm = cart.getText().toString().trim();
-                body.put("cart_mode", cm.isEmpty() ? JSONObject.NULL : cm);
+                body.put("auth_channel", authValue[0]);
+                body.put("cart_mode", cartValue[0]);
             } catch (Exception ignored) {}
             save.setEnabled(false);
+            save.setAlpha(0.55f);
+            save.setText("جارٍ الحفظ...");
             apiCall(true, "/api/mobile/stores/" + slug + "/settings", body, new ApiCallback() {
                 @Override public void ok(JSONObject json) {
                     save.setEnabled(true);
+                    save.setAlpha(1f);
+                    save.setText("حفظ الإعدادات");
                     toast("تم حفظ الإعدادات");
                     showStores();
                 }
                 @Override public void error(String message) {
                     save.setEnabled(true);
+                    save.setAlpha(1f);
+                    save.setText("حفظ الإعدادات");
                     toast(message);
                 }
             });
@@ -1134,11 +1779,47 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener {
         setContent(paddedContent(root));
     }
 
-    private TextView label(String text) {
-        TextView t = Ui.muted(this, text);
-        t.setTextColor(Ui.INK);
-        t.setPadding(0, 0, 0, Ui.dp(this, 5));
-        return t;
+    private LinearLayout choiceRow(String[] labels, String[] values, String initial, final String[] holder) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        final TextView[] chips = new TextView[labels.length];
+        holder[0] = initial;
+        for (int i = 0; i < labels.length; i++) {
+            final String value = values[i];
+            TextView chip = new TextView(this);
+            chip.setText(labels[i]);
+            chip.setGravity(Gravity.CENTER);
+            chip.setTextSize(13);
+            chip.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+            chip.setIncludeFontPadding(false);
+            chip.setPadding(Ui.dp(this, 12), Ui.dp(this, 12), Ui.dp(this, 12), Ui.dp(this, 12));
+            chip.setClickable(true);
+            chip.setFocusable(true);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            if (i > 0) lp.setMarginStart(Ui.dp(this, 8));
+            chip.setLayoutParams(lp);
+            chip.setOnClickListener(v -> {
+                holder[0] = value;
+                for (int j = 0; j < chips.length; j++) {
+                    styleChoiceChip(chips[j], values[j].equals(holder[0]));
+                }
+            });
+            chips[i] = chip;
+            row.addView(chip);
+        }
+        for (int i = 0; i < labels.length; i++) {
+            styleChoiceChip(chips[i], values[i].equals(initial));
+        }
+        return row;
+    }
+
+    private void styleChoiceChip(TextView chip, boolean active) {
+        chip.setBackground(Ui.ripple(active
+                ? Ui.stroke(Ui.PRIMARY_50, Ui.PRIMARY, 12, 1.5f, this)
+                : Ui.stroke(Ui.CARD, Ui.LINE, 12, 1.2f, this), 0x140F172A));
+        chip.setTextColor(active ? Ui.PRIMARY_700 : Ui.INK_700);
     }
 
     // ─── الباقات والدفع عبر Google Play ──────────────────────────────
@@ -1158,27 +1839,82 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener {
 
     private void renderPlans(JSONObject payload) {
         LinearLayout root = Ui.column(this);
+        root.addView(Ui.eyebrow(this, "الاشتراكات", Ui.PRIMARY_700));
+        root.addView(Ui.spacer(this, 5));
         root.addView(Ui.title(this, "الباقات"));
-        root.addView(Ui.spacer(this, 4));
-        root.addView(Ui.muted(this, "الدفع داخل التطبيق يتم عبر Google Play. تتجدد الاشتراكات تلقائياً ويمكن إلغاؤها من Google Play."));
-        root.addView(Ui.spacer(this, 12));
+        TextView sub = Ui.muted(this,
+                "الدفع داخل التطبيق يتم عبر Google Play. تتجدد الاشتراكات تلقائياً ويمكن إلغاؤها من Google Play.");
+        sub.setPadding(0, Ui.dp(this, 6), 0, 0);
+        root.addView(sub);
+        root.addView(Ui.spacer(this, 14));
 
         if (me != null) {
-            LinearLayout current = Ui.card(this);
-            current.setBackground(Ui.stroke(Ui.SOFT, Ui.ACCENT, 16, this));
-            current.addView(Ui.heading(this, "باقتك الحالية: " + Json.str(me, "plan_label")));
-            current.addView(Ui.muted(this, "المتاجر المستخدمة: " + Json.num(me, 0, "stores_used")
-                    + " من " + Json.num(me, 0, "stores_limit")));
-            current.addView(Ui.muted(this, "الوكيل: " + (Json.bool(me, false, "agent_available") ? "متاح" : "غير متاح")));
+            LinearLayout current = new LinearLayout(this);
+            current.setOrientation(LinearLayout.VERTICAL);
+            current.setBackground(Ui.stroke(Ui.PRIMARY_50, Ui.PRIMARY_100, 16, 1.2f, this));
+            current.setPadding(Ui.dp(this, 18), Ui.dp(this, 16), Ui.dp(this, 18), Ui.dp(this, 16));
+            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            clp.bottomMargin = Ui.dp(this, 14);
+            current.setLayoutParams(clp);
+
+            current.addView(Ui.eyebrow(this, "باقتك الحالية", Ui.PRIMARY_700));
+            current.addView(Ui.spacer(this, 6));
+            String planLabel = Json.str(me, "plan_label");
+            TextView planTitle = Ui.title(this, planLabel.isEmpty() ? "وسايل" : planLabel);
+            planTitle.setTextSize(22);
+            planTitle.setTextColor(Ui.PRIMARY_700);
+            current.addView(planTitle);
+
+            long used = Json.num(me, 0, "stores_used");
+            long limit = Json.num(me, 0, "stores_limit");
+            current.addView(Ui.spacer(this, 10));
+            TextView usage = Ui.label(this,
+                    "المتاجر المستخدمة: " + used + (limit > 0 ? " من " + limit : ""));
+            usage.setTextColor(Ui.INK_700);
+            current.addView(usage);
+            current.addView(Ui.spacer(this, 8));
+            if (limit > 0) {
+                float ratio = Math.max(0f, Math.min(1f, used / (float) limit));
+                LinearLayout track = new LinearLayout(this);
+                track.setOrientation(LinearLayout.HORIZONTAL);
+                track.setBackground(Ui.round(Ui.PRIMARY_100, 999, this));
+                track.setLayoutParams(new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 8)));
+                if (ratio > 0f) {
+                    View fill = new View(this);
+                    fill.setBackground(Ui.round(Ui.PRIMARY, 999, this));
+                    track.addView(fill, new LinearLayout.LayoutParams(0, Ui.dp(this, 8), ratio));
+                }
+                if (ratio < 1f) {
+                    View rest = new View(this);
+                    track.addView(rest, new LinearLayout.LayoutParams(0, Ui.dp(this, 8), 1f - ratio));
+                }
+                current.addView(track);
+            }
+            current.addView(Ui.spacer(this, 12));
+            boolean agentOn = Json.bool(me, false, "agent_available");
+            current.addView(agentOn
+                    ? Ui.chipSuccess(this, "الوكيل متاح")
+                    : Ui.chipNeutral(this, "الوكيل غير متاح حالياً"));
             root.addView(current);
         }
 
         boolean billingReady = Json.bool(payload, false, "billing_ready");
         if (!billingReady) {
-            LinearLayout notice = Ui.card(this);
-            notice.setBackground(Ui.stroke(Ui.SOFT_GOLD, Ui.GOLD, 14, this));
-            notice.addView(Ui.heading(this, "الدفع عبر Google Play قيد التهيئة"));
-            notice.addView(Ui.muted(this, "فعّل منتجات الاشتراك في Play Console وأكمل ربط الخادم بحساب الخدمة."));
+            LinearLayout notice = new LinearLayout(this);
+            notice.setOrientation(LinearLayout.VERTICAL);
+            notice.setBackground(Ui.stroke(Ui.WARN_CARD, Ui.WARN_LINE, 16, 1f, this));
+            notice.setPadding(Ui.dp(this, 18), Ui.dp(this, 16), Ui.dp(this, 18), Ui.dp(this, 16));
+            LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            nlp.bottomMargin = Ui.dp(this, 14);
+            notice.setLayoutParams(nlp);
+            TextView nh = Ui.heading(this, "الدفع عبر Google Play قيد التهيئة");
+            nh.setTextColor(Ui.WARNING_TEXT);
+            notice.addView(nh);
+            notice.addView(Ui.spacer(this, 6));
+            notice.addView(Ui.body(this, "فعّل منتجات الاشتراك في Play Console وأكمل ربط الخادم بحساب الخدمة."));
             root.addView(notice);
         }
 
@@ -1193,42 +1929,97 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener {
                 String channel = Json.str(plan, "purchase_channel");
                 String productId = Json.str(plan, "product_id");
                 boolean ready = Json.bool(plan, false, "ready");
+                boolean isCurrent = tier.equalsIgnoreCase(currentTier);
+
                 LinearLayout card = Ui.card(this);
+                if (isCurrent) {
+                    card.setBackground(Ui.stroke(Ui.CARD, Ui.PRIMARY, 16, 1.5f, this));
+                }
                 LinearLayout top = Ui.row(this);
                 TextView title = Ui.heading(this, label);
-                LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-                title.setLayoutParams(tp);
+                title.setTextSize(18);
+                Ui.weight(title, 1f);
                 top.addView(title);
-                if (tier.equalsIgnoreCase(currentTier)) top.addView(Ui.chip(this, "الحالية", Ui.SOFT, Ui.PRIMARY));
+                if (isCurrent) {
+                    LinearLayout.LayoutParams chipLp = new LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                    chipLp.setMarginStart(Ui.dp(this, 8));
+                    TextView currentChip = Ui.chipPrimary(this, "الحالية");
+                    currentChip.setLayoutParams(chipLp);
+                    top.addView(currentChip);
+                }
                 card.addView(top);
-                TextView priceLine = Ui.body(this, price <= 0 ? "مجاني" : price + " ر.س / شهرياً");
-                priceLine.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-                priceLine.setPadding(0, Ui.dp(this, 4), 0, Ui.dp(this, 4));
-                card.addView(priceLine);
-                card.addView(Ui.muted(this,
-                        "تحليلات: " + Json.num(plan, 0, "analyses_per_month")
-                                + " · تعديلات: " + Json.num(plan, 0, "refines_per_month")
-                                + " · متاجر: " + Json.num(plan, 0, "stores_max")
-                                + (Json.bool(plan, false, "allow_export") ? " · تصدير متاح" : "")));
+
+                LinearLayout priceRow = new LinearLayout(this);
+                priceRow.setOrientation(LinearLayout.HORIZONTAL);
+                priceRow.setGravity(Gravity.CENTER_VERTICAL);
+                priceRow.setLayoutParams(new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                priceRow.setPadding(0, Ui.dp(this, 10), 0, Ui.dp(this, 8));
+                if (price <= 0) {
+                    TextView free = Ui.title(this, "مجاني");
+                    free.setTextSize(24);
+                    priceRow.addView(free);
+                } else {
+                    TextView amount = Ui.title(this, String.valueOf(price));
+                    amount.setTextSize(28);
+                    priceRow.addView(amount);
+                    TextView unit = Ui.muted(this, "ر.س / شهرياً");
+                    unit.setPadding(Ui.dp(this, 6), 0, 0, Ui.dp(this, 3));
+                    priceRow.addView(unit);
+                }
+                card.addView(priceRow);
+
+                addFeature(card, "المتاجر المتاحة: " + Json.num(plan, 0, "stores_max"));
+                long analyses = Json.num(plan, 0, "analyses_per_month");
+                if (analyses > 0) addFeature(card, "التحليلات الشهرية: " + analyses);
+                long refines = Json.num(plan, 0, "refines_per_month");
+                if (refines > 0) addFeature(card, "تعديلات الوكيل الشهرية: " + refines);
+                if (Json.bool(plan, false, "allow_export")) addFeature(card, "تصدير بيانات المتجر متاح");
+
                 if ("google_play".equalsIgnoreCase(channel)) {
-                    card.addView(Ui.spacer(this, 10));
+                    card.addView(Ui.spacer(this, 12));
                     Button buy = Ui.button(this, "اشترك عبر Google Play", true);
                     boolean enabled = billingReady && ready && productId != null && !productId.isEmpty();
                     buy.setEnabled(enabled);
-                    if (!enabled) buy.setText("غير متاح حالياً");
+                    if (!enabled) {
+                        buy.setText("غير متاح حالياً");
+                        buy.setAlpha(0.55f);
+                    }
                     buy.setOnClickListener(v -> buyPlan(productId));
                     card.addView(buy);
-                    TextView note = Ui.muted(this, "السعر النهائي يظهر في نافذة Google Play قبل تأكيد الدفع.");
-                    note.setPadding(0, Ui.dp(this, 6), 0, 0);
+                    TextView note = Ui.caption(this, "السعر النهائي يظهر في نافذة Google Play قبل تأكيد الدفع.");
+                    note.setGravity(Gravity.CENTER);
+                    note.setPadding(0, Ui.dp(this, 8), 0, 0);
                     card.addView(note);
                 } else {
-                    card.addView(Ui.spacer(this, 8));
-                    card.addView(Ui.chip(this, "الباقة المجانية الأساسية", Ui.SOFT, Ui.PRIMARY));
+                    card.addView(Ui.spacer(this, 10));
+                    card.addView(Ui.chipPrimary(this, "الباقة المجانية الأساسية"));
                 }
                 root.addView(card);
             }
         }
         setContent(paddedContent(root));
+    }
+
+    private void addFeature(LinearLayout parent, String text) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        row.setPadding(0, Ui.dp(this, 4), 0, Ui.dp(this, 4));
+        View dot = new View(this);
+        dot.setBackground(Ui.circle(Ui.PRIMARY, 0, 0, this));
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(Ui.dp(this, 6), Ui.dp(this, 6));
+        dlp.setMarginEnd(Ui.dp(this, 8));
+        dot.setLayoutParams(dlp);
+        row.addView(dot);
+        TextView label = Ui.body(this, text);
+        label.setTextSize(14);
+        label.setTextColor(Ui.INK_700);
+        row.addView(label);
+        parent.addView(row);
     }
 
     private void buyPlan(String productId) {
