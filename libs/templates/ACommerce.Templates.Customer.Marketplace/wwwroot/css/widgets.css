@@ -1671,3 +1671,36 @@ body.ac-dark .acm-details-circle-btn { background: rgba(30, 41, 59, 0.92); color
   background: var(--ac-primary, #2e7d6b);
   border-color: var(--ac-primary, #2e7d6b);
 }
+
+/* ── AcSpaceCard — مواصفات ونصّ الصورة البديلة (نمط عشير) ───────────── */
+.ac-space-placeholder {
+    flex-direction: column;
+    gap: 6px;
+    text-align: center;
+    padding: 8px;
+    box-sizing: border-box;
+}
+.ac-space-placeholder-text {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ac-text-muted, #6b7280);
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.ac-space-specs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+.ac-space-spec {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 6px;
+    border-radius: var(--ac-radius-sm, 4px);
+    background: var(--ac-bg-alt, #f3f4f6);
+    color: var(--ac-text-muted, #6b7280);
+    font-size: 11px;
+    white-space: nowrap;
+}

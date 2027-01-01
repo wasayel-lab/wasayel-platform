@@ -130,6 +130,8 @@
                                      IsVerified="@l.IsVerified"
                                      IsFeatured="@l.IsFeatured"
                                      ReviewCount="@ReviewCountOf(l)"
+                                     Specs="@CardSpecs(l)"
+                                     PlaceholderText="@CategoryLabelOf(l)"
                                      ShowFavorite="@Auth.IsAuthenticated"
                                      IsFavorite="@favIds.Contains(l.Id)"
                                      FavoriteFormAction="@($"/{Slug}/listings/{l.Id}/favorite")"
@@ -158,6 +160,8 @@
                                  IsVerified="@l.IsVerified"
                                  IsFeatured="@l.IsFeatured"
                                  ReviewCount="@ReviewCountOf(l)"
+                                 Specs="@CardSpecs(l)"
+                                 PlaceholderText="@CategoryLabelOf(l)"
                                  ShowFavorite="@Auth.IsAuthenticated"
                                  IsFavorite="@favIds.Contains(l.Id)"
                                  FavoriteFormAction="@($"/{Slug}/listings/{l.Id}/favorite")"
@@ -256,6 +260,49 @@
             _ => Money.Format(l.Price)
         };
     }
+
+    string AttrLabel(string key) => key switch
+    {
+        "bedrooms" => L["listings.attr.bedrooms"],
+        "bathrooms" => L["listings.attr.bathrooms"],
+        "area_m2" => L["listings.attr.area_m2"],
+        "furnished" => L["listings.attr.furnished"],
+        "lease_term" => L["listings.attr.lease_term"],
+        "deposit" => L["listings.attr.deposit"],
+        "payment_schedule" => L["listings.attr.payment_schedule"],
+        "utilities" => L["listings.attr.utilities"],
+        "gender_pref" => L["listings.attr.gender_pref"],
+        "occupation_pref" => L["listings.attr.occupation_pref"],
+        "smoking" => L["listings.attr.smoking"],
+        "rent_split" => L["listings.attr.rent_split"],
+        "available_from" => L["listings.attr.available_from"],
+        "min_stay" => L["listings.attr.min_stay"],
+        "weight" => L["listings.attr.weight"],
+        "size" => L["listings.attr.size"],
+        "condition" => L["listings.attr.condition"],
+        _ => key
+    };
+
+    IReadOnlyList<string> CardSpecs(Listing l)
+    {
+        var keys = profile?.DetailGridKeys is { Length: > 0 } gk
+            ? gk
+            : new[] { "bedrooms", "bathrooms", "area_m2", "furnished", "lease_term", "min_stay", "size", "condition", "weight" };
+        var specs = new List<string>();
+        foreach (var k in keys.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            if (l.Attributes.TryGetValue(k, out var v) && !string.IsNullOrWhiteSpace(v))
+            {
+                specs.Add($"{AttrLabel(k)}: {v}");
+                if (specs.Count >= 3) break;
+            }
+        }
+        return specs;
+    }
+
+    string CategoryLabelOf(Listing l)
+        => loaded?.Categories.FirstOrDefault(c => c.Slug == l.CategorySlug)?.Label ?? l.CategorySlug;
+
     IReadOnlyList<string> cities = Array.Empty<string>();
     IReadOnlySet<Guid> favIds = new HashSet<Guid>();
     /// <summary>عَدَد تَقييمات كُلّ مُعلِن ظاهِر في هذه الصَفحَة —

@@ -77,6 +77,13 @@ else
                         </button>
                     </form>
                 }
+                <button type="button" class="acm-details-circle-btn"
+                        data-url="@($"/{Slug}/listings/{Id}")"
+                        data-title="@listing.Title"
+                        onclick="acShare(this)"
+                        aria-label="@L["listings.detail.share"]">
+                    <AcIcon Name="send" Size="18" />
+                </button>
             </div>
         </div>
     </div>
@@ -125,6 +132,17 @@ else
         <AcAlert Variant="warning" Message="@profile.FraudWarning" />
     }
 
+    @if (listing.IsVerified)
+    {
+        <div class="acm-details-trust">
+            <span class="acm-details-trust-icon"><AcIcon Name="shield" Size="18" /></span>
+            <div>
+                <strong>@L.Markup("listings.detail.trust_verified_title")</strong>
+                <p style="margin:2px 0 0;">@L.Markup("listings.detail.trust_verified_message")</p>
+            </div>
+        </div>
+    }
+
     @if (!string.IsNullOrEmpty(listing.Description))
     {
         <section class="acm-details-section">
@@ -171,6 +189,117 @@ else
                     </div>
                 }
             </dl>
+        </section>
+    }
+
+    @if (ownerId is not null || ownerInfo is not null)
+    {
+        var ownerName = Services.Queries.ActorName.Of(ownerInfo) ?? "";
+        var memberSince = ownerInfo?.CreatedAt.ToString("yyyy", System.Globalization.CultureInfo.InvariantCulture);
+        <section class="acm-details-section">
+            <h2 class="acm-details-section-title">@L.Markup("listings.detail.section_owner")</h2>
+            <a class="acm-details-owner-card" href="@AuthSession.LinkFor(Slug, Role, $"vendor/{ownerId}")">
+                @if (!string.IsNullOrEmpty(ownerInfo?.AvatarUrl))
+                {
+                    <img class="acm-details-owner-avatar" src="@ownerInfo!.AvatarUrl" alt="" style="object-fit:cover;" />
+                }
+                else
+                {
+                    <span class="acm-details-owner-avatar" aria-hidden="true">@(ownerName.Length > 0 ? ownerName.Substring(0, 1) : "؟")</span>
+                }
+                <span class="acm-details-owner-info">
+                    <strong>@ownerName</strong>
+                    <span class="acm-details-owner-meta">
+                        @if (!string.IsNullOrEmpty(memberSince))
+                        {
+                            <span>@L.Markup("listings.detail.owner_member_since") @memberSince</span>
+                        }
+                        @if (ownerInfo?.PhoneVerified == true || ownerInfo?.EmailVerified == true)
+                        {
+                            <span class="acm-details-owner-badge"><AcIcon Name="check-circle" Size="12" /> @L.Markup("listings.detail.owner_contact_verified")</span>
+                        }
+                    </span>
+                    @if (ownerSummary is { Count: > 0 })
+                    {
+                        <span class="acm-details-owner-rating">
+                            <AcIcon Name="star" Filled="true" Size="12" />
+                            @ownerSummary.AverageRating.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)
+                            <span>(@ownerSummary.Count @L.Markup("listings.detail.reviews_suffix")</span>
+                        </span>
+                    }
+                </span>
+                <AcIcon Name="chevron-left" Size="16" />
+            </a>
+        </section>
+    }
+
+    @if (ownerSummary is not null && ownerSummary.Count > 0)
+    {
+        var summary = ownerSummary;
+        <section class="acm-details-section">
+            <h2 class="acm-details-section-title">@L.Markup("listings.detail.section_reviews")</h2>
+            <div class="acm-details-reviews-summary">
+                <div class="acm-details-reviews-score">
+                    <strong>@summary.AverageRating.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)</strong>
+                    <span>@summary.Count @L.Markup("listings.detail.reviews_suffix")</span>
+                </div>
+                <div class="acm-details-reviews-bars">
+                    @foreach (var row in Breakdown(summary))
+                    {
+                        var pct = summary.Count > 0 ? row.Count * 100 / summary.Count : 0;
+                        <div class="acm-details-reviews-bar">
+                            <span>@row.Stars <AcIcon Name="star" Filled="true" Size="12" /></span>
+                            <div class="acm-details-reviews-track">
+                                <div class="acm-details-reviews-fill" style="width:@(pct)%;"></div>
+                            </div>
+                            <span>@row.Count</span>
+                        </div>
+                    }
+                </div>
+            </div>
+            @foreach (var r in ownerReviewList.Take(4))
+            {
+                var author = string.IsNullOrWhiteSpace(r.AuthorName) ? L["listings.detail.reviews_guest"] : r.AuthorName;
+                <article class="acm-details-review">
+                    <div class="acm-details-review-head">
+                        <span class="acm-details-review-author">
+                            <span class="acm-details-review-avatar" aria-hidden="true">@(author.Length > 0 ? author.Substring(0, 1) : "؟")</span>
+                            <span>@author</span>
+                        </span>
+                        <span class="acm-details-review-stars" aria-label="@($"{r.Rating}/5")">
+                            @for (var s = 1; s <= 5; s++)
+                            {
+                                <AcIcon Name="star" Filled="@(s <= r.Rating)" Size="12" />
+                            }
+                        </span>
+                    </div>
+                    @if (!string.IsNullOrEmpty(r.Body))
+                    {
+                        <p class="acm-details-review-body">@r.Body</p>
+                    }
+                    <div class="acm-details-review-meta">
+                        @if (r.VerifiedTransaction)
+                        {
+                            <span><AcIcon Name="check-circle" Size="12" /> @L.Markup("listings.detail.reviews_verified_purchase")</span>
+                        }
+                        <span>@Culture.FormatTime(r.At, "yyyy-MM-dd")</span>
+                    </div>
+                    @if (!string.IsNullOrEmpty(r.Response))
+                    {
+                        <div class="acm-details-review-response">
+                            <strong>@L.Markup("listings.detail.reviews_owner_reply")</strong>
+                            <p style="margin:4px 0 0;">@r.Response</p>
+                        </div>
+                    }
+                </article>
+            }
+            @if (ownerId is { } oid3)
+            {
+                <a class="ac-btn ac-btn-ghost ac-btn-sm" href="@AuthSession.LinkFor(Slug, Role, $"vendor/{oid3}")">
+                    @L.Markup("listings.detail.reviews_all")
+                    <AcIcon Name="chevron-left" Size="14" />
+                </a>
+            }
         </section>
     }
 
@@ -302,6 +431,16 @@ else
                     <AcMapPin Lat="@(dropoffLat.Value)" Lng="@(dropoffLng!.Value)" Height="160" />
                 </div>
             }
+        </section>
+    }
+
+    @if (pickupLat is null && dropoffLat is null && listingLat is not null && listingLng is not null)
+    {
+        <section class="acm-details-section">
+            <h2 class="acm-details-section-title">@L.Markup("listings.detail.section_map")</h2>
+            <div class="acm-details-map">
+                <AcMapPin Lat="@listingLat.Value" Lng="@listingLng.Value" Height="220" Zoom="13" />
+            </div>
         </section>
     }
 
@@ -632,8 +771,65 @@ else
         </div>
     </details>
 
+    @if (relatedListings.Count > 0)
+    {
+        <section class="acm-details-section">
+            <h2 class="acm-details-section-title">@L.Markup("listings.detail.section_related")</h2>
+            <div class="acm-explore-grid">
+                @foreach (var l in relatedListings)
+                {
+                    <AcSpaceCard Title="@l.Title"
+                                 Href="@AuthSession.LinkFor(Slug, Role, $"listings/{l.Id}")"
+                                 ImageUrl="@(l.MediaUrls.Count > 0 ? l.MediaUrls[0] : null)"
+                                 Location="@($"{l.City} — {l.District}")"
+                                 PriceLabel="@FormatPrice(l)"
+                                 IsVerified="@l.IsVerified"
+                                 IsFeatured="@l.IsFeatured"
+                                 ReviewCount="@ReviewCountOf(l)"
+                                 Specs="@CardSpecs(l)"
+                                 PlaceholderText="@CategoryLabelOf(l)"
+                                 ShowFavorite="@Auth.IsAuthenticated"
+                                 IsFavorite="@relatedFavIds.Contains(l.Id)"
+                                 FavoriteFormAction="@($"/{Slug}/listings/{l.Id}/favorite")"
+                                 FavoriteFormReturn="@AuthSession.LinkFor(Slug, null, $"listings/{Id}")"
+                                 AddFavoriteAriaLabel="@(L["listings.card.favorite_add"])"
+                                 RemoveFavoriteAriaLabel="@(L["listings.card.favorite_remove"])" />
+                }
+            </div>
+        </section>
+    }
+
     <p class="ac-muted" style="font-size:12px;margin-top:16px;text-align:center;">@((MarkupString)"\n        ")@L.Markup("listings.detail.published") @Culture.FormatTime(listing.CreatedAt, "yyyy-MM-dd")
     </p>
+
+    <script>
+        (function () {
+            window.acShare = window.acShare || async function (btn) {
+                var url = new URL(btn.dataset.url || location.pathname, location.origin).href;
+                var title = btn.dataset.title || document.title;
+                try {
+                    if (navigator.share) {
+                        await navigator.share({ title: title, url: url });
+                        return;
+                    }
+                } catch (e) { /* أُلغيَت المُشارَكَة */ }
+                try {
+                    if (navigator.clipboard && navigator.clipboard.writeText) {
+                        await navigator.clipboard.writeText(url);
+                    } else {
+                        var t = document.createElement('textarea');
+                        t.value = url;
+                        document.body.appendChild(t);
+                        t.select();
+                        document.execCommand('copy');
+                        t.remove();
+                    }
+                    btn.classList.add('is-copied');
+                    setTimeout(function () { btn.classList.remove('is-copied'); }, 1500);
+                } catch (e) { /* صامِت */ }
+            };
+        })();
+    </script>
 
     @* ── عَدّادُ المُشاهَدَة — أَثَرٌ جانِبيّ بَعدَ التَصيير ─────────────
        كانَ الحَدَثُ يُلحَق داخِلَ `OnParametersSetAsync`، أَي في طَلَب
@@ -698,6 +894,8 @@ else
         "to"                => L["listings.attr.to"],
         "when"              => L["listings.attr.when"],
         "weight"            => L["listings.attr.weight"],
+        "size"              => L["listings.attr.size"],
+        "condition"         => L["listings.attr.condition"],
         "notes"             => L["listings.attr.notes"],
         _ => key
     };
@@ -736,6 +934,13 @@ else
     string dealPattern = "marketplace";
     Guid? ownerId;
     ACommerce.Kit.Reviews.ReviewSummary? ownerReviews;
+    User? ownerInfo;
+    ACommerce.Kit.Reviews.ReviewSummary? ownerSummary;
+    IReadOnlyList<ACommerce.Kit.Reviews.Review> ownerReviewList = Array.Empty<ACommerce.Kit.Reviews.Review>();
+    List<Listing> relatedListings = new();
+    Dictionary<Guid, int> relatedReviewCounts = new();
+    HashSet<Guid> relatedFavIds = new();
+    double? listingLat, listingLng;
 
     string CategoryLabel => tenant?.Categories.FirstOrDefault(c => c.Slug == listing?.CategorySlug)?.Label ?? "";
 
@@ -769,6 +974,13 @@ else
         IsFav        = detail.IsFavourite;
         listingMatch = detail.Match;
         offers       = detail.Offers.ToList();
+        ownerInfo    = detail.Owner;
+        ownerSummary = detail.OwnerReviewSummary;
+        ownerReviewList = detail.OwnerReviews ?? Array.Empty<ACommerce.Kit.Reviews.Review>();
+        relatedListings = detail.Related?.ToList() ?? new List<Listing>();
+        if (detail.RelatedReviewCounts is not null)
+            foreach (var kv in detail.RelatedReviewCounts) relatedReviewCounts[kv.Key] = kv.Value;
+        if (detail.RelatedFavouriteIds is not null) relatedFavIds = detail.RelatedFavouriteIds.ToHashSet();
 
         // حُلّ تَسمِيَات السِمات + تَرجَمَة قِيَم SingleSelect/MultiSelect
         // مِن AttributeDefinitions + AttributeValues المُستَورَدَة.
@@ -820,7 +1032,65 @@ else
         pickupLng  = ParseDouble(listing.Attributes, "pickup_lng");
         dropoffLat = ParseDouble(listing.Attributes, "dropoff_lat");
         dropoffLng = ParseDouble(listing.Attributes, "dropoff_lng");
+        listingLat = ParseDouble(listing.Attributes, "lat")
+            ?? ParseDouble(listing.Attributes, "listing_lat")
+            ?? ParseDouble(listing.Attributes, "location_lat")
+            ?? ParseDouble(listing.Attributes, "latitude")
+            ?? ParseDouble(listing.Attributes, "map_lat");
+        listingLng = ParseDouble(listing.Attributes, "lng")
+            ?? ParseDouble(listing.Attributes, "listing_lng")
+            ?? ParseDouble(listing.Attributes, "location_lng")
+            ?? ParseDouble(listing.Attributes, "longitude")
+            ?? ParseDouble(listing.Attributes, "map_lng");
     }
+
+    string FormatPrice(Listing l)
+    {
+        if (profile is null) return Money.Format(l.Price);
+        return profile.Pattern switch
+        {
+            Services.Patterns.AppPattern.Rental
+                => L.Format("listings.price.rental", Money.Format(l.Price),
+                     l.Attributes.TryGetValue("lease_term", out var t) ? t : L["listings.price.monthly"]),
+            Services.Patterns.AppPattern.Roommate
+                => l.Price > 0 ? L.Format("listings.price.per_month", Money.Format(l.Price))
+                               : L["listings.price.negotiable"],
+            Services.Patterns.AppPattern.Trip
+                => L.Format("listings.price.starts_from", Money.Format(l.Price)),
+            _ => Money.Format(l.Price)
+        };
+    }
+
+    IReadOnlyList<string> CardSpecs(Listing l)
+    {
+        var keys = profile?.DetailGridKeys is { Length: > 0 } gk
+            ? gk
+            : new[] { "bedrooms", "bathrooms", "area_m2", "furnished", "lease_term", "min_stay", "size", "condition", "weight" };
+        var specs = new List<string>();
+        foreach (var k in keys.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            if (l.Attributes.TryGetValue(k, out var v) && !string.IsNullOrWhiteSpace(v))
+            {
+                specs.Add($"{AttrLabel(k)}: {v}");
+                if (specs.Count >= 3) break;
+            }
+        }
+        return specs;
+    }
+
+    string CategoryLabelOf(Listing l)
+        => tenant?.Categories.FirstOrDefault(c => c.Slug == l.CategorySlug)?.Label ?? l.CategorySlug;
+
+    static IReadOnlyList<(int Stars, int Count)> Breakdown(ACommerce.Kit.Reviews.ReviewSummary s)
+        => new[] { (5, s.Stars5), (4, s.Stars4), (3, s.Stars3), (2, s.Stars2), (1, s.Stars1) };
+
+    static Guid? OwnerOfListing(Listing l)
+        => l.Attributes.TryGetValue("owner_id", out var s) && Guid.TryParse(s, out var g)
+           ? g : null;
+
+    int? ReviewCountOf(Listing l)
+        => OwnerOfListing(l) is { } owner && relatedReviewCounts.TryGetValue(owner, out var n) && n > 0
+           ? n : null;
 
     static double? ParseDouble(Dictionary<string,string> attrs, string key)
     {

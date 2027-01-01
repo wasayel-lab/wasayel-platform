@@ -5,6 +5,8 @@
 @inject L L
 @inject ACommerce.Templates.Customer.Marketplace.Services.TenantRoleService Roles
 @inject ACommerce.Templates.Customer.Marketplace.Services.TenantThemeService Themes
+@inject ACommerce.Templates.Customer.Marketplace.Services.DynamicAttributesService DynAttrs
+@inject NavigationManager Nav
 
 @*
     نُصوص هذه الصَفحَة كُلُّها في `I18n/Locales/ar.json` تَحتَ
@@ -46,6 +48,20 @@ else
 {
     <h1 class="acm-explore-title">@L.Format("listings.explore.title", tenant.Name)</h1>
 
+    <form method="get" action="@AuthSession.LinkFor(Slug, null, "explore")" role="search" class="acm-explore-search">
+        <span class="acm-explore-search-icon" aria-hidden="true">
+            <AcIcon Name="search" Size="18" />
+        </span>
+        <input type="search" name="q" class="ac-input acm-explore-search-input"
+               value="@(Query ?? "")"
+               placeholder="@(L["listings.explore.query_placeholder"])"
+               autocomplete="off" inputmode="search" />
+        @PreserveHidden(except: "q")
+        <button type="submit" class="ac-btn ac-btn-primary ac-btn-sm" aria-label="@(L["home.search.submit_aria"])">
+            <AcIcon Name="search" Size="14" />
+        </button>
+    </form>
+
     @* Filter bar: شَجَرَة kinds + leaves + sliders button — مُطابِق
        لِبِنية AcTaxonomyChips الأَصلِيَّة. *@
     <div class="acm-explore-filterbar">
@@ -65,6 +81,10 @@ else
         }
         <a class="acm-explore-filterbtn" href="@FilterToggleHref" aria-label="@(L["listings.explore.filters"])">
             <AcIcon Name="sliders" Size="18" />
+            @if (ActiveCount > 0)
+            {
+                <span class="acm-explore-filter-count">@ActiveCount</span>
+            }
         </a>
     </div>
 
@@ -100,10 +120,25 @@ else
                     <option value="newest"     selected="@(string.IsNullOrEmpty(Sort) || Sort == "newest")">@L.Markup("listings.explore.sort_newest")</option>
                     <option value="price_asc"  selected="@(Sort == "price_asc")">@L.Markup("listings.explore.sort_price_asc")</option>
                     <option value="price_desc" selected="@(Sort == "price_desc")">@L.Markup("listings.explore.sort_price_desc")</option>
+                    <option value="views"      selected="@(Sort == "views")">@L.Markup("listings.explore.sort_views")</option>
                 </select>
             </form>
         </div>
     </div>
+
+    @if (ActiveChips().Count > 0)
+    {
+        <div class="acm-explore-active">
+            @foreach (var chip in ActiveChips())
+            {
+                <a class="acm-explore-active-chip" href="@chip.Href">
+                    <span>@chip.Label</span>
+                    <AcIcon Name="x" Size="12" />
+                </a>
+            }
+            <a class="acm-explore-active-reset" href="@AuthSession.LinkFor(Slug, Role, "explore")">@L.Markup("listings.explore.reset")</a>
+        </div>
+    }
 
     @* Filter modal — مُطابِق بِنيَة AcModal الأَصلِيَّة (backdrop +
        ac-modal-header + ac-modal-body + ac-modal-footer). يُفتَح بِـ
@@ -128,8 +163,25 @@ else
                 @if (!string.IsNullOrEmpty(Category)) { <input type="hidden" name="category" value="@Category" /> }
                 @if (!string.IsNullOrEmpty(Kind))     { <input type="hidden" name="kind"     value="@Kind" /> }
                 @if (!string.IsNullOrEmpty(Sort))     { <input type="hidden" name="sort"     value="@Sort" /> }
+                @foreach (var pair in HiddenAttrs())
+                {
+                    <input type="hidden" name="@pair.Key" value="@pair.Value" />
+                }
 
                 <div class="ac-modal-body">
+                    <section class="acm-explore-filtersec">
+                        <h4 class="acm-explore-filtersec-title">@L.Markup("listings.explore.section_trust")</h4>
+                        <div class="acm-explore-options">
+                            <label class="acm-explore-option">
+                                <input type="checkbox" name="verified" value="1" checked="@verifiedOn" />
+                                <span>@L.Markup("listings.explore.verified_only")</span>
+                            </label>
+                            <label class="acm-explore-option">
+                                <input type="checkbox" name="featured" value="1" checked="@featuredOn" />
+                                <span>@L.Markup("listings.explore.featured_only")</span>
+                            </label>
+                        </div>
+                    </section>
                     <section class="acm-explore-filtersec">
                         <h4 class="acm-explore-filtersec-title">@L.Markup("listings.explore.section_location")</h4>
                         <select name="district" class="ac-input">
@@ -162,6 +214,57 @@ else
                                value="@(Query ?? "")"
                                placeholder="@(L["listings.explore.query_placeholder"])" />
                     </section>
+
+                    @if (SelectableFields().Count > 0)
+                    {
+                        <section class="acm-explore-filtersec">
+                            <h4 class="acm-explore-filtersec-title">@L.Markup("listings.explore.section_specs")</h4>
+                            @foreach (var field in SelectableFields())
+                            {
+                                var selected = AttrValues(field.Code);
+                                if (field.Type == ACommerce.Templates.Customer.Marketplace.Services.DynFieldType.Boolean)
+                                {
+                                    <div class="acm-explore-filterfield">
+                                        <label class="acm-explore-filterlabel" for="af_@field.Code">@field.Label</label>
+                                        <select id="af_@field.Code" name="af_@field.Code" class="ac-input">
+                                            <option value="">@L.Markup("common.option.all")</option>
+                                            <option value="true" selected="@(selected.Contains("true"))">@L.Markup("common.option.yes")</option>
+                                            <option value="false" selected="@(selected.Contains("false"))">@L.Markup("common.option.no")</option>
+                                        </select>
+                                    </div>
+                                }
+                                else if (field.Type == ACommerce.Templates.Customer.Marketplace.Services.DynFieldType.SingleSelect)
+                                {
+                                    <div class="acm-explore-filterfield">
+                                        <label class="acm-explore-filterlabel" for="af_@field.Code">@field.Label</label>
+                                        <select id="af_@field.Code" name="af_@field.Code" class="ac-input">
+                                            <option value="">@L.Markup("common.option.all")</option>
+                                            @foreach (var opt in field.Options)
+                                            {
+                                                <option value="@opt.Value" selected="@(selected.Contains(opt.Value))">@opt.Label</option>
+                                            }
+                                        </select>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="acm-explore-filterfield">
+                                        <span class="acm-explore-filterlabel">@field.Label</span>
+                                        <div class="acm-explore-options">
+                                            @foreach (var opt in field.Options)
+                                            {
+                                                <label class="acm-explore-option">
+                                                    <input type="checkbox" name="af_@field.Code" value="@opt.Value"
+                                                           checked="@(selected.Contains(opt.Value))" />
+                                                    <span>@opt.Label</span>
+                                                </label>
+                                            }
+                                        </div>
+                                    </div>
+                                }
+                            }
+                        </section>
+                    }
                 </div>
 
                 <div class="ac-modal-footer">
@@ -198,6 +301,8 @@ else
                              IsVerified="@l.IsVerified"
                              IsFeatured="@l.IsFeatured"
                              ReviewCount="@ReviewCountOf(l)"
+                             Specs="@CardSpecs(l)"
+                             PlaceholderText="@CategoryLabelOf(l)"
                              ShowFavorite="@Auth.IsAuthenticated"
                              IsFavorite="@favIds.Contains(l.Id)"
                              FavoriteFormAction="@($"/{Slug}/listings/{l.Id}/favorite")"
@@ -221,6 +326,8 @@ else
     [SupplyParameterFromQuery(Name = "district")] public string? District { get; set; }
     [SupplyParameterFromQuery(Name = "filters")]  public string? Filters  { get; set; }
     [SupplyParameterFromQuery(Name = "kind")]     public string? Kind     { get; set; }
+    [SupplyParameterFromQuery(Name = "verified")] public string? Verified { get; set; }
+    [SupplyParameterFromQuery(Name = "featured")] public string? Featured { get; set; }
 
     Tenant? tenant;
     ACommerce.Templates.Customer.Marketplace.Services.Patterns.PatternProfile? profile;
@@ -246,6 +353,94 @@ else
     HashSet<Guid> favIds = new();
     /// <summary>عَدَد تَقييمات كُلّ مُعلِن ظاهِر — استِعلام واحِد لِكُلّهم.</summary>
     Dictionary<Guid, int> reviewCounts = new();
+    IReadOnlyList<ACommerce.Templates.Customer.Marketplace.Services.DynField> dynFields = Array.Empty<ACommerce.Templates.Customer.Marketplace.Services.DynField>();
+    Dictionary<string, List<string>> attrFilters = new(StringComparer.OrdinalIgnoreCase);
+    bool verifiedOn;
+    bool featuredOn;
+    string? attrCategory;
+
+    static bool IsSelectable(ACommerce.Templates.Customer.Marketplace.Services.DynField f)
+        => f.Type == ACommerce.Templates.Customer.Marketplace.Services.DynFieldType.Boolean
+           || (f.Type == ACommerce.Templates.Customer.Marketplace.Services.DynFieldType.SingleSelect && f.Options.Count > 0)
+           || (f.Type == ACommerce.Templates.Customer.Marketplace.Services.DynFieldType.MultiSelect && f.Options.Count > 0);
+
+    List<ACommerce.Templates.Customer.Marketplace.Services.DynField> SelectableFields()
+        => dynFields.Where(IsSelectable).ToList();
+
+    List<string> AttrValues(string code)
+        => attrFilters.TryGetValue(code, out var v) ? v : new List<string>();
+
+    IEnumerable<KeyValuePair<string, string>> HiddenAttrs()
+    {
+        var rendered = SelectableFields().Select(f => f.Code).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var (code, values) in attrFilters)
+        {
+            if (rendered.Contains(code)) continue;
+            foreach (var v in values)
+                yield return new KeyValuePair<string, string>("af_" + code, v);
+        }
+    }
+
+    string AttrFieldLabel(string code)
+        => dynFields.FirstOrDefault(f => string.Equals(f.Code, code, StringComparison.OrdinalIgnoreCase))?.Label ?? code;
+
+    string AttrOptionLabel(string code, string value)
+    {
+        var field = dynFields.FirstOrDefault(f => string.Equals(f.Code, code, StringComparison.OrdinalIgnoreCase));
+        if (field is not null)
+        {
+            var opt = field.Options.FirstOrDefault(o => string.Equals(o.Value, value, StringComparison.OrdinalIgnoreCase));
+            if (opt is not null) return opt.Label;
+        }
+        if (string.Equals(value, "true", StringComparison.OrdinalIgnoreCase)) return L["common.option.yes"];
+        if (string.Equals(value, "false", StringComparison.OrdinalIgnoreCase)) return L["common.option.no"];
+        return value;
+    }
+
+    string AttrLabel(string key) => key switch
+    {
+        "bedrooms" => L["listings.attr.bedrooms"],
+        "bathrooms" => L["listings.attr.bathrooms"],
+        "area_m2" => L["listings.attr.area_m2"],
+        "furnished" => L["listings.attr.furnished"],
+        "lease_term" => L["listings.attr.lease_term"],
+        "deposit" => L["listings.attr.deposit"],
+        "payment_schedule" => L["listings.attr.payment_schedule"],
+        "utilities" => L["listings.attr.utilities"],
+        "gender_pref" => L["listings.attr.gender_pref"],
+        "occupation_pref" => L["listings.attr.occupation_pref"],
+        "smoking" => L["listings.attr.smoking"],
+        "rent_split" => L["listings.attr.rent_split"],
+        "available_from" => L["listings.attr.available_from"],
+        "min_stay" => L["listings.attr.min_stay"],
+        "weight" => L["listings.attr.weight"],
+        "size" => L["listings.attr.size"],
+        "condition" => L["listings.attr.condition"],
+        _ => key
+    };
+
+    IReadOnlyList<string> CardSpecs(Listing l)
+    {
+        var keys = profile?.DetailGridKeys is { Length: > 0 } gk
+            ? gk
+            : new[] { "bedrooms", "bathrooms", "area_m2", "furnished", "lease_term", "min_stay", "size", "condition", "weight" };
+        var specs = new List<string>();
+        foreach (var k in keys.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            if (l.Attributes.TryGetValue(k, out var v) && !string.IsNullOrWhiteSpace(v))
+            {
+                specs.Add($"{AttrLabel(k)}: {v}");
+                if (specs.Count >= 3) break;
+            }
+        }
+        return specs;
+    }
+
+    string CategoryLabelOf(Listing l)
+        => tenant?.Categories.FirstOrDefault(c => c.Slug == l.CategorySlug)?.Label ?? l.CategorySlug;
+
+    string CategoryLabel(string slug)
+        => tenant?.Categories.FirstOrDefault(c => c.Slug == slug)?.Label ?? slug;
 
     static Guid? OwnerOf(Listing l)
         => l.Attributes.TryGetValue("owner_id", out var s) && Guid.TryParse(s, out var g)
@@ -276,48 +471,87 @@ else
 
     /// <summary>يَبني query-string يَحفَظ القِيَم الحاليّة مَع إمكان حَذف
     /// مِفتاح أو إضافَة جَديد. النَّتيجَة تَبدَأ بِـ ? لَو غَير فارِغَة.</summary>
+    List<KeyValuePair<string, string>> CurrentPairs()
+    {
+        var pairs = new List<KeyValuePair<string, string>>
+        {
+            new("category", Category ?? ""),
+            new("q",        Query ?? ""),
+            new("sort",     Sort ?? ""),
+            new("min",      MinPrice?.ToString() ?? ""),
+            new("max",      MaxPrice?.ToString() ?? ""),
+            new("district", District ?? ""),
+            new("filters",  Filters ?? ""),
+            new("kind",     Kind ?? ""),
+        };
+        if (verifiedOn) pairs.Add(new("verified", "1"));
+        if (featuredOn) pairs.Add(new("featured", "1"));
+        foreach (var (code, values) in attrFilters)
+            foreach (var v in values)
+                pairs.Add(new("af_" + code, v));
+        return pairs;
+    }
+
+    string LinkFrom(IEnumerable<KeyValuePair<string, string>> pairs)
+    {
+        var parts = pairs
+            .Where(p => !string.IsNullOrEmpty(p.Value))
+            .Select(p => $"{Uri.EscapeDataString(p.Key)}={Uri.EscapeDataString(p.Value)}")
+            .ToList();
+        return parts.Count == 0
+            ? AuthSession.LinkFor(Slug, null, "explore")
+            : AuthSession.LinkFor(Slug, null, "explore") + "?" + string.Join("&", parts);
+    }
+
     string Preserve(string? except = null, (string Key, string Value)? set = null, string? prefix = null)
     {
-        var pairs = new List<KeyValuePair<string, string?>>
-        {
-            new("category", Category),
-            new("q",        Query),
-            new("sort",     Sort),
-            new("min",      MinPrice?.ToString()),
-            new("max",      MaxPrice?.ToString()),
-            new("district", District),
-            new("filters",  Filters),
-        };
         var parts = new List<string>();
-        foreach (var p in pairs)
+        foreach (var p in CurrentPairs())
         {
             if (p.Key == except) continue;
             if (string.IsNullOrEmpty(p.Value)) continue;
-            parts.Add($"{p.Key}={Uri.EscapeDataString(p.Value)}");
+            parts.Add($"{Uri.EscapeDataString(p.Key)}={Uri.EscapeDataString(p.Value)}");
         }
-        if (set is { } s) parts.Add($"{s.Key}={Uri.EscapeDataString(s.Value)}");
+        if (set is { } s) parts.Add($"{Uri.EscapeDataString(s.Key)}={Uri.EscapeDataString(s.Value)}");
         if (parts.Count == 0) return "";
         return (prefix ?? "?") + string.Join("&", parts);
     }
 
     /// <summary>نَفس Preserve لكن كـ hidden inputs داخِل form.</summary>
     RenderFragment PreserveHidden(string? except = null) => @<text>
-        @foreach (var p in new[] {
-            ("category", Category),
-            ("q",        Query),
-            ("sort",     Sort),
-            ("min",      MinPrice?.ToString()),
-            ("max",      MaxPrice?.ToString()),
-            ("district", District),
-            ("filters",  Filters)
-        })
+        @foreach (var p in CurrentPairs())
         {
-            if (p.Item1 != except && !string.IsNullOrEmpty(p.Item2))
+            if (p.Key != except && !string.IsNullOrEmpty(p.Value))
             {
-                <input type="hidden" name="@p.Item1" value="@p.Item2" />
+                <input type="hidden" name="@p.Key" value="@p.Value" />
             }
         }
     </text>;
+
+    string RemoveHref(params string[] keys)
+        => LinkFrom(CurrentPairs().Where(p => !keys.Contains(p.Key, StringComparer.OrdinalIgnoreCase)));
+
+    string RemoveAttrHref(string code, string value)
+        => LinkFrom(CurrentPairs().Where(p => !(string.Equals(p.Key, "af_" + code, StringComparison.OrdinalIgnoreCase)
+                                                && string.Equals(p.Value, value, StringComparison.OrdinalIgnoreCase))));
+
+    int ActiveCount => ActiveChips().Count;
+
+    List<(string Label, string Href)> ActiveChips()
+    {
+        var chips = new List<(string, string)>();
+        if (!string.IsNullOrEmpty(Query)) chips.Add(($"«{Query}»", RemoveHref("q")));
+        if (!string.IsNullOrEmpty(Category)) chips.Add((CategoryLabel(Category), RemoveHref("category")));
+        if (!string.IsNullOrEmpty(District)) chips.Add((District, RemoveHref("district")));
+        if (MinPrice.HasValue || MaxPrice.HasValue)
+            chips.Add(($"{MinPrice?.ToString("N0") ?? "0"} - {MaxPrice?.ToString("N0") ?? "∞"}", RemoveHref("min", "max")));
+        if (verifiedOn) chips.Add((L["listings.explore.verified_only"], RemoveHref("verified")));
+        if (featuredOn) chips.Add((L["listings.explore.featured_only"], RemoveHref("featured")));
+        foreach (var (code, values) in attrFilters)
+            foreach (var v in values)
+                chips.Add(($"{AttrFieldLabel(code)}: {AttrOptionLabel(code, v)}", RemoveAttrHref(code, v)));
+        return chips;
+    }
 
     /// <summary>قاموس مُغلَق: قيمَة فَتحَة <c>explore</c> إلى وَضع
     /// الصَفحَة. <c>driverExplore</c> وَحدَه يُفَعِّل فَلتَرَة السائِق.</summary>
@@ -346,6 +580,32 @@ else
         if (tenant is null) return;
         profile = Services.Patterns.PatternProfileResolver.Of(tenant);
 
+        verifiedOn = Verified == "1" || string.Equals(Verified, "true", StringComparison.OrdinalIgnoreCase);
+        featuredOn = Featured == "1" || string.Equals(Featured, "true", StringComparison.OrdinalIgnoreCase);
+
+        attrFilters = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+        if (!string.IsNullOrEmpty(Nav.Uri))
+        {
+            var parsed = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(new Uri(Nav.Uri).Query);
+            foreach (var kv in parsed)
+            {
+                if (!kv.Key.StartsWith("af_", StringComparison.OrdinalIgnoreCase) || kv.Key.Length <= 3) continue;
+                var code = kv.Key.Substring(3);
+                var values = kv.Value.Where(v => !string.IsNullOrWhiteSpace(v))
+                    .Select(v => v!).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+                if (values.Count > 0) attrFilters[code] = values;
+            }
+        }
+
+        attrCategory = !string.IsNullOrEmpty(Category)
+            ? Category
+            : !string.IsNullOrEmpty(Kind)
+                ? tenant.Categories.FirstOrDefault(c => c.Kind == Kind)?.Slug
+                : tenant.Categories.Count == 1 ? tenant.Categories[0].Slug : null;
+        dynFields = !string.IsNullOrEmpty(attrCategory)
+            ? await DynAttrs.GetForListingCategoryAsync(Slug, attrCategory)
+            : Array.Empty<ACommerce.Templates.Customer.Marketplace.Services.DynField>();
+
         // كُلُّ القِراءَة انتَقَلَت إلى StorefrontQueries.ExploreAsync —
         // بِجَلسَةٍ واحِدَة كَما كانَت. وقَرارُ «وَضع السائِق» **لَم
         // يَنتَقِل**: يَبقى هُنا دالَّةً نَقِيَّة تُنادِيها الخِدمَةُ
@@ -355,7 +615,11 @@ else
             Slug, tenant,
             new Services.Queries.ExploreFilters(
                 Category: Category, Kind: Kind, District: District,
-                MinPrice: MinPrice, MaxPrice: MaxPrice, Query: Query, Sort: Sort),
+                MinPrice: MinPrice, MaxPrice: MaxPrice, Query: Query, Sort: Sort,
+                Verified: verifiedOn ? true : null, Featured: featuredOn ? true : null,
+                Attributes: attrFilters.Count > 0
+                    ? attrFilters.ToDictionary(kv => kv.Key, kv => (IReadOnlyList<string>)kv.Value, StringComparer.OrdinalIgnoreCase)
+                    : null),
             Auth.IsAuthenticated ? Auth.UserId : null,
             me =>
             {

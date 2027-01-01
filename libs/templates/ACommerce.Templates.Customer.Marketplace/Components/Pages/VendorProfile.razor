@@ -1,6 +1,7 @@
 @page "/{slug}/vendor/{vendorId:guid}"
 @page "/{slug}/r/{role}/vendor/{vendorId:guid}"
 @inject ACommerce.Templates.Customer.Marketplace.Services.Queries.StorefrontQueries Storefront
+@inject ACommerce.Templates.Customer.Marketplace.Services.Queries.TenantDirectory Tenants
 @inject ACommerce.Kit.Culture.ICultureContext Culture
 @inject AuthSession Auth
 @inject IHttpContextAccessor HttpCtx
@@ -19,34 +20,60 @@
     }
     else
     {
-        <AcCard>
-            <ChildContent>
-                <div style="display:flex;gap:12px;align-items:center;">
+        <div class="acm-vendor-hero">
+            <div class="acm-vendor-hero-top">
+                @if (!string.IsNullOrEmpty(vendor.AvatarUrl))
+                {
+                    <img class="acm-details-owner-avatar" src="@vendor.AvatarUrl" alt="" style="object-fit:cover;width:64px;height:64px;" />
+                }
+                else
+                {
                     <div style="width:64px;height:64px;border-radius:50%;background:var(--ac-primary);color:var(--ac-on-primary);
-                                display:grid;place-items:center;font-size:24px;font-weight:700;">
+                                display:grid;place-items:center;font-size:24px;font-weight:700;flex-shrink:0;">
                         @(string.IsNullOrEmpty(shownName) ? "?" : shownName[0].ToString())
                     </div>
-                    <div style="flex:1;">
-                        <h2 style="margin:0;">@shownName</h2>
-                        @if (avgRating > 0)
+                }
+                <div style="flex:1;min-width:0;">
+                    <h2 class="acm-vendor-hero-name">@shownName</h2>
+                    <div class="acm-vendor-meta">
+                        <span>@L.Markup("vendors.profile.member_since") @vendor.CreatedAt.ToString("yyyy", System.Globalization.CultureInfo.InvariantCulture)</span>
+                        @if (vendor.PhoneVerified || vendor.EmailVerified)
                         {
-                            <div style="color:var(--ac-rating);font-size:14px;">
-                                @for (var i = 0; i < (int)Math.Round(avgRating); i++)
-                                {
-                                    <AcIcon Name="star" Size="14" Filled="true" />
-                                }<span style="color:var(--ac-text-muted);">
-                                    @avgRating.ToString("0.0") (@reviewCount @L.Markup("vendors.profile.rating_unit")@((MarkupString)"\n                                ")
-                                </span>
-                            </div>
-                        }
-                        else
-                        {
-                            <span style="color:var(--ac-text-muted);font-size:13px;">@L.Markup("vendors.profile.no_ratings")</span>
+                            <span class="acm-vendor-badge"><AcIcon Name="check-circle" Size="12" /> @L.Markup("vendors.profile.verified_badge")</span>
                         }
                     </div>
+                    @if (avgRating > 0)
+                    {
+                        <div style="color:var(--ac-rating);font-size:14px;">
+                            @for (var i = 0; i < (int)Math.Round(avgRating); i++)
+                            {
+                                <AcIcon Name="star" Size="14" Filled="true" />
+                            }<span style="color:var(--ac-text-muted);">
+                                @avgRating.ToString("0.0") (@reviewCount @L.Markup("vendors.profile.rating_unit")@((MarkupString)"\n                            ")
+                            </span>
+                        </div>
+                    }
+                    else
+                    {
+                        <span style="color:var(--ac-text-muted);font-size:13px;">@L.Markup("vendors.profile.no_ratings")</span>
+                    }
                 </div>
-            </ChildContent>
-        </AcCard>
+            </div>
+            <div class="acm-vendor-stats">
+                <div class="acm-vendor-stat">
+                    <strong>@listings.Count</strong>
+                    <span>@L.Markup("vendors.profile.stats_listings")</span>
+                </div>
+                <div class="acm-vendor-stat">
+                    <strong>@reviewCount</strong>
+                    <span>@L.Markup("vendors.profile.stats_reviews")</span>
+                </div>
+                <div class="acm-vendor-stat">
+                    <strong>@(avgRating > 0 ? avgRating.ToString("0.0") : "—")</strong>
+                    <span>@L.Markup("vendors.profile.stats_rating")</span>
+                </div>
+            </div>
+        </div>
 
         @if (ACommerce.Templates.Customer.Marketplace.Services.Identity.AccountErasure.PartnerGone(vendor))
         {
@@ -70,22 +97,18 @@
         }
         else
         {
-            <div class="acm-cat-list">
+            <div class="acm-cards-grid">
                 @foreach (var l in listings)
                 {
-                    <a href="@AuthSession.LinkFor(Slug, Role, $"listings/{l.Id}")" class="acm-cat-row"
-                       style="text-decoration:none;color:inherit;">
-                        <div style="flex:1;">
-                            <strong>@l.Title</strong>
-                            <span style="color:var(--ac-text-muted);font-size:12px;display:block;">
-                                @* الفَراغُ الذَيليّ صَريح: كانَ مُلتَصِقاً بِـ«ر.س» في عُقدَةٍ
-                                   واحِدَة فَنَجا، ولَمّا خَرَجَت العُملَةُ إلى المُنَسِّق صارَ
-                                   الفَراغُ وَحدَه حافَّةً فَحُذِف. (الفَخُّ الأَوَّل.) *@
-                                @((MarkupString)ACommerce.Kit.Culture.Money.Format(l.Price))@((MarkupString)"\n                            ")
-                            </span>
-                        </div>
-                        <AcIcon Name="chevron-left" Size="16" />
-                    </a>
+                    <AcSpaceCard Title="@l.Title"
+                                 Href="@AuthSession.LinkFor(Slug, Role, $"listings/{l.Id}")"
+                                 ImageUrl="@(l.MediaUrls.Count > 0 ? l.MediaUrls[0] : null)"
+                                 Location="@($"{l.City} — {l.District}")"
+                                 PriceLabel="@FormatPrice(l)"
+                                 IsVerified="@l.IsVerified"
+                                 IsFeatured="@l.IsFeatured"
+                                 Specs="@CardSpecs(l)"
+                                 PlaceholderText="@CategoryLabelOf(l)" />
                 }
             </div>
         }
@@ -93,27 +116,65 @@
         @if (reviews.Count > 0)
         {
             <AcSectionHeader Title="@L["vendors.profile.reviews_title"]" />
+            @if (summary is not null && summary.Count > 0)
+            {
+                var s = summary;
+                <div class="acm-details-reviews-summary" style="margin-bottom:12px;">
+                    <div class="acm-details-reviews-score">
+                        <strong>@s.AverageRating.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)</strong>
+                        <span>@s.Count @L.Markup("vendors.profile.rating_unit")</span>
+                    </div>
+                    <div class="acm-details-reviews-bars">
+                        @foreach (var row in Breakdown(s))
+                        {
+                            var pct = s.Count > 0 ? row.Count * 100 / s.Count : 0;
+                            <div class="acm-details-reviews-bar">
+                                <span>@row.Stars <AcIcon Name="star" Filled="true" Size="12" /></span>
+                                <div class="acm-details-reviews-track">
+                                    <div class="acm-details-reviews-fill" style="width:@(pct)%;"></div>
+                                </div>
+                                <span>@row.Count</span>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
             <div class="acm-cat-list">
                 @foreach (var r in reviews.Take(10))
                 {
-                    <AcCard>
-                        <ChildContent>
-                            <div style="display:flex;justify-content:space-between;align-items:start;">
-                                <strong>@r.AuthorName</strong>
-                                <span style="color:var(--ac-rating);">
-                                    @for (var i = 0; i < r.Rating; i++)
-                                    {
-                                        <AcIcon Name="star" Size="14" Filled="true" />
-                                    }
-                                </span>
-                            </div>
-                            @if (!string.IsNullOrEmpty(r.Body))
+                    var author = string.IsNullOrWhiteSpace(r.AuthorName) ? L["listings.detail.reviews_guest"] : r.AuthorName;
+                    <article class="acm-details-review">
+                        <div class="acm-details-review-head">
+                            <span class="acm-details-review-author">
+                                <span class="acm-details-review-avatar" aria-hidden="true">@(author.Length > 0 ? author.Substring(0, 1) : "؟")</span>
+                                <span>@author</span>
+                            </span>
+                            <span class="acm-details-review-stars" style="color:var(--ac-rating);">
+                                @for (var i = 0; i < r.Rating; i++)
+                                {
+                                    <AcIcon Name="star" Size="14" Filled="true" />
+                                }
+                            </span>
+                        </div>
+                        @if (!string.IsNullOrEmpty(r.Body))
+                        {
+                            <p class="acm-details-review-body">@r.Body</p>
+                        }
+                        <div class="acm-details-review-meta">
+                            @if (r.VerifiedTransaction)
                             {
-                                <p style="margin:6px 0 0;font-size:14px;">@r.Body</p>
+                                <span><AcIcon Name="check-circle" Size="12" /> @L.Markup("listings.detail.reviews_verified_purchase")</span>
                             }
-                            <span style="color:var(--ac-text-muted);font-size:11px;">@Culture.FormatTime(r.At, "yyyy-MM-dd")</span>
-                        </ChildContent>
-                    </AcCard>
+                            <span>@Culture.FormatTime(r.At, "yyyy-MM-dd")</span>
+                        </div>
+                        @if (!string.IsNullOrEmpty(r.Response))
+                        {
+                            <div class="acm-details-review-response">
+                                <strong>@L.Markup("listings.detail.reviews_owner_reply")</strong>
+                                <p style="margin:4px 0 0;">@r.Response</p>
+                            </div>
+                        }
+                    </article>
                 }
             </div>
         }
@@ -132,17 +193,85 @@
     List<Review> reviews = new();
     double avgRating;
     int reviewCount;
+    ReviewSummary? summary;
+    Tenant? tenant;
+    ACommerce.Templates.Customer.Marketplace.Services.Patterns.PatternProfile? profile;
 
     protected override async Task OnInitializedAsync()
     {
         if (HttpCtx.HttpContext is { } ctx) { Auth.SetTenant(Slug); Auth.Load(ctx, Slug); }
+        tenant = await Tenants.FindAsync(Slug);
+        profile = ACommerce.Templates.Customer.Marketplace.Services.Patterns.PatternProfileResolver.Of(tenant);
         var page = await Storefront.VendorAsync(Slug, VendorId);
         vendor = page.Vendor;
         if (vendor is null) return;
         shownName = Services.Queries.ActorName.Of(vendor) ?? "";
         listings = page.Listings.ToList();
         reviews  = page.Reviews.ToList();
-        reviewCount = reviews.Count;
-        if (reviewCount > 0) avgRating = reviews.Average(r => r.Rating);
+        summary  = page.Summary ?? ReviewSummary.From(VendorId, reviews);
+        reviewCount = summary is not null && summary.Count > 0 ? summary.Count : reviews.Count;
+        if (reviewCount > 0) avgRating = summary is not null && summary.Count > 0 ? summary.AverageRating : reviews.Average(r => r.Rating);
     }
+
+    string FormatPrice(Listing l)
+    {
+        if (profile is null) return Money.Format(l.Price);
+        return profile.Pattern switch
+        {
+            Services.Patterns.AppPattern.Rental
+                => L.Format("listings.price.rental", Money.Format(l.Price),
+                     l.Attributes.TryGetValue("lease_term", out var t) ? t : L["listings.price.monthly"]),
+            Services.Patterns.AppPattern.Roommate
+                => l.Price > 0 ? L.Format("listings.price.per_month", Money.Format(l.Price))
+                               : L["listings.price.negotiable"],
+            Services.Patterns.AppPattern.Trip
+                => L.Format("listings.price.starts_from", Money.Format(l.Price)),
+            _ => Money.Format(l.Price)
+        };
+    }
+
+    string AttrLabel(string key) => key switch
+    {
+        "bedrooms" => L["listings.attr.bedrooms"],
+        "bathrooms" => L["listings.attr.bathrooms"],
+        "area_m2" => L["listings.attr.area_m2"],
+        "furnished" => L["listings.attr.furnished"],
+        "lease_term" => L["listings.attr.lease_term"],
+        "deposit" => L["listings.attr.deposit"],
+        "payment_schedule" => L["listings.attr.payment_schedule"],
+        "utilities" => L["listings.attr.utilities"],
+        "gender_pref" => L["listings.attr.gender_pref"],
+        "occupation_pref" => L["listings.attr.occupation_pref"],
+        "smoking" => L["listings.attr.smoking"],
+        "rent_split" => L["listings.attr.rent_split"],
+        "available_from" => L["listings.attr.available_from"],
+        "min_stay" => L["listings.attr.min_stay"],
+        "weight" => L["listings.attr.weight"],
+        "size" => L["listings.attr.size"],
+        "condition" => L["listings.attr.condition"],
+        _ => key
+    };
+
+    IReadOnlyList<string> CardSpecs(Listing l)
+    {
+        var keys = profile?.DetailGridKeys is { Length: > 0 } gk
+            ? gk
+            : new[] { "bedrooms", "bathrooms", "area_m2", "furnished", "lease_term", "min_stay", "size", "condition", "weight" };
+        var specs = new List<string>();
+        foreach (var k in keys.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            if (l.Attributes.TryGetValue(k, out var v) && !string.IsNullOrWhiteSpace(v))
+            {
+                specs.Add($"{AttrLabel(k)}: {v}");
+                if (specs.Count >= 3) break;
+            }
+        }
+        return specs;
+    }
+
+    string CategoryLabelOf(Listing l)
+        => tenant?.Categories.FirstOrDefault(c => c.Slug == l.CategorySlug)?.Label ?? l.CategorySlug;
+
+    static IReadOnlyList<(int Stars, int Count)> Breakdown(ReviewSummary s)
+        => new[] { (5, s.Stars5), (4, s.Stars4), (3, s.Stars3), (2, s.Stars2), (1, s.Stars1) };
 }

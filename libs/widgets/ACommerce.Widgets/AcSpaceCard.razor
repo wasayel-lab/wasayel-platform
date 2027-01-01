@@ -36,6 +36,10 @@
             {
                 <div class="ac-space-placeholder" aria-hidden="true">
                     <AcIcon Name="package" Size="32" />
+                    @if (!string.IsNullOrWhiteSpace(PlaceholderText))
+                    {
+                        <span class="ac-space-placeholder-text">@PlaceholderText</span>
+                    }
                 </div>
             }
             @if (!string.IsNullOrEmpty(Ribbon))
@@ -61,6 +65,15 @@
                             <AcIcon Name="star" Filled="true" Size="12" />
                             <span>@(FeaturedLabel ?? L["widgets.card.featured"])</span>
                         </span>
+                    }
+                </div>
+            }
+            @if (Specs is { Count: > 0 })
+            {
+                <div class="ac-space-specs">
+                    @foreach (var spec in Specs)
+                    {
+                        <span class="ac-space-spec">@spec</span>
                     }
                 </div>
             }
@@ -153,6 +166,8 @@ else
     [Parameter] public decimal? Rating { get; set; }
     [Parameter] public string? PriceLabel { get; set; }
     [Parameter] public string? Ribbon { get; set; }
+    [Parameter] public IReadOnlyList<string>? Specs { get; set; }
+    [Parameter] public string? PlaceholderText { get; set; }
     [Parameter] public bool ShowFavorite { get; set; } = true;
     [Parameter] public bool IsFavorite { get; set; }
     [Parameter] public EventCallback OnOpen { get; set; }

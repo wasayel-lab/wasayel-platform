@@ -13,7 +13,8 @@ namespace ACommerce.Templates.Customer.Marketplace.Services.Queries;
 /// <summary>صَفحَةُ مُعلِنٍ واحِد — وَثيقَتُه، وإعلاناتُه، وتَقييماتُه.
 /// جَلسَةٌ واحِدَة كَما كانَت في <c>VendorProfile.razor</c>.</summary>
 public sealed record VendorPage(
-    User? Vendor, IReadOnlyList<Listing> Listings, IReadOnlyList<Review> Reviews)
+    User? Vendor, IReadOnlyList<Listing> Listings, IReadOnlyList<Review> Reviews,
+    ReviewSummary? Summary = null)
 {
     public static readonly VendorPage Empty =
         new(null, Array.Empty<Listing>(), Array.Empty<Review>());
@@ -51,7 +52,9 @@ public sealed record DriverFeed(
 public sealed record ExploreFilters(
     string? Category = null, string? Kind = null, string? District = null,
     decimal? MinPrice = null, decimal? MaxPrice = null,
-    string? Query = null, string? Sort = null);
+    string? Query = null, string? Sort = null,
+    bool? Verified = null, bool? Featured = null,
+    IReadOnlyDictionary<string, IReadOnlyList<string>>? Attributes = null);
 
 /// <summary>ما تَعرِضُه شاشَةُ الاستِكشاف. و<c>DriverMode</c> مُعادٌ
 /// هُنا لا لِأَنّ الخِدمَةَ قَرَّرَته — بَل لِأَنَّها هي مَن نادَت
@@ -83,7 +86,13 @@ public sealed record ExploreResult(
 /// مُجَلَّدِها.</para>
 /// </summary>
 public sealed record ListingDetail(
-    Listing? Listing, bool IsFavourite, ListingMatch? Match, IReadOnlyList<Offer> Offers)
+    Listing? Listing, bool IsFavourite, ListingMatch? Match, IReadOnlyList<Offer> Offers,
+    User? Owner = null,
+    IReadOnlyList<Review>? OwnerReviews = null,
+    ReviewSummary? OwnerReviewSummary = null,
+    IReadOnlyList<Listing>? Related = null,
+    IReadOnlyDictionary<Guid, int>? RelatedReviewCounts = null,
+    IReadOnlySet<Guid>? RelatedFavouriteIds = null)
 {
     public static readonly ListingDetail Empty =
         new(null, false, null, Array.Empty<Offer>());
@@ -229,17 +238,19 @@ public sealed class StorefrontQueries
         if (vendor is null) return VendorPage.Empty;
 
         var all = await s.Query<Listing>()
-            .Where(l => !l.IsDeleted)
+            .Where(l => !l.IsDeleted && !l.IsHiddenByModerator)
             .OrderByDescending(l => l.CreatedAt)
-            .Take(50).ToListAsync(ct);
+            .Take(200).ToListAsync(ct);
         var listings = all.Where(l => OwnerOf(l) == vendorId).ToList();
 
-        var reviews = (await s.Query<Review>()
-            .Where(r => r.TargetUserId == vendorId)
+        var visible = (await s.Query<Review>()
+            .Where(r => r.TargetUserId == vendorId && !r.Hidden)
             .OrderByDescending(r => r.At)
-            .Take(20).ToListAsync(ct)).ToList();
+            .ToListAsync(ct)).ToList();
+        var summary = ReviewSummary.From(vendorId, visible);
+        var reviews = visible.Take(20).ToList();
 
-        return new VendorPage(vendor, listings, reviews);
+        return new VendorPage(vendor, listings, reviews, summary);
     }
 
     /// <summary>
@@ -280,7 +291,61 @@ public sealed class StorefrontQueries
                 .Where(o => o.ExpiresAt > now)      // اِستَبعِد المُنتَهيَة
                 .OrderBy(o => o.Price).ToList();
 
-        return new ListingDetail(listing, isFav, match, offers);
+        var ownerId = OwnerOf(listing);
+        var owner = ownerId is { } oid ? await s.LoadAsync<User>(oid, ct) : null;
+
+        IReadOnlyList<Review> ownerReviews = Array.Empty<Review>();
+        ReviewSummary? ownerSummary = null;
+        if (ownerId is { } rid)
+        {
+            var allReviews = (await s.Query<Review>()
+                .Where(r => r.TargetUserId == rid && !r.Hidden)
+                .OrderByDescending(r => r.At)
+                .ToListAsync(ct)).ToList();
+            ownerSummary = ReviewSummary.From(rid, allReviews);
+            ownerReviews = allReviews.Take(6).ToList();
+        }
+
+        var related = (await s.Query<Listing>()
+                .Where(x => !x.IsDeleted && !x.IsHiddenByModerator
+                            && x.CategorySlug == listing.CategorySlug && x.Id != listingId)
+                .OrderByDescending(x => x.CreatedAt)
+                .Take(40).ToListAsync(ct))
+            .Where(x => IsTripRequest(x) == IsTripRequest(listing))
+            .Take(6).ToList();
+        if (related.Count == 0)
+        {
+            related = (await s.Query<Listing>()
+                    .Where(x => !x.IsDeleted && !x.IsHiddenByModerator && x.Id != listingId)
+                    .OrderByDescending(x => x.CreatedAt)
+                    .Take(40).ToListAsync(ct))
+                .Where(x => !IsTripRequest(x))
+                .Take(6).ToList();
+        }
+
+        var relatedReviewCounts = new Dictionary<Guid, int>();
+        var relatedOwners = related.Select(OwnerOf).Where(g => g.HasValue)
+            .Select(g => g!.Value).Distinct().ToList();
+        if (relatedOwners.Count > 0)
+        {
+            var revs = await s.Query<Review>()
+                .Where(r => !r.Hidden && relatedOwners.Contains(r.TargetUserId))
+                .ToListAsync(ct);
+            relatedReviewCounts = revs.GroupBy(r => r.TargetUserId)
+                .ToDictionary(g => g.Key, g => g.Count());
+        }
+
+        var relatedFavIds = new HashSet<Guid>();
+        if (userId is { } fuid && related.Count > 0)
+        {
+            var favs = await s.Query<Favorite>().Where(f => f.UserId == fuid).ToListAsync(ct);
+            relatedFavIds = favs.Select(f => f.ListingId).ToHashSet();
+        }
+
+        return new ListingDetail(
+            listing, isFav, match, offers,
+            owner, ownerReviews, ownerSummary,
+            related, relatedReviewCounts, relatedFavIds);
     }
 
     /// <summary>سائِقو المَتجَر — مَن دَورُه النَشِط <c>driver</c>،
@@ -444,14 +509,19 @@ public sealed class StorefrontQueries
             q = q.Where(x => x.Title.Contains(s) ||
                              (x.Description != null && x.Description.Contains(s)));
         }
+        if (f.Verified is true) q = q.Where(x => x.IsVerified);
+        if (f.Featured is true) q = q.Where(x => x.IsFeatured);
         q = f.Sort switch
         {
             "price_asc"  => q.OrderBy(x => x.Price),
             "price_desc" => q.OrderByDescending(x => x.Price),
+            "views"      => q.OrderByDescending(x => x.ViewCount),
             _            => q.OrderByDescending(x => x.CreatedAt),
         };
 
         var items = (await q.Take(200).ToListAsync(ct)).ToList();
+        if (f.Attributes is { Count: > 0 } wantedAttrs)
+            items = items.Where(l => MatchesAttributes(l, wantedAttrs)).ToList();
 
         if (driverMode)
         {
@@ -509,6 +579,46 @@ public sealed class StorefrontQueries
         }
 
         return new ExploreResult(items, districts, reviewCounts, favIds, driverMode);
+    }
+
+    /// <summary>مُطابَقَةُ فَلاتِر السِمات: كُلُّ مِفتاحٍ مَختارٍ يَجِب أَن
+    /// يُطابِقَ قيمَةً (أَو إحدى قِيَم MultiSelect) في خَصائِص الإعلان.</summary>
+    public static bool MatchesAttributes(
+        Listing l, IReadOnlyDictionary<string, IReadOnlyList<string>> wanted)
+    {
+        foreach (var (code, values) in wanted)
+        {
+            if (values.Count == 0) continue;
+            if (!l.Attributes.TryGetValue(code, out var raw) || string.IsNullOrWhiteSpace(raw))
+                return false;
+            var tokens = SplitAttributeValue(raw);
+            if (!values.Any(v => tokens.Any(t => string.Equals(t, v.Trim(), StringComparison.OrdinalIgnoreCase))))
+                return false;
+        }
+        return true;
+    }
+
+    private static List<string> SplitAttributeValue(string raw)
+    {
+        raw = raw.Trim();
+        if (raw.StartsWith("["))
+        {
+            try
+            {
+                using var doc = System.Text.Json.JsonDocument.Parse(raw);
+                if (doc.RootElement.ValueKind == System.Text.Json.JsonValueKind.Array)
+                    return doc.RootElement.EnumerateArray()
+                        .Select(e => e.ValueKind == System.Text.Json.JsonValueKind.String
+                            ? e.GetString() ?? "" : e.GetRawText())
+                        .Select(s => s.Trim())
+                        .Where(s => s.Length > 0).ToList();
+            }
+            catch { }
+        }
+        if (raw.Contains(',') || raw.Contains('،') || raw.Contains('|'))
+            return raw.Split(new[] { ',', '،', '|' },
+                StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+        return new List<string> { raw };
     }
 
     /// <summary>إحداثِيَّةٌ مِن خَصائِص الإعلان — نَقِيَّةٌ فَتُختَبَر بِلا
