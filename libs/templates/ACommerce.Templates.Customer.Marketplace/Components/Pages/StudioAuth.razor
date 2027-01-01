@@ -44,13 +44,6 @@
                          alt="@L["shell.seo.site_name"]" class="auth-brand-logo" height="36" />
                 </a>
             <div class="auth-card">
-                <div class="auth-logo">
-                    <div class="auth-logo-mark">
-                        <img src="_content/ACommerce.Templates.Customer.Marketplace/brand/wasayel-icon-white.svg"
-                             alt="" class="auth-logo-image" />
-                    </div>
-                </div>
-
                 @if (active is null && !googleReady)
                 {
                     @* لا قَناةَ مُسَجَّلَة — إنتاجٌ بِلا مُزَوِّدٍ مَضبوط.
@@ -58,7 +51,7 @@
                        المُستَأجِر بَعدَ `cd43b366`. *@
                     <h1 class="auth-title">@L.Markup("studio.auth.login_title")</h1>
                     <div class="st-field">
-                        <div class="st-chip st-chip-danger" style="width:100%;justify-content:center;">
+                        <div class="st-chip st-chip-danger auth-error">
                             @L.Markup("studio.auth.closed")
                         </div>
                     </div>
@@ -78,7 +71,7 @@
                     @if (ErrorMessage is not null)
                     {
                         <div class="st-field">
-                            <div class="st-chip st-chip-danger" style="width:100%;justify-content:center;">
+                            <div class="st-chip st-chip-danger auth-error">
                                 @ErrorMessage
                             </div>
                         </div>
@@ -107,7 +100,7 @@
                     </form>
                     <p class="auth-alt">
                         <a class="auth-link" href="@($"/studio/auth?method={StudioAuthDoor.Slug(active.Value)}{NextSuffix}")">
-                            ← @L.Markup(isEmail ? "studio.auth.change_email" : "studio.auth.change_number")
+                            @L.Markup(isEmail ? "studio.auth.change_email" : "studio.auth.change_number")
                         </a>
                     </p>
                 }
@@ -122,7 +115,7 @@
                            مُسَجَّلَتانِ — وواحِدَةٌ وَحدَها تَعني تَبويباً
                            واحِداً لا تَبويبَينِ أَحَدُهُما يَرُدُّ «غَير
                            مُتاح». *@
-                        <div class="st-field" style="display:flex;gap:8px;">
+                        <div class="auth-tabs">
                             @foreach (var m in offered)
                             {
                                 <a href="@($"/studio/auth?method={StudioAuthDoor.Slug(m)}{NextSuffix}")"
@@ -137,7 +130,7 @@
                     @if (ErrorMessage is not null)
                     {
                         <div class="st-field">
-                            <div class="st-chip st-chip-danger" style="width:100%;justify-content:center;">
+                            <div class="st-chip st-chip-danger auth-error">
                                 @ErrorMessage
                             </div>
                         </div>
@@ -153,9 +146,8 @@
                             <div class="st-field">
                                 <label class="st-label">@L.Markup("studio.auth.email_label")</label>
                                 <input name="email" type="email" inputmode="email" required maxlength="254"
-                                       class="st-input" placeholder="name@example.com" dir="ltr"
-                                       autocomplete="email" value="@Email"
-                                       style="text-align:start;" />
+                                       class="st-input auth-ltr" placeholder="name@example.com" dir="ltr"
+                                       autocomplete="email" value="@Email" />
                             </div>
                             <button type="submit" class="st-btn st-btn-primary st-btn-block st-btn-lg">
                                 @L.Markup("studio.auth.send_code")
@@ -172,8 +164,8 @@
                             <div class="st-field">
                                 <label class="st-label">@L.Markup("studio.auth.phone_label")</label>
                                 <input name="phone" inputmode="tel" required
-                                       class="st-input" placeholder="05xxxxxxxx" dir="ltr"
-                                       value="@Phone" style="text-align:start;" />
+                                       class="st-input auth-ltr" placeholder="05xxxxxxxx" dir="ltr"
+                                       value="@Phone" />
                             </div>
                             <button type="submit" class="st-btn st-btn-primary st-btn-block st-btn-lg">
                                 @L.Markup("studio.auth.send_code")

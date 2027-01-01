@@ -32,13 +32,10 @@
                      alt="@L["shell.seo.site_name"]" class="landing-brand-logo" height="36" />
             </a>
             <div class="landing-links">
-                <a class="landing-link" href="/pricing">@L.Markup("platform.footer.pricing")</a>
-                <a class="landing-link" href="/terms">@L.Markup("platform.footer.terms")</a>
-                <a class="landing-link" href="/privacy">@L.Markup("platform.footer.privacy")</a>
-                <a class="landing-link" href="/contact">@L.Markup("platform.footer.contact")</a>
-                <a class="landing-link" href="/support">@L.Markup("platform.header.support")</a>
-                <a class="landing-link" href="/complaints">@L.Markup("platform.header.complaints")</a>
                 <a class="landing-link" href="/features">@L.Markup("platform.header.features")</a>
+                <a class="landing-link" href="/pricing">@L.Markup("platform.footer.pricing")</a>
+                <a class="landing-link" href="/support">@L.Markup("platform.header.support")</a>
+                <a class="landing-link" href="/contact">@L.Markup("platform.footer.contact")</a>
             </div>
             <div class="landing-actions">
                 @if (StudioAuthSvc.IsAuthenticated)
@@ -48,13 +45,13 @@
                 else
                 {
                     <a class="st-btn st-btn-ghost" href="/studio/auth">@L.Markup("landing.nav.login")</a>
+                    <a class="st-btn st-btn-primary" href="/studio/new">@L.Markup("landing.cta.create")</a>
                 }
             </div>
         </div>
     </nav>
 
     <section class="landing-hero">
-        <div class="landing-orbs" aria-hidden="true"><span></span><span></span><span></span></div>
         @* ‏(‏2026-11-07، الموجَة ١٣ W13-1·٤ — ADR-049 §٨) النَصُّ بِلا ذَكاءٍ اصطِناعيٍّ ولا دَعوى غَيرِ مَقيسَة، والتَموضُعُ «مَن يَجمَعُ بائِعي غَيرِه ويَملِكُ
            جُمهوراً يَبيعُ لَه»؛ والدَعوَةُ رابِطٌ إلى استِمارَةِ الإنشاءِ لِلزائِرِ والمُسَجَّلِ مَعاً — الزائِرُ يَدخُلُ أَوَّلاً ثُمَّ يَبلُغُها (`StudioStoreCreate.AfterSignIn`). *@
         <span class="landing-eyebrow"><AcIcon Name="store" Size="16" /> @L.Markup("landing.hero.eyebrow")</span>
@@ -237,9 +234,9 @@
                         <span class="st-chip">@lc @L.Markup("common.unit.listing")</span>
                         @if (t.Roles.Count > 0)
                         {
-                            <span class="st-chip" style="background:var(--st-line-soft);color:var(--st-ink-700);">@t.Roles.Count @L.Markup("common.unit.role")</span>
+                            <span class="st-chip st-chip-muted">@t.Roles.Count @L.Markup("common.unit.role")</span>
                         }
-                        <span style="color:var(--st-faint);">←</span>
+                        <span class="studio-row-arrow">←</span>
                     </a>
                 }
             </div>

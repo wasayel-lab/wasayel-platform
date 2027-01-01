@@ -47,7 +47,7 @@
            و`@((MarkupString)"…")` المُلاصِقُ لِكُلِّ عُنصُرٍ هُوَ الفَراغُ الَّذي كانَ قَبلَه بِحَرفِه: Razor يُسقِطُ الفَراغَ عَلى حَدِّ الكُتلَة، فَبِه تَبقى
            الصَفحَةُ بِالمِفتاحِ بايتاً كَما كانَت (مَقيسٌ؛ نَفسُ حيلَةِ تَرحيلِ القامُوس). *@
         @* ‏(‏2026-11-07، W13-1·٣ — ADR-049) الروابِطُ السِتَّةُ إلى `/studio/new` تُرسَمُ بِلا باب: الصَفحَةُ صارَت استِمارَةَ إنشاءٍ لا تَحتاجُ مِفتاحاً. *@
-        <a class="st-btn st-btn-primary" href="/studio/new" style="margin-inline-start:8px;">
+        <a class="st-btn st-btn-primary studio-topbar-action" href="/studio/new">
             <AcIcon Name="plus" Size="14" /> @L.Markup("studio.home.create_cta")@((MarkupString)"\n        ")
         </a>
     </TopBarActions>
@@ -56,31 +56,31 @@
 
         @if (HasPendingPayment())
         {
-            <div class="st-card" id="pending-pay" style="border:1px solid #E8833A;background:#fff8f1;margin-bottom:18px;">
-                <strong>@L.Markup("studio.pending.banner_title")</strong>
-                <p style="margin:6px 0 10px;font-size:13px;line-height:1.7;color:var(--st-muted);">@L.Markup("studio.pending.banner_body")</p>
+            <div class="st-card studio-banner studio-banner-warning" id="pending-pay">
+                <strong class="studio-banner-title">@L.Markup("studio.pending.banner_title")</strong>
+                <p class="studio-banner-text">@L.Markup("studio.pending.banner_body")</p>
                 @foreach (var kv in myPaddle)
                 {
-                    <div style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(232,131,58,.25);">
+                    <div class="studio-banner-row">
                         <strong>@AppName(kv.Key)</strong>
-                        <span style="margin-inline-start:8px;font-size:13px;color:var(--st-muted);">@kv.Value.Amount @kv.Value.Currency · @kv.Value.Days @L.Markup("studio.plan.order_days_unit")</span>
+                        <span class="studio-banner-meta">@kv.Value.Amount @kv.Value.Currency · @kv.Value.Days @L.Markup("studio.plan.order_days_unit")</span>
                         @if (!string.IsNullOrWhiteSpace(kv.Value.CheckoutUrl))
                         {
                             <div>
-                                <a class="st-btn st-btn-primary" style="margin-top:6px;" href="@kv.Value.CheckoutUrl" target="_blank" rel="noopener">@L.Markup("studio.plan.paddle_pay")</a>
+                                <a class="st-btn st-btn-primary studio-banner-action" href="@kv.Value.CheckoutUrl" target="_blank" rel="noopener">@L.Markup("studio.plan.paddle_pay")</a>
                             </div>
                         }
                     </div>
                 }
                 @foreach (var kv in myOrders)
                 {
-                    <div style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(232,131,58,.25);">
+                    <div class="studio-banner-row">
                         <strong>@AppName(kv.Key)</strong>
-                        <span style="margin-inline-start:8px;font-size:13px;color:var(--st-muted);">@kv.Value.Amount @kv.Value.Currency · @kv.Value.Days @L.Markup("studio.plan.order_days_unit")</span>
+                        <span class="studio-banner-meta">@kv.Value.Amount @kv.Value.Currency · @kv.Value.Days @L.Markup("studio.plan.order_days_unit")</span>
                         @if (!string.IsNullOrWhiteSpace(kv.Value.ApproveUrl))
                         {
                             <div>
-                                <a class="st-btn st-btn-primary" style="margin-top:6px;" href="@kv.Value.ApproveUrl" target="_blank" rel="noopener">@L.Markup("studio.plan.paypal_order")</a>
+                                <a class="st-btn st-btn-primary studio-banner-action" href="@kv.Value.ApproveUrl" target="_blank" rel="noopener">@L.Markup("studio.plan.paypal_order")</a>
                             </div>
                         }
                     </div>
@@ -90,7 +90,7 @@
 
         @if (PayPalErrorText() is { } payPalError)
         {
-            <div class="st-card" style="border:1px solid var(--st-danger);color:var(--st-danger-text);margin-bottom:18px;">
+            <div class="st-card studio-banner studio-banner-danger studio-error-text">
                 @payPalError
             </div>
         }
@@ -155,79 +155,79 @@
 
         @if (me is not null && StudioTrialPolicy.TrialExpired(me, DateTime.UtcNow) && !TrialReplaced())
         {
-            <div class="st-card" style="border:1px solid var(--st-danger);margin-bottom:18px;">
-                <strong>@L.Markup("studio.trial.expired_title")</strong>
-                <p style="margin:6px 0 0;font-size:13px;color:var(--st-muted);">@L.Markup("studio.trial.expired_body")</p>
-                <a class="st-btn st-btn-primary" style="margin-top:10px;" href="/pricing/checkout">@L.Markup("studio.trial.subscribe")</a>
+            <div class="st-card studio-banner studio-banner-danger">
+                <strong class="studio-banner-title">@L.Markup("studio.trial.expired_title")</strong>
+                <p class="studio-banner-text">@L.Markup("studio.trial.expired_body")</p>
+                <a class="st-btn st-btn-primary studio-banner-action" href="/pricing/checkout">@L.Markup("studio.trial.subscribe")</a>
             </div>
         }
         else if (me is not null && StudioTrialPolicy.TrialEndsAt(me) is { } trialEnd && StudioTrialPolicy.InTrial(me, DateTime.UtcNow) && !TrialReplaced())
         {
-            <div class="st-card" style="background:var(--st-primary-50);border:1px solid var(--st-primary);margin-bottom:18px;">
-                <strong>@L.Markup("studio.trial.title")</strong>
-                <p style="margin:6px 0 0;font-size:13px;color:var(--st-muted);">@L.Markup("studio.trial.limits")</p>
-                <p style="margin:6px 0 0;font-size:13px;color:var(--st-muted);">@L.Format("studio.trial.ends_at", Day(trialEnd))</p>
-                <p style="margin:6px 0 0;font-size:13px;color:var(--st-muted);">@L.Markup("studio.trial.grace_note")</p>
-                <a class="st-btn st-btn-primary" style="margin-top:10px;" href="/pricing/checkout">@L.Markup("studio.trial.subscribe")</a>
+            <div class="st-card studio-banner studio-banner-info">
+                <strong class="studio-banner-title">@L.Markup("studio.trial.title")</strong>
+                <p class="studio-banner-text">@L.Markup("studio.trial.limits")</p>
+                <p class="studio-banner-text">@L.Format("studio.trial.ends_at", Day(trialEnd))</p>
+                <p class="studio-banner-text">@L.Markup("studio.trial.grace_note")</p>
+                <a class="st-btn st-btn-primary studio-banner-action" href="/pricing/checkout">@L.Markup("studio.trial.subscribe")</a>
             </div>
         }
 
         @if (myApps is { Count: > 0 } && myWallets is { Count: > 0 })
         {
-            <div class="st-card" style="margin-bottom:18px;">
-                <strong>@L.Markup("studio.runtime.title")</strong>
+            <div class="st-card studio-banner">
+                <strong class="studio-banner-title">@L.Markup("studio.runtime.title")</strong>
                 @foreach (var t in myApps)
                 {
                     if (myWallets.TryGetValue(t.Slug, out var wallet))
                     {
                         var runtimeState = ACommerce.Kit.Subscriptions.RuntimeBillingPolicy.StateOf(wallet);
-                        <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--st-border);">
-                            <strong>@t.Name</strong>
-                            <span style="margin-inline-start:8px;" dir="ltr">@L.Format("studio.runtime.balance", ACommerce.Kit.Subscriptions.RuntimeBillingPolicy.FormatUsd(wallet.BalanceCents))</span>
-                            <span class="st-chip" style="margin-inline-start:8px;">@L.Markup(RuntimeStateKey(runtimeState))</span>
+                        <div class="studio-runtime-row">
+                            <strong class="studio-runtime-name">@t.Name</strong>
+                            <span class="studio-runtime-balance" dir="ltr">@L.Format("studio.runtime.balance", ACommerce.Kit.Subscriptions.RuntimeBillingPolicy.FormatUsd(wallet.BalanceCents))</span>
+                            <span class="st-chip studio-runtime-chip">@L.Markup(RuntimeStateKey(runtimeState))</span>
                             @if (runtimeState == ACommerce.Kit.Subscriptions.RuntimeBillingStates.Low)
                             {
-                                <p style="margin:6px 0 0;font-size:13px;color:var(--st-danger-text);">@L.Format("studio.runtime.low_hint", ACommerce.Kit.Subscriptions.RuntimeBillingPolicy.FormatUsd(ACommerce.Kit.Subscriptions.RuntimeBillingPolicy.LowBalanceThresholdCents))</p>
+                                <p class="studio-runtime-hint">@L.Format("studio.runtime.low_hint", ACommerce.Kit.Subscriptions.RuntimeBillingPolicy.FormatUsd(ACommerce.Kit.Subscriptions.RuntimeBillingPolicy.LowBalanceThresholdCents))</p>
                             }
                             else if (runtimeState == ACommerce.Kit.Subscriptions.RuntimeBillingStates.Stopped)
                             {
-                                <p style="margin:6px 0 0;font-size:13px;color:var(--st-danger-text);">@L.Markup("studio.runtime.stopped_hint")</p>
+                                <p class="studio-runtime-hint">@L.Markup("studio.runtime.stopped_hint")</p>
                             }
-                            <p style="margin:6px 0 0;font-size:12px;color:var(--st-muted);">@L.Format("studio.runtime.min_monthly", ACommerce.Kit.Subscriptions.RuntimeBillingPolicy.FormatUsd(ACommerce.Kit.Subscriptions.RuntimeBillingPolicy.MinimumMonthlyCents))</p>
+                            <p class="studio-runtime-meta">@L.Format("studio.runtime.min_monthly", ACommerce.Kit.Subscriptions.RuntimeBillingPolicy.FormatUsd(ACommerce.Kit.Subscriptions.RuntimeBillingPolicy.MinimumMonthlyCents))</p>
                         </div>
                     }
                 }
-                <a class="st-btn st-btn-primary" style="margin-top:12px;" href="/pricing/checkout">@L.Markup("studio.runtime.topup_cta")</a>
+                <a class="st-btn st-btn-primary studio-banner-action" href="/pricing/checkout">@L.Markup("studio.runtime.topup_cta")</a>
             </div>
         }
 
         @* ‏(‏2026-11-07، الموجَة ١٣ W13-1·٥ — ADR-049 §١) خَرَجَ مِن الصَفحَةِ مَسارُ `/studio/ideas` وإحصاءا «دِراسات مُكتَمِلَة» و«إجمالي الأَفكار»
            وقِسمُ الأَفكارِ وحالَتُه الفارِغَة: لا تَحليلَ في الرِحلَة، والدِراساتُ القَديمَةُ يَبلُغُها شَريطُ مَتجَرِها وَحدَه. *@
             @* بِطاقَتان واضِحَتان لِمَساعِدَي الذَّكاء — كُلّ واحِدَة بِغَرَض مُختَلِف. *@
-            <div class="studio-list" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-bottom:18px;">
-                <a class="studio-list-row" href="/studio/new" style="align-items:flex-start;">
-                    <span class="studio-list-icon" style="background:#fef3c7;color:#854d0e;">
+            <div class="studio-quick-grid">
+                <a class="studio-list-row studio-quick-card" href="/studio/new">
+                    <span class="studio-list-icon studio-quick-icon-store">
                         <AcIcon Name="store" Size="18" />
                     </span>
-                    <div class="studio-list-body" style="flex:1;">
+                    <div class="studio-quick-body">
                         <strong>@L.Markup("studio.home.create_title")</strong>
-                        <span style="line-height:1.6;">@L.Markup("studio.home.create_body")</span>
+                        <span>@L.Markup("studio.home.create_body")</span>
                     </div>
-                    <span style="color:var(--st-faint);">←</span>
+                    <span class="studio-row-arrow">←</span>
                 </a>
                 @if (AgentSwitch.Enabled)
                 {
                 @if (StudioAgentDoor.Opens(Agent.IsConfigured, studioSignedIn))
                 {
-                @((MarkupString)"\n                ")<a class="studio-list-row" href="/studio/agent" style="align-items:flex-start;">
-                    <span class="studio-list-icon ac-chip-info">
+                @((MarkupString)"\n                ")<a class="studio-list-row studio-quick-card" href="/studio/agent">
+                    <span class="studio-list-icon studio-quick-icon-agent">
                         <AcIcon Name="message" Size="18" />
                     </span>
-                    <div class="studio-list-body" style="flex:1;">
+                    <div class="studio-quick-body">
                         <strong>@L.Markup("studio.home.agent_title")</strong>
-                        <span style="line-height:1.6;">@L.Markup("studio.home.agent_body")</span>
+                        <span>@L.Markup("studio.home.agent_body")</span>
                     </div>
-                    <span style="color:var(--st-faint);">←</span>
+                    <span class="studio-row-arrow">←</span>
                 </a>
                 }
                 }
@@ -241,14 +241,14 @@
                 </div>
             </div>
 
-            <div class="st-section-title" style="display:flex;justify-content:space-between;align-items:center;">
+            <div class="st-section-title studio-section-row">
                 <span>@L.Markup("studio.home.my_apps")</span>
                 @* الأَخضَرُ الفاتِح (‏--st-primary ‏#198754) على خَلفِيَّة
                    الاستوديو (‏--st-bg ‏#f8fafc) نِسبَتُه ‏4.33 دونَ ‏4.5 —
                    مَقيسٌ بِالطَبَقَة السادِسَة. والأَخضَرُ الغامِق
                    مَوجودٌ في اللَوحَة سَلَفاً لِهذا بِعَينِه، فَلا لَونَ
                    جَديد يُخترَع. *@
-                <a href="/studio/new" style="font-size:12px;color:var(--st-primary-700);text-decoration:none;font-weight:600;">@L.Markup("studio.home.plus_store")</a>
+                <a class="studio-plus-link" href="/studio/new">@L.Markup("studio.home.plus_store")</a>
             </div>
             @if (myApps is null)
             {
@@ -256,10 +256,10 @@
             }
             else if (myApps.Count == 0)
             {
-                <div class="st-card" style="text-align:center;padding:36px;">
-                    <div style="font-size:42px;margin-bottom:6px;"><AcIcon Name="package" Size="48" /></div>
-                    <h3 style="margin:0 0 6px;">@L.Markup("studio.home.no_apps")</h3>
-                    <p style="color:var(--st-muted);margin:0 0 16px;">@L.Markup("studio.home.no_apps_body")</p>
+                <div class="st-card studio-empty">
+                    <div class="studio-empty-icon"><AcIcon Name="package" Size="48" /></div>
+                    <h3>@L.Markup("studio.home.no_apps")</h3>
+                    <p>@L.Markup("studio.home.no_apps_body")</p>
                     <a class="st-btn st-btn-primary" href="/studio/new">@L.Markup("studio.home.start_store")</a>
                 </div>
             }
@@ -272,9 +272,9 @@
                    بايتاً. *@
                 @foreach (var t in myApps.Where(a => Renewable(a.Slug)))
                 {
-                    <div class="st-card">
-                        <strong>@t.Name — @PlanStateLabel(t.Slug)</strong>
-                        <p style="margin:6px 0 0;font-size:13px;color:var(--st-muted);">
+                    <div class="st-card studio-banner">
+                        <strong class="studio-banner-title">@t.Name — @PlanStateLabel(t.Slug)</strong>
+                        <p class="studio-plan-hidden">
                             @L.Markup("studio.plan.hidden_at") @HiddenAtText(t.Slug)
                         </p>
                         @* السِعرُ المُتَّفَقُ عَلَيه قَبلَ التَعليماتِ وأَزرارِ الدَفع — البَندُ ٤ مِن المُوافَقَةِ يَقولُ «يُعرَضُ لَكَ في الاستوديو قَبلَ أَيِّ
@@ -282,9 +282,9 @@
                            الَّذي كانَ بَينَ الفِقرَتَينِ بِحَرفِه (Razor يُسقِطُ الفَراغَ عَلى حَدِّ الكُتلَة) — فَالصَفحَةُ بِلا سِعرٍ بايتاً كَما كانَت. *@
                         @if (PriceLine(t.Slug) is { } priceLine)
                         {
-                            <p style="margin:6px 0 0;font-size:13px;color:var(--st-muted);">@priceLine</p>
+                            <p class="studio-plan-hidden">@priceLine</p>
                         }
-                        @((MarkupString)"\n                        ")<p style="margin:8px 0 0;font-size:13px;white-space:pre-wrap;">
+                        @((MarkupString)"\n                        ")<p class="studio-plan-instructions">
                             @(string.IsNullOrWhiteSpace(transferInstructions)
                                 ? L["studio.plan.transfer_missing"]
                                 : transferInstructions)
@@ -311,46 +311,46 @@
                             يَشتَريه. *@
                         @if (PendingPaddle(t.Slug) is { } paddleTx)
                         {
-                            <a class="st-btn st-btn-primary" style="margin-top:10px;"
+                            <a class="st-btn st-btn-primary studio-banner-action"
                                href="@paddleTx.CheckoutUrl" target="_blank" rel="noopener">
                                 @L.Markup("studio.plan.paddle_pay")
                             </a>
-                            <p style="margin:6px 0 0;font-size:13px;color:var(--st-muted);">
+                            <p class="studio-plan-hidden">
                                 @paddleTx.Amount @paddleTx.Currency · @paddleTx.Days @L.Markup("studio.plan.order_days_unit")
                             </p>
                         }
                         @if (PendingOrder(t.Slug) is { } order)
                         {
-                            <a class="st-btn st-btn-primary" style="margin-top:10px;"
+                            <a class="st-btn st-btn-primary studio-banner-action"
                                href="@order.ApproveUrl" target="_blank" rel="noopener">
                                 @L.Markup("studio.plan.paypal_order")
                             </a>
-                            <p style="margin:6px 0 0;font-size:13px;color:var(--st-muted);">
+                            <p class="studio-plan-hidden">
                                 @order.Amount @order.Currency · @order.Days @L.Markup("studio.plan.order_days_unit")
                             </p>
-                            <p style="margin:6px 0 0;font-size:13px;color:var(--st-muted);">
+                            <p class="studio-plan-hidden">
                                 @L.Markup("studio.plan.paypal_card_hint")
                             </p>
                         }
                         else if (PayPalUrl(t.Slug) is { } payUrl)
                         {
-                            <a class="st-btn st-btn-primary" style="margin-top:10px;"
+                            <a class="st-btn st-btn-primary studio-banner-action"
                                href="@payUrl" target="_blank" rel="noopener">
                                 @L.Markup("studio.plan.paypal_pay")
                             </a>
-                            <p style="margin:6px 0 0;font-size:13px;color:var(--st-muted);">
+                            <p class="studio-plan-hidden">
                                 @L.Markup("studio.plan.paypal_card_hint")
                             </p>
                         }
                         else if (OwnerPayPalReady(t.Slug))
                         {
-                            <form method="post" action="@($"/studio/apps/{t.Slug}/plan/paypal-link")" style="margin-top:10px;">
+                            <form method="post" action="@($"/studio/apps/{t.Slug}/plan/paypal-link")" class="studio-banner-action">
                                 <button type="submit" class="st-btn st-btn-primary">@L.Markup("studio.plan.paypal_request")</button>
                             </form>
-                            <p style="margin:6px 0 0;font-size:13px;color:var(--st-muted);">
+                            <p class="studio-plan-hidden">
                                 @L.Markup("studio.plan.paypal_request_hint")
                             </p>
-                            <p style="margin:6px 0 0;font-size:13px;color:var(--st-muted);">
+                            <p class="studio-plan-hidden">
                                 @L.Markup("studio.plan.paypal_card_hint")
                             </p>
                         }
@@ -374,16 +374,16 @@
                                    يُختَرَع؛ وبِلا وَثيقَةِ باقَةٍ لا سَطرَ، فَالصَفُّ كَما كانَ بايتاً. *@
                                 @if (ActivePlanLine(t.Slug) is { } planLine)
                                 {
-                                    <span style="display:block;margin-top:4px;">@planLine</span>
+                                    <span class="studio-row-sub">@planLine</span>
                                     @* والسِعرُ المُتَّفَقُ عَلَيه تَحتَه إن سُجِّل — القَرارُ نَفسُه الَّذي تَقرَؤُه اللافِتَةُ أَعلاه (brief-P2-1). *@
                                     @if (PriceLine(t.Slug) is { } rowPrice)
                                     {
-                                        <span style="display:block;margin-top:4px;">@rowPrice</span>
+                                        <span class="studio-row-sub">@rowPrice</span>
                                     }
                                 }
                             </div>
                             <span class="st-chip">@(t.Roles.Count == 0 ? L["studio.home.kind_store"] : L["studio.home.kind_multirole"])</span>
-                            <span style="color:var(--st-faint);">←</span>
+                            <span class="studio-row-arrow">←</span>
                         </a>
                     }
                 </div>

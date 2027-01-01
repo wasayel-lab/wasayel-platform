@@ -28,18 +28,18 @@
 
             @if (paymentPending)
             {
-                <div class="st-card" style="border:1px solid var(--st-warning, #b45309);">
-                    <strong>@L.Markup("studio.pending.title")</strong>
-                    <p style="margin:6px 0 0;font-size:13px;color:var(--st-muted);">@L.Markup("studio.pending.body")</p>
-                    <a class="st-btn st-btn-primary" style="margin-top:10px;" href="/studio">@L.Markup("studio.pending.cta")</a>
+                <div class="st-card studio-banner studio-banner-warning">
+                    <strong class="studio-banner-title">@L.Markup("studio.pending.title")</strong>
+                    <p class="studio-banner-text">@L.Markup("studio.pending.body")</p>
+                    <a class="st-btn st-btn-primary studio-banner-action" href="/studio">@L.Markup("studio.pending.cta")</a>
                 </div>
             }
             else if (creationBlocked)
             {
-                <div class="st-card" style="border:1px solid var(--st-danger);">
-                    <strong>@L.Markup("studio.trial.expired_title")</strong>
-                    <p style="margin:6px 0 0;font-size:13px;color:var(--st-muted);">@L.Markup("studio.trial.expired_body")</p>
-                    <a class="st-btn st-btn-primary" style="margin-top:10px;" href="/pricing/checkout">@L.Markup("studio.trial.subscribe")</a>
+                <div class="st-card studio-banner studio-banner-danger">
+                    <strong class="studio-banner-title">@L.Markup("studio.trial.expired_title")</strong>
+                    <p class="studio-banner-text">@L.Markup("studio.trial.expired_body")</p>
+                    <a class="st-btn st-btn-primary studio-banner-action" href="/pricing/checkout">@L.Markup("studio.trial.subscribe")</a>
                 </div>
             }
             else
@@ -52,34 +52,33 @@
             <div class="st-card">
                 @if (Err is not null && StudioStoreCreate.Refusals.Contains(Err))
                 {
-                    <div class="st-chip st-chip-danger" style="margin-bottom:10px;">@if (Err == Services.Incubator.TenantFromAnalysisFactory.SlugFormat) { @L.Markup(StudioStoreCreate.MessageKey(Err), ACommerce.Kit.Tenants.StoreHostName.MaxLength) } else { @L.Markup(StudioStoreCreate.MessageKey(Err)) }</div>
+                    <div class="st-chip st-chip-danger studio-error-inline">@if (Err == Services.Incubator.TenantFromAnalysisFactory.SlugFormat) { @L.Markup(StudioStoreCreate.MessageKey(Err), ACommerce.Kit.Tenants.StoreHostName.MaxLength) } else { @L.Markup(StudioStoreCreate.MessageKey(Err)) }</div>
                 }
-                <form method="post" action="@StudioStoreCreate.Endpoint"
-                      style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
-                    <div class="st-field" style="margin:0;grid-column:1/-1;">
+                <form method="post" action="@StudioStoreCreate.Endpoint" class="studio-create-form">
+                    <div class="st-field studio-create-field-full">
                         <label class="st-label">@L.Markup("studio.create.field_name")</label>
                         <input class="st-input" name="name" required maxlength="60" value="@Name" />
                     </div>
-                    <div class="st-field" style="margin:0;">
+                    <div class="st-field studio-create-field">
                         <label class="st-label">@L.Markup("studio.create.field_slug")</label>
                         <input class="st-input" name="slug" required maxlength="53" dir="ltr" pattern="[a-z0-9](?:[a-z0-9]|-(?=[a-z0-9])){0,52}"
                                placeholder="my-store" value="@Slug" />
                     </div>
-                    <div class="st-field" style="margin:0;">
+                    <div class="st-field studio-create-field">
                         <label class="st-label">@L.Markup("studio.create.field_color")</label>
-                        <input class="st-input" type="color" name="color" required
-                               value="@(StudioStoreCreate.ColorValid(Color ?? "") ? Color : StudioStoreCreate.DefaultColor)" style="padding:4px;height:46px;" />
+                        <input class="st-input studio-create-color" type="color" name="color" required
+                               value="@(StudioStoreCreate.ColorValid(Color ?? "") ? Color : StudioStoreCreate.DefaultColor)" />
                     </div>
-                    <div class="st-field" style="margin:0;grid-column:1/-1;">
+                    <div class="st-field studio-create-field-full">
                         <label class="st-label">@L.Markup("studio.create.field_tagline")</label>
                         <input class="st-input" name="tagline" maxlength="120" value="@TagLine" />
                     </div>
-                    <div style="display:flex;gap:8px;grid-column:1/-1;">
+                    <div class="studio-create-actions">
                         <a class="st-btn st-btn-ghost" href="/studio">@L.Markup("admin.new.cancel")</a>
                         <button type="submit" class="st-btn st-btn-primary st-btn-block">@L.Markup("studio.create.submit")</button>
                     </div>
                 </form>
-                <p style="margin:10px 0 0;font-size:12px;color:var(--st-muted);">@L.Markup("studio.create.hint")</p>
+                <p class="studio-create-hint">@L.Markup("studio.create.hint")</p>
             </div>
             }
         }

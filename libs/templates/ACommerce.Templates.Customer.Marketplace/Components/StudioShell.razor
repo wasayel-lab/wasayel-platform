@@ -28,11 +28,6 @@
                     <a class="studio-nav-item @(Active == "home" ? "active" : "")" href="/studio">
                         <AcIcon Name="home" Size="18" /> @L.Markup("studio.nav.home")@((MarkupString)"\n                    ")
                     </a>
-                    @* ‏(‏2026-11-07، W13-1·٥ — ADR-049 §١) خَرَجَ مَدخَلُ «أَفكاري وتَحاليلي» (`/studio/ideas`): لا تَحليلَ في الرِحلَة. *@
-                    <a class="studio-nav-item @(Active == "stores" ? "active" : "")" href="/studio">
-                        <AcIcon Name="building" Size="18" /> @L.Markup("studio.nav.apps")@((MarkupString)"\n                    ")
-                    </a>
-
                     @* قِسمُ «إنشاء» ومَدخَلُه الوَحيدُ إلى صَفحَةِ الفِكرَة — لا يُرسَمانِ بِلا مُزَوِّدِ تَحليل، بِالبابِ الَّذي تَسأَلُه الصَفحَةُ نَفسُها
                        (‏2026-10-24، مُراجَعَةُ تَيّارِ S15 الجَولَة 2؛ القاعِدَة ١٢): قِسمٌ بِلا مَدخَلٍ عُنوانٌ لا يُفضي إلى شَيء.
                        و`@((MarkupString)"…")` المُلاصِقُ هُوَ الفَراغُ الَّذي كانَ قَبلَ القِسمِ بِحَرفِه — Razor يُسقِطُه عَلى حَدِّ الكُتلَة. *@
@@ -61,23 +56,21 @@
                 <div class="studio-sidebar-footer">
                     @if (limits is not null)
                     {
-                        <a href="/studio/billing" class="studio-nav-item" style="background:var(--st-sidebar-soft);">
-                            <span style="background:var(--st-primary);color:var(--ac-text-on-dark);border-radius:6px;
-                                         padding:2px 8px;font-size:11px;font-weight:800;">@limits.LabelAr</span>
-                            <span style="font-size:12px;color:#94a3b8;">@usageSummary</span>
+                        <a href="/studio/billing" class="studio-nav-item studio-sidebar-plan">
+                            <span class="studio-plan-badge">@limits.LabelAr</span>
+                            <span class="studio-usage-count">@usageSummary</span>
                         </a>
                     }
-                    <div style="display:flex;align-items:center;gap:10px;padding:8px 10px;">
-                        <div style="width:34px;height:34px;border-radius:50%;background:var(--st-primary);
-                                    display:grid;place-items:center;color:#fff;font-weight:700;">
+                    <div class="studio-user-row">
+                        <div class="studio-user-avatar">
                             @((Auth.UserName ?? L["studio.nav.avatar_fallback"]).FirstOrDefault())
                         </div>
-                        <div style="flex:1;min-width:0;">
-                            <div style="font-size:13px;color:var(--ac-text-on-dark);font-weight:600;">@Auth.UserName</div>
+                        <div class="studio-user-meta">
+                            <div class="studio-user-name">@Auth.UserName</div>
                         </div>
                     </div>
-                    <form method="post" action="/studio/logout">
-                        <button type="submit" class="studio-nav-item" style="width:100%;border:0;background:none;cursor:pointer;">
+                    <form method="post" action="/studio/logout" class="studio-logout-form">
+                        <button type="submit" class="studio-nav-item studio-logout-button">
                             <AcIcon Name="log-out" Size="18" /> @L.Markup("studio.nav.logout")@((MarkupString)"\n                        ")
                         </button>
                     </form>
