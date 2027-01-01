@@ -967,7 +967,7 @@ public class ModelUsageMeteringTests(ITestOutputHelper output)
 
     // ─── أَدَواتُ الفَحص ─────────────────────────────────────────────
 
-    private const string CallMarker = "_backend.CallAsync(";
+    private const string CallMarker = ".CallAsync(";
 
     private sealed record CallSite(string Where, string File, string Window);
 

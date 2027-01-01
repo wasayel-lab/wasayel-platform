@@ -38,12 +38,25 @@ public static class AgentBudgetCatalog
     // صَغيرَةٍ مِن سِعرِ كُلِّ باقَةٍ حَتّى لَو استَهلَكَ المُستَخدِمُ كُلَّ حُدودِها.
     public static readonly AgentBudgetLimits Spark = new(
         "spark",
-        SystemPromptChars: 8000, InputTokens: 3000, OutputTokens: 512,
-        UserMessageChars: 1500, EditChars: 50000,
-        MessagesPerDay: 20, MessagesPerWeek: 80, MessagesPerMonth: 240,
-        WorksPerDay: 30, WorksPerWeek: 120, WorksPerMonth: 360,
-        EditsPerDay: 12, EditsPerWeek: 48, EditsPerMonth: 150,
-        HistoryTurns: 8, HistoryChars: 6000, ToolChars: 700);
+        SystemPromptChars: 8000, InputTokens: 2200, OutputTokens: 384,
+        UserMessageChars: 700, EditChars: 15000,
+        MessagesPerDay: 8, MessagesPerWeek: 20, MessagesPerMonth: 35,
+        WorksPerDay: 4, WorksPerWeek: 10, WorksPerMonth: 18,
+        EditsPerDay: 3, EditsPerWeek: 8, EditsPerMonth: 14,
+        HistoryTurns: 4, HistoryChars: 2200, ToolChars: 400);
+
+    /// <summary>سَقفُ فَترَةِ التَجرِبَة المَجّانِيَّة — أَضيقُ ما يَكفي لِبِناءِ مَتجَرٍ
+    /// واحِدٍ وَتَجريدِ الوَكيلِ مَرّاتٍ مَعدودَة، فَلا يَستَنزِفُ مُختبِرٌ واحِدٌ
+    /// رَصيدَ النَماذِجِ المُشتَرَكَ. حِسابُ مُراجَعَةِ Google (<c>IsReviewAccount</c>)
+    /// مُستَثنى مِن <see cref="StudioTrialPolicy.InTrial"/> فَيَأخُذُ باقَتَه كامِلَةً.</summary>
+    public static readonly AgentBudgetLimits Trial = new(
+        "trial",
+        SystemPromptChars: 8000, InputTokens: 2200, OutputTokens: 384,
+        UserMessageChars: 700, EditChars: 15000,
+        MessagesPerDay: 8, MessagesPerWeek: 20, MessagesPerMonth: 35,
+        WorksPerDay: 4, WorksPerWeek: 10, WorksPerMonth: 18,
+        EditsPerDay: 3, EditsPerWeek: 8, EditsPerMonth: 14,
+        HistoryTurns: 4, HistoryChars: 2200, ToolChars: 400);
 
     public static readonly AgentBudgetLimits Lite = new(
         "lite",
@@ -83,6 +96,18 @@ public static class AgentBudgetCatalog
 
     public static AgentBudgetLimits For(string? tier)
         => tier is not null && All.TryGetValue(tier, out var found) ? found : Spark;
+
+    /// <summary>حُدودُ المستخدمِ الفِعليَّة: التَجرِبَةُ المَجّانِيَّةُ غَيرُ المَدفوعَةِ
+    /// تَأخُذُ <see cref="Trial"/> وَإِن كانَت باقَتُه المُختارَةُ أَعلى؛ والمُشترَكُ
+    /// أَو حِسابُ مُراجَعَةِ Google يَأخُذُ باقَتَه الفِعليَّة.</summary>
+    public static AgentBudgetLimits ForUser(StudioUser? user, DateTime nowUtc)
+    {
+        if (user is null) return Spark;
+        if (!StudioPlayEntitlement.HasActivePlay(user, nowUtc)
+            && StudioTrialPolicy.InTrial(user, nowUtc))
+            return Trial;
+        return For(StudioPlayEntitlement.EffectiveTier(user, nowUtc));
+    }
 
     public static int LimitFor(AgentBudgetLimits limits, AgentBudgetMeter meter, string window) => (meter, window) switch
     {

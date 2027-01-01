@@ -498,6 +498,38 @@ try
             backend.Endpoint,
             agentBackends.ModelFor(agentName),
             string.IsNullOrWhiteSpace(profile.ApiKey) ? "غَير مَضبوط" : "مَضبوط");
+
+        var routes = agentBackends.RoutesFor(agentName);
+        for (var i = 1; i < routes.Count; i++)
+        {
+            var route = routes[i];
+            app.Logger.LogInformation(
+                "[agent] {Agent}: fallback[{Index}] المُزَوِّد={Provider} · التَسميَة={Label} · "
+                + "العُنوان={Endpoint} · النَموذَج={Model} · المِفتاح={KeyState}",
+                agentName, i,
+                route.Profile.Provider,
+                route.Backend.ProviderName,
+                route.Backend.Endpoint,
+                route.Model,
+                string.IsNullOrWhiteSpace(route.Profile.ApiKey) ? "غَير مَضبوط" : "مَضبوط");
+        }
+
+        var reviewRoutes = agentBackends.RoutesFor(agentName, reviewLane: true);
+        if (routes.Count > 0 && reviewRoutes.Count > 0
+            && reviewRoutes[0].Profile != routes[0].Profile)
+        {
+            var route = reviewRoutes[0];
+            app.Logger.LogInformation(
+                "[agent] {Agent}: المُراجِع المُزَوِّد={Provider} · التَسميَة={Label} · "
+                + "العُنوان={Endpoint} · النَموذَج={Model} · المِفتاح={KeyState} · وِجهاتٌ={Routes}",
+                agentName,
+                route.Profile.Provider,
+                route.Backend.ProviderName,
+                route.Backend.Endpoint,
+                route.Model,
+                string.IsNullOrWhiteSpace(route.Profile.ApiKey) ? "غَير مَضبوط" : "مَضبوط",
+                reviewRoutes.Count);
+        }
     }
 
     // ‏(‏2026-11-07، الموجَة ١٣ W13-1·٥ — ADR-049) خَرَجَ مِن هُنا سَطرُ `[studio] analysis_door=` — التَحليلُ لَيسَ في رِحلَةِ رائِدِ الأَعمال،

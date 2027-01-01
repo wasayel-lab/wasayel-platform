@@ -42,6 +42,7 @@ public sealed class AgentToolCall
 // ─── الخِدمَة ────────────────────────────────────────────────────────────
 public sealed class AgentService
 {
+    private readonly IAgentBackendProvider _agents;
     private readonly IAgentBackend _backend;
     private readonly string _model;
     private readonly IDocumentStore _store;
@@ -53,6 +54,7 @@ public sealed class AgentService
     public AgentService(IDocumentStore store, IAgentBackendProvider agents,
         Services.Incubator.StudioAgentSwitch? agentSwitch = null)
     {
+        _agents  = agents;
         _backend = agents.For(AgentNames.Studio);
         _model   = agents.ModelFor(AgentNames.Studio);
         _store   = store;
@@ -66,7 +68,8 @@ public sealed class AgentService
 
     public string ProviderName => _backend.ProviderName;
     public string ModelName    => _model;
-    public bool IsConfigured   => _backend.IsConfigured;
+    public bool IsConfigured   => _agents.RoutesFor(AgentNames.Studio)
+        .Any(r => r.Backend.IsConfigured);
 
     /// <summary>مُعَرِّف جَلسَة المُحادَثَة لِنِطاق مُعَيَّن. لِلادمن: جَلسَة
     /// مُشتَرَكَة (تَوافُق رَجعيّ). لِرائِد الأَعمال: جَلسَة لِكُلّ مُستَخدِم
@@ -179,7 +182,9 @@ public sealed class AgentService
     private async Task CallBackendAsync(AgentSession session, CancellationToken ct)
     {
         if (!Enabled) return;   // ‏W13-1·٦ — لا نِداءَ نَموذَجٍ والمِفتاحُ مُطفَأ، أَيّاً كانَ المُنادي.
-        if (!_backend.IsConfigured)
+        var ownerId = UserIdFromSessionId(session.Id);
+        var routes = await RoutesForAsync(ownerId, ct);
+        if (routes.Count == 0)
         {
             session.Turns.Add(new AgentTurn
             {
@@ -191,7 +196,6 @@ public sealed class AgentService
             return;
         }
 
-        var ownerId = UserIdFromSessionId(session.Id);
         var budgetLimits = Services.Incubator.AgentBudgetCatalog.Scale;
         if (ownerId is Guid uid)
         {
@@ -236,36 +240,16 @@ public sealed class AgentService
             request = request with { MaxTokens = budgetLimits.OutputTokens };
 
         // ‏(‏2026-11-12، W13-6·١٥ — ADR-051 §١٩): النِداءُ مَعدودٌ عَلى المَنَصَّة — وَكيلُ التَصميمِ يَعمَلُ عَلى مُستَوى المَنَصَّةِ لا لِمَتجَر.
-        var resp = await _backend.CallAsync(ModelCalls.Platform(), request, ct);
+        // سِلسِلَةُ وِجهاتٍ: يُجرَّبُ الأَوَّلُ فَإِن فَشِلَ أَوِ استُنزِفَت حِصَّتُه مَرَّ إِلى التالي،
+        // وَكُلُّ مُحاوَلَةٍ تُقاسُ عَلى حِدَتِها بِمُزَوِّدِها وَنَموذَجِها الفِعليَّين.
+        var resp = await CallRoutesAsync(ownerId, request, routes, ct);
 
-        // ─── سَطرُ القياس — قَبلَ فَرعِ الخَطَأ ────────────────────
-        // مُحادَثَةُ الوَكيلِ هي المُنفِقُ الوَحيدُ المُثَبَّتُ بِلا
-        // بَوّابَةِ حِصَّةٍ في `LanguageModelQuotaGateTests.PinnedUngated`
-        // — «لا حَدَّ لِرَسائِلِ الوَكيلِ في `TierLimits` ولا في أَيّ
-        // وَثيقَة». وهذا السَطرُ **لا يُغلِقُ** ذلك البابَ (الرَقَمُ ما
-        // زالَ مِن حَقِّ المالِكِ أَن يَقولَه، والقاعِدَةُ ١٦ قائِمَة)
-        // — لكِنَّه يَجعَلُ ما يَخرُجُ مِنه **مَقيساً**: البابُ
-        // المَفتوحُ الَّذي يُقاسُ خَرجُه يُغلَقُ يَوماً بِرَقَمٍ
-        // مَقروءٍ لا بِتَخمين.
-        //
-        // ونَفسُ إيجارِ الجَلسَة (`_admin`) ومُستَخدِمُها المُشتَقُّ
-        // مِن مُعَرِّفِها — لا مَصدَرَ ثانٍ.
-        //
-        // ‏2026-10-25 (تَدقيقُ الإطلاق، W8-3؛ يُلحَقُ ولا يُعادُ حَرفٌ فَوقَه): أُغلِقَ البابُ بِلا رَقَم — `/studio/agent` لِمُشرِفِ
-        // المَنَصَّةِ وَحدَه (`StudioAgentDoor.Opens`)، و`PinnedUngated` فارِغَة. والسَطرُ يَقيسُ كَما كان.
-        await new Services.Incubator.StudioTierService(_store).RecordModelCallAsync(
-            Services.Metering.ModelCallRecord.For(
-                AdminTenant, UserIdFromSessionId(session.Id),
-                _backend.ProviderName, _model,
-                Services.Metering.ModelCallOperation.Build, resp.Usage,
-                resp.Error is null), ct);
-
-        if (resp.Error is not null)
+        if (resp is null || resp.Error is not null)
         {
             session.Turns.Add(new AgentTurn
             {
                 Role = "assistant",
-                Text = "⚠️ " + resp.Error
+                Text = "⚠️ " + (resp?.Error ?? "فَشِلَ نِداءُ النَموذَج.")
             });
             session.Turns = Services.Incubator.AgentBudgetPolicy.CompactTurns(
                 session.Turns, budgetLimits.HistoryTurns, budgetLimits.HistoryChars);
@@ -287,6 +271,64 @@ public sealed class AgentService
         });
         session.Turns = Services.Incubator.AgentBudgetPolicy.CompactTurns(
             session.Turns, budgetLimits.HistoryTurns, budgetLimits.HistoryChars);
+    }
+
+    private async Task<IReadOnlyList<AgentBackendRoute>> RoutesForAsync(
+        Guid? ownerId, CancellationToken ct)
+    {
+        var reviewLane = await IsReviewAccountAsync(ownerId, ct);
+        return _agents.RoutesFor(AgentNames.Studio, reviewLane)
+            .Where(r => r.Backend.IsConfigured)
+            .ToList();
+    }
+
+    private async Task<AgentBackendResponse?> CallRoutesAsync(
+        Guid? ownerId,
+        AgentRequest request,
+        IReadOnlyList<AgentBackendRoute> routes,
+        CancellationToken ct)
+    {
+        AgentBackendResponse? resp = null;
+        foreach (var route in routes)
+        {
+            var attempt = request with { Model = route.Model };
+            var attemptResp = await route.Backend.CallAsync(ModelCalls.Platform(), attempt, ct);
+
+            // ─── سَطرُ القياس — قَبلَ فَرعِ الخَطَأ ────────────────────
+            // مُحادَثَةُ الوَكيلِ هي المُنفِقُ الوَحيدُ المُثَبَّتُ بِلا
+            // بَوّابَةِ حِصَّةٍ في `LanguageModelQuotaGateTests.PinnedUngated`
+            // — «لا حَدَّ لِرَسائِلِ الوَكيلِ في `TierLimits` ولا في أَيّ
+            // وَثيقَة». وهذا السَطرُ **لا يُغلِقُ** ذلك البابَ (الرَقَمُ ما
+            // زالَ مِن حَقِّ المالِكِ أَن يَقولَه، والقاعِدَةُ ١٦ قائِمَة)
+            // — لكِنَّه يَجعَلُ ما يَخرُجُ مِنه **مَقيساً**: البابُ
+            // المَفتوحُ الَّذي يُقاسُ خَرجُه يُغلَقُ يَوماً بِرَقَمٍ
+            // مَقروءٍ لا بِتَخمين.
+            //
+            // ونَفسُ إيجارِ الجَلسَة (`_admin`) ومُستَخدِمُها المُشتَقُّ
+            // مِن مُعَرِّفِها — لا مَصدَرَ ثانٍ.
+            //
+            // ‏2026-10-25 (تَدقيقُ الإطلاق، W8-3؛ يُلحَقُ ولا يُعادُ حَرفٌ فَوقَه): أُغلِقَ البابُ بِلا رَقَم — `/studio/agent` لِمُشرِفِ
+            // المَنَصَّةِ وَحدَه (`StudioAgentDoor.Opens`)، و`PinnedUngated` فارِغَة. والسَطرُ يَقيسُ كَما كان.
+            await new Services.Incubator.StudioTierService(_store).RecordModelCallAsync(
+                Services.Metering.ModelCallRecord.For(
+                    AdminTenant, ownerId,
+                    route.Backend.ProviderName, route.Model,
+                    Services.Metering.ModelCallOperation.Build, attemptResp.Usage,
+                    attemptResp.Error is null), ct);
+
+            resp = attemptResp;
+            if (attemptResp.Error is null) break;
+            if (ct.IsCancellationRequested) break;
+        }
+        return resp;
+    }
+
+    private async Task<bool> IsReviewAccountAsync(Guid? ownerId, CancellationToken ct)
+    {
+        if (ownerId is not Guid uid || _store is null) return false;
+        await using var qs = _store.QuerySession(Services.Incubator.StudioAuth.Tenant);
+        var user = await qs.LoadAsync<Services.Incubator.StudioUser>(uid, ct);
+        return Services.Incubator.StudioPlayEntitlement.IsReview(user);
     }
 
     private async Task<string> BuildTenantSnapshotAsync(Guid? ownerId, CancellationToken ct)

@@ -367,9 +367,11 @@ public class LanguageModelQuotaGateTests
         Assert.False(string.IsNullOrEmpty(body), "أَداة عَمياء: لا جِسمَ لِـ CallBackendAsync.");
         var reserveAt = body.IndexOf(CustomerAgentGate, StringComparison.Ordinal);
         var refuseAt = body.IndexOf("if (!reservation.Allowed)", StringComparison.Ordinal);
-        var spendAt = body.IndexOf("_backend.CallAsync(", StringComparison.Ordinal);
+        var spendAt = body.IndexOf("CallRoutesAsync(", StringComparison.Ordinal);
         Assert.True(reserveAt > 0 && refuseAt > reserveAt && spendAt > refuseAt,
             $"الحَجز@{reserveAt} · الرَفض@{refuseAt} · النِداء@{spendAt}");
+        var routesBody = MethodBodyIn(path, "CallRoutesAsync");
+        Assert.Contains(".CallAsync(", routesBody, StringComparison.Ordinal);
 
         foreach (var asker in new[] { "AskAsync", "ContinueAfterToolAsync" })
         {
@@ -460,6 +462,7 @@ public class LanguageModelQuotaGateTests
         // ─── ‏2026-10-25 (W8-3): كانَ «مَفتوحٌ ومُعلَن» — صارَ سُلطَةَ المالِك حَتّى رَقَمِ الرَسائِل ──
         new("libs/templates/ACommerce.Templates.Customer.Marketplace/Components/Pages/StudioAgent.razor",
             CustomerAgentGate),
+        new("/api/mobile/agent/send", CustomerAgentGate),
     };
 
     /// <summary><b>الجَردُ يُطابِقُ الواقِعَ حَرفاً</b> — لا مَدخَلَ
@@ -506,7 +509,8 @@ public class LanguageModelQuotaGateTests
 
     private static bool CallsCustomerAgent(string body)
         => body.Contains("Agent.AskAsync(", StringComparison.Ordinal)
-           || body.Contains("Agent.ContinueAfterToolAsync(", StringComparison.Ordinal);
+           || body.Contains("Agent.ContinueAfterToolAsync(", StringComparison.Ordinal)
+           || body.Contains("AgentAskAsync(", StringComparison.Ordinal);
 
     // ─── ٦. الأَدَوات ─────────────────────────────────────────────────
 

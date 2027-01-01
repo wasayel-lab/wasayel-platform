@@ -46,6 +46,14 @@ public sealed record AgentProfile(
     string? Model,
     string? ProviderLabel);
 
+/// <summary>وِجهَةُ نِداءٍ واحِدَة: مِلَفُّها وَخَلفِيَّتُها وَنَموذَجُها. تَتَرَتَّبُ
+/// الوِجهاتُ في <see cref="IAgentBackendProvider.RoutesFor"/> فَتُجرَّبُ بِالتَرتيب
+/// حَتّى تَنجَحَ واحِدَةٌ — فَلا يوقِفُ استِنزافُ حِصَّةِ مُزَوِّدٍ الوَكيلَ كُلَّه.</summary>
+public sealed record AgentBackendRoute(
+    AgentProfile Profile,
+    IAgentBackend Backend,
+    string Model);
+
 /// <summary>
 /// قاعِدَة السُقوط الوَحيدَة في المِنَصَّة لِإعدادات الوُكَلاء:
 /// <code>Agents:{Name}:{Key}  ←  Agent:{Key} (القَديم)  ←  مُتَغَيِّر البيئَة</code>
@@ -70,15 +78,97 @@ public static class AgentProfileResolver
         // مُسَمّى أَوَّلاً، ثُمّ المِفتاح القَديم المُشتَرَك.
         string? Read(string key) => FirstSet(cfg[$"Agents:{agentName}:{key}"], cfg[$"Agent:{key}"]);
 
-        var provider = (Read("Provider") ?? "anthropic").Trim().ToLowerInvariant();
+        return ResolveSection(agentName, Read, env);
+    }
+
+    /// <summary>سِلسِلَةُ الوِجهاتِ المَرتَّبَة لِوَكيل: الأَساسِيَّة ثُمَّ
+    /// <c>Agents:{Name}:Fallbacks:{i}:*</c> بِتَرتيبٍ عَدَديّ. وَإِذا كانَ
+    /// <paramref name="reviewLane"/> صَحيحاً رُتِّبَت وِجهاتُ
+    /// <c>Agents:{Name}:Reviewer:*</c> أَوَّلاً (إِن وُجِدَت) ثُمَّ السِلسِلَةُ
+    /// العامَّة كَخَطٍّ أَخير.</summary>
+    public static IReadOnlyList<AgentProfile> ResolveChain(
+        IConfiguration cfg, string agentName, bool reviewLane = false,
+        Func<string, string?>? env = null)
+    {
+        ArgumentNullException.ThrowIfNull(cfg);
+        if (string.IsNullOrWhiteSpace(agentName))
+            throw new ArgumentException("اسم الوَكيل مَطلوب.", nameof(agentName));
+
+        env ??= Environment.GetEnvironmentVariable;
+
+        var main = new List<AgentProfile> { Resolve(cfg, agentName, env) };
+        AddFallbacks(main, cfg, env, $"Agents:{agentName}:Fallbacks");
+
+        if (!reviewLane)
+            return Distinct(main);
+
+        var reviewerPrimary = ReadSectionProfile(cfg, env, $"Agents:{agentName}:Reviewer", agentName);
+        if (reviewerPrimary is null)
+            return Distinct(main);
+
+        var reviewer = new List<AgentProfile> { reviewerPrimary };
+        AddFallbacks(reviewer, cfg, env, $"Agents:{agentName}:Reviewer:Fallbacks");
+        reviewer.AddRange(main);
+        return Distinct(reviewer);
+    }
+
+    private static AgentProfile ResolveSection(
+        string agentName, Func<string, string?> read, Func<string, string?> env)
+    {
+        var provider = (read("Provider") ?? "anthropic").Trim().ToLowerInvariant();
 
         return new AgentProfile(
             Name:          agentName,
             Provider:      provider,
-            BaseUrl:       Read("BaseUrl"),
-            ApiKey:        Read("ApiKey") ?? EnvApiKey(provider, env) ?? "",
-            Model:         Read("Model"),
-            ProviderLabel: Read("ProviderLabel"));
+            BaseUrl:       read("BaseUrl"),
+            ApiKey:        read("ApiKey") ?? EnvApiKey(provider, env) ?? "",
+            Model:         read("Model"),
+            ProviderLabel: read("ProviderLabel"));
+    }
+
+    private static void AddFallbacks(
+        List<AgentProfile> list, IConfiguration cfg, Func<string, string?> env, string section)
+    {
+        var children = cfg.GetSection(section).GetChildren()
+            .Select(c => (Child: c, Index: int.TryParse(c.Key, out var i) ? i : int.MaxValue))
+            .OrderBy(x => x.Index)
+            .ThenBy(x => x.Child.Key, StringComparer.Ordinal)
+            .ToList();
+
+        foreach (var (child, _) in children)
+        {
+            if (!child.GetChildren().Any()) continue;
+            var prefix = $"{section}:{child.Key}";
+            var profile = ReadSectionProfile(cfg, env, prefix, string.Empty);
+            if (profile is not null) list.Add(profile);
+        }
+    }
+
+    private static AgentProfile? ReadSectionProfile(
+        IConfiguration cfg, Func<string, string?> env, string prefix, string fallbackName)
+    {
+        var section = cfg.GetSection(prefix);
+        if (!section.GetChildren().Any()) return null;
+
+        string? Read(string key) => FirstSet(section[key], null);
+        var hasAny = section.GetChildren().Any(c => !string.IsNullOrWhiteSpace(c.Value));
+        if (!hasAny) return null;
+
+        var provider = (Read("Provider") ?? "anthropic").Trim().ToLowerInvariant();
+        var profileName = fallbackName.Length > 0 ? fallbackName : prefix;
+        return ResolveSection(profileName, Read, env);
+    }
+
+    private static IReadOnlyList<AgentProfile> Distinct(List<AgentProfile> profiles)
+    {
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var result = new List<AgentProfile>(profiles.Count);
+        foreach (var p in profiles)
+        {
+            var key = string.Join('\u001f', p.Provider, p.BaseUrl ?? "", p.ApiKey, p.Model ?? "", p.ProviderLabel ?? "");
+            if (seen.Add(key)) result.Add(p);
+        }
+        return result;
     }
 
     /// <summary>سُقوط مُتَغَيِّرات البيئَة — هو نَفسُه الَّذي كانَ داخِل كُلّ
@@ -115,6 +205,18 @@ public interface IAgentBackendProvider
 
     /// <summary>النَموذج الفِعليّ: نَموذج المِلَفّ، وإن غابَ فافتِراضيّ الخَلفيَّة.</summary>
     string ModelFor(string agentName);
+
+    /// <summary>سِلسِلَةُ الوِجهاتِ المَرتَّبَة (الأَساسِيَّة ثُمَّ البَدائِل).
+    /// الافتِراضِيّ وِجهَةٌ واحِدَة حَتّى لا تَنكَسِرَ المُزَوِّداتُ البَسيطَة
+    /// وَالمُحاكياتُ في الاختِبارات.</summary>
+    IReadOnlyList<AgentBackendRoute> RoutesFor(string agentName, bool reviewLane = false)
+        => new[]
+        {
+            new AgentBackendRoute(
+                ProfileFor(agentName),
+                For(agentName),
+                ModelFor(agentName)),
+        };
 }
 
 /// <inheritdoc cref="IAgentBackendProvider"/>
@@ -125,6 +227,7 @@ public sealed class AgentBackendProvider : IAgentBackendProvider
     private readonly ConcurrentDictionary<string, AgentProfile> _profiles =
         new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentDictionary<BackendKey, IAgentBackend> _backends = new();
+    private readonly ConcurrentDictionary<RouteKey, IReadOnlyList<AgentBackendRoute>> _routes = new();
 
     /// <summary>‏(‏2026-11-12، الموجَة ١٣ W13-6·١٥ — ADR-051 §١٩؛ التَصميم §6.1) <b>والعَميلُ يُعطى لِكُلِّ خَلفِيَّة</b>: <paramref name="http"/> مِن الحاوِيَة
     /// (<c>AddProviderHttp&lt;IAgentBackend&gt;</c> في القالِب) — كانَت كُلُّ خَلفِيَّةٍ تَبني عَميلَها بِـ<c>new</c> فَلا يَمُرُّ نِداؤُها بِالمُستَدعي المَعدود.</summary>
@@ -138,13 +241,30 @@ public sealed class AgentBackendProvider : IAgentBackendProvider
         => _profiles.GetOrAdd(agentName, n => AgentProfileResolver.Resolve(_cfg, n));
 
     public IAgentBackend For(string agentName)
-    {
-        var profile = ProfileFor(agentName);
-        return _backends.GetOrAdd(BackendKey.From(profile), _ => AgentBackendFactory.Create(_http, profile));
-    }
+        => BackendFor(ProfileFor(agentName));
 
     public string ModelFor(string agentName)
         => ProfileFor(agentName).Model ?? For(agentName).DefaultModel;
+
+    public IReadOnlyList<AgentBackendRoute> RoutesFor(string agentName, bool reviewLane = false)
+        => _routes.GetOrAdd(new RouteKey(agentName, reviewLane), k =>
+        {
+            var profiles = AgentProfileResolver.ResolveChain(_cfg, k.AgentName, k.ReviewLane);
+            var routes = new List<AgentBackendRoute>(profiles.Count);
+            foreach (var profile in profiles)
+            {
+                var backend = BackendFor(profile);
+                routes.Add(new AgentBackendRoute(
+                    profile,
+                    backend,
+                    profile.Model ?? backend.DefaultModel));
+            }
+            return routes;
+        });
+
+    private IAgentBackend BackendFor(AgentProfile profile)
+        => _backends.GetOrAdd(BackendKey.From(profile),
+            _ => AgentBackendFactory.Create(_http, profile));
 
     /// <summary>
     /// هُوِيَّة الخَلفيَّة — ما يُغَيِّر **الاتِّصال** فَقَط. النَموذج ليس
@@ -159,4 +279,6 @@ public sealed class AgentBackendProvider : IAgentBackendProvider
         public static BackendKey From(AgentProfile p)
             => new(p.Provider, p.BaseUrl, p.ApiKey, p.ProviderLabel);
     }
+
+    private sealed record RouteKey(string AgentName, bool ReviewLane);
 }

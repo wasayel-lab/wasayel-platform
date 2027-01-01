@@ -453,7 +453,7 @@ public sealed class StudioTierService
         var user = await qs.LoadAsync<StudioUser>(uid, ct);
         if (user is null) return new(true, 0, AgentBudgetCatalog.Spark.MessagesPerDay, null);
         AgentBudgetPolicy.ApplyWindowRollover(user, DateTime.UtcNow);
-        var limits = AgentBudgetCatalog.For(StudioPlayEntitlement.EffectiveTier(user, DateTime.UtcNow));
+        var limits = AgentBudgetCatalog.ForUser(user, DateTime.UtcNow);
         var refused = AgentBudgetPolicy.Refusal(user, limits, AgentBudgetMeter.Messages);
         return refused is null
             ? new(true,
@@ -466,7 +466,7 @@ public sealed class StudioTierService
     {
         await using var qs = _store.QuerySession(StudioAuth.Tenant);
         var user = await qs.LoadAsync<StudioUser>(uid, ct);
-        return AgentBudgetCatalog.For(StudioPlayEntitlement.EffectiveTier(user, DateTime.UtcNow));
+        return AgentBudgetCatalog.ForUser(user, DateTime.UtcNow);
     }
 
     public Task<AgentBudgetReservation> ReserveAgentAsync(Guid uid, AgentBudgetMeter meter, CancellationToken ct = default)
@@ -486,7 +486,7 @@ public sealed class StudioTierService
         await ACommerce.Kit.Auth.Server.AccountWrites.UpdateAsync<StudioUser>(_store, StudioAuth.Tenant, uid, u =>
         {
             AgentBudgetPolicy.ApplyWindowRollover(u, now);
-            var limits = AgentBudgetCatalog.For(StudioPlayEntitlement.EffectiveTier(u, now));
+            var limits = AgentBudgetCatalog.ForUser(u, now);
             var refused = AgentBudgetPolicy.TrySpend(u, limits, meters);
             if (refused is not null)
             {
@@ -556,7 +556,7 @@ public sealed class StudioTierService
 
             if (countAgentWork)
             {
-                var refused = AgentBudgetPolicy.TrySpend(user, AgentBudgetCatalog.For(StudioPlayEntitlement.EffectiveTier(user, DateTime.UtcNow)), [AgentBudgetMeter.Works]);
+                var refused = AgentBudgetPolicy.TrySpend(user, AgentBudgetCatalog.ForUser(user, DateTime.UtcNow), [AgentBudgetMeter.Works]);
                 if (refused is not null)
                     return new(StoreBirthOutcome.WorkBudgetReached, new(false, 0, 0, null), refused);
             }
