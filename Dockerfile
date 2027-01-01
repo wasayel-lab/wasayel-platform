@@ -192,6 +192,11 @@ FROM mcr.microsoft.com/dotnet/aspnet:10.0.14 AS runtime
 WORKDIR /app
 COPY --from=build /publish ./
 
+# الحاوِيَةُ لا تَعملُ بِـroot: مُستَخدِمُ «app» في صورَة aspnet الرَسميَّة يَملِكُ /app ومُجَلَّدَ الرَفعِ المَحَلِّيّ.
+RUN mkdir -p /app/wwwroot/uploads \
+    && chown -R app:app /app
+USER app
+
 # Hugging Face Spaces يَتَوَقَّع المَنفَذ 7860.
 ENV ASPNETCORE_URLS=http://+:7860
 ENV ASPNETCORE_ENVIRONMENT=Production

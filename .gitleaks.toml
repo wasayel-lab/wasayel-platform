@@ -1,0 +1,24 @@
+# gitleaks configuration for Wasayel.
+#
+# Default rules stay enabled for every file and every commit. The allowlist
+# below names only the exact synthetic values used as test fixtures, never a
+# path or a rule: a real credential added beside a fixture is still reported.
+
+title = "Wasayel secret scan"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Exact synthetic fixture values already reviewed in tests"
+regexTarget = "secret"
+regexes = [
+  '''sk_test_5cD409HqwpoOIDjqOPJPd''',
+  '''sk_live_9f3b7c2d41aa58e6''',
+  '''sk_prod_9f3b7c2d41aa58e6''',
+  '''sk_test_9f3b7c2d41aa58e6''',
+  '''AKIACHARACTERIZATION''',
+  '''xkeysib-characterization-0''',
+  '''0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef''',
+  '''dGhlIHNhbXBsZSBub25jZQ==''',
+]

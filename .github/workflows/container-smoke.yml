@@ -1,0 +1,131 @@
+name: Container smoke
+
+# Builds the production Dockerfile on every change, then boots the resulting
+# image in Production against a throwaway Postgres service. Verifies the pinned
+# runtime, non-root runtime user, writable local uploads, build stamp, health
+# and readiness endpoints, homepage, and graceful SIGTERM shutdown.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: container-smoke-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  container-smoke:
+    name: Image smoke (non-root, health, graceful stop)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16.13
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: wasayel_smoke
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Write the build stamp
+        run: |
+          set -euo pipefail
+          rev="${GITHUB_SHA}"
+          case "$rev" in
+            *[!0-9a-f]*|"") echo "::error::GITHUB_SHA is not lowercase hexadecimal"; exit 1 ;;
+          esac
+          [ "${#rev}" -eq 40 ] || { echo "::error::GITHUB_SHA is not a 40-character revision"; exit 1; }
+          printf '%s\n' "$rev" > .source-revision
+          echo "[container-smoke] stamp=$rev"
+
+      - name: Build production image
+        run: docker build --tag wasayel-platform:smoke .
+
+      - name: Verify runtime pin, non-root user, and writable uploads
+        run: |
+          set -euo pipefail
+          expected="$(sed -nE 's#^FROM mcr\.microsoft\.com/dotnet/aspnet:([^[:space:]]+) AS runtime$#\1#p' Dockerfile)"
+          [ -n "$expected" ] || { echo "::error::cannot read the pinned aspnet tag from Dockerfile"; exit 1; }
+          docker run --rm --entrypoint dotnet wasayel-platform:smoke --list-runtimes | tee "$RUNNER_TEMP/runtimes.txt"
+          grep -F "Microsoft.AspNetCore.App ${expected} [" "$RUNNER_TEMP/runtimes.txt"
+          docker run --rm --entrypoint sh wasayel-platform:smoke -c '
+            set -eu
+            uid="$(id -u)"
+            [ "$uid" -ne 0 ] || { echo "container runs as root" >&2; exit 1; }
+            [ -w /app/wwwroot/uploads ] || { echo "/app/wwwroot/uploads is not writable by uid $uid" >&2; exit 1; }
+            echo "[container-smoke] uid=$uid user=$(id -un) uploads=writable"
+          '
+
+      - name: Boot in Production and check health, readiness, and homepage
+        run: |
+          set -euo pipefail
+          docker run --detach \
+            --name wasayel-smoke \
+            --network host \
+            --env ASPNETCORE_ENVIRONMENT=Production \
+            --env "ConnectionStrings__Postgres=Host=127.0.0.1;Port=5432;Database=wasayel_smoke;Username=postgres;Password=postgres" \
+            --env "ACOMMERCE_AUTH_SECRET=$(openssl rand -hex 32)" \
+            --env "Providers__Kek__v1=$(openssl rand -base64 32)" \
+            wasayel-platform:smoke >/dev/null
+
+          ready=0
+          for i in $(seq 1 120); do
+            if ! docker inspect --format '{{.State.Running}}' wasayel-smoke | grep -q true; then
+              echo "::error::container exited before becoming ready (code $(docker inspect --format '{{.State.ExitCode}}' wasayel-smoke))"
+              docker logs wasayel-smoke
+              exit 1
+            fi
+            code="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:7860/health/ready || true)"
+            if [ "$code" = "200" ]; then ready=1; break; fi
+            sleep 2
+          done
+          [ "$ready" = 1 ] || {
+            echo "::error::/health/ready did not answer 200 within 240s"
+            docker logs wasayel-smoke
+            exit 1
+          }
+
+          curl -fsS http://127.0.0.1:7860/health | tee "$RUNNER_TEMP/health.json"
+          grep -F "\"commit\":\"${GITHUB_SHA}\"" "$RUNNER_TEMP/health.json"
+          curl -fsS http://127.0.0.1:7860/health/ready | tee "$RUNNER_TEMP/ready.json"
+          grep -F '"ready":true' "$RUNNER_TEMP/ready.json"
+          home_status="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:7860/)"
+          [ "$home_status" = "200" ] || { echo "::error::GET / returned $home_status; expected 200"; exit 1; }
+          echo "[container-smoke] health stamp, readiness, and homepage verified"
+
+      - name: Graceful shutdown must exit 0
+        run: |
+          set -euo pipefail
+          started="$(date +%s)"
+          docker stop --time 30 wasayel-smoke >/dev/null
+          elapsed="$(( $(date +%s) - started ))"
+          code="$(docker inspect --format '{{.State.ExitCode}}' wasayel-smoke)"
+          docker logs wasayel-smoke > "$RUNNER_TEMP/container.log" 2>&1 || true
+          echo "[container-smoke] docker stop exit=$code after ${elapsed}s"
+          if [ "$code" != "0" ]; then
+            echo "::error::container exited $code on docker stop; expected 0"
+            tail -80 "$RUNNER_TEMP/container.log"
+            exit 1
+          fi
+          grep -F 'Application is shutting down' "$RUNNER_TEMP/container.log" || {
+            echo "::error::graceful shutdown log line is missing"
+            tail -80 "$RUNNER_TEMP/container.log"
+            exit 1
+          }
+
+      - name: Remove smoke container
+        if: always()
+        run: docker rm -f wasayel-smoke >/dev/null 2>&1 || true
