@@ -36,10 +36,12 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.credentials.ClearCredentialStateRequest;
 import androidx.credentials.CredentialManager;
 import androidx.credentials.CredentialManagerCallback;
 import androidx.credentials.GetCredentialRequest;
 import androidx.credentials.GetCredentialResponse;
+import androidx.credentials.exceptions.ClearCredentialException;
 import androidx.credentials.exceptions.GetCredentialException;
 
 import com.android.billingclient.api.AcknowledgePurchaseParams;
@@ -86,6 +88,7 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener {
     private JSONArray storesCache;
     private JSONArray plansCache;
     private int tab = TAB_AGENT;
+    private int sessionEpoch = 0;
     private FrameLayout contentBox;
     private final LinearLayout[] navItems = new LinearLayout[3];
     private final ImageView[] navIcons = new ImageView[3];
@@ -164,10 +167,15 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener {
     }
 
     private void apiCall(boolean post, String path, JSONObject body, ApiCallback cb) {
+        final String callToken = token;
+        final int callEpoch = sessionEpoch;
         io.execute(() -> {
             try {
-                JSONObject res = post ? api.post(path, body, token) : api.get(path, token);
-                main.post(() -> cb.ok(res));
+                JSONObject res = post ? api.post(path, body, callToken) : api.get(path, callToken);
+                main.post(() -> {
+                    if (callEpoch != sessionEpoch || !callToken.equals(token)) return;
+                    cb.ok(res);
+                });
             } catch (ApiClient.ApiException e) {
                 String msg = e.getMessage();
                 if (e.details != null) {
@@ -185,10 +193,16 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener {
                     else if ("rate_limited".equals(reason)) msg = "محاولات كثيرة، انتظر قليلاً ثم حاول مرة أخرى";
                     else if ("password_login_unavailable".equals(reason)) msg = "الدخول بكلمة المرور غير مفعّل على الخادم";
                 }
-                String finalMsg = msg;
-                main.post(() -> cb.error(finalMsg));
+                String finalMsg = ErrorText.clean(msg, ErrorText.GENERIC);
+                main.post(() -> {
+                    if (callEpoch != sessionEpoch || !callToken.equals(token)) return;
+                    cb.error(finalMsg);
+                });
             } catch (Exception e) {
-                main.post(() -> cb.error("تعذّر الاتصال بالخادم. تحقق من الإنترنت وحاول مرة أخرى."));
+                main.post(() -> {
+                    if (callEpoch != sessionEpoch || !callToken.equals(token)) return;
+                    cb.error(ErrorText.NETWORK);
+                });
             }
         });
     }
@@ -572,6 +586,11 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener {
     }
 
     private void acceptAuth(JSONObject json) {
+        sessionEpoch++;
+        me = null;
+        storesCache = null;
+        plansCache = null;
+        pendingProductId = null;
         token = Json.str(json, "token");
         playAccountId = Json.str(json, "play_account_id");
         googlePicture = Json.str(json, "picture_url");
@@ -580,6 +599,8 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener {
                 .putString("play_account_id", playAccountId)
                 .putString("picture_url", googlePicture)
                 .putString("full_name", Json.str(json, "full_name"))
+                .remove("verified_purchase_token")
+                .remove("last_play_check")
                 .apply();
         if (Json.bool(json, true, "consented")) {
             loadMe();
@@ -718,9 +739,37 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener {
     }
 
     private void clearSessionAndLogin() {
+        sessionEpoch++;
         token = "";
         me = null;
-        prefs.edit().remove("token").apply();
+        playAccountId = "";
+        googlePicture = "";
+        storesCache = null;
+        plansCache = null;
+        pendingProductId = null;
+        contentBox = null;
+        tab = TAB_AGENT;
+        for (int i = 0; i < navItems.length; i++) {
+            navItems[i] = null;
+            navIcons[i] = null;
+            navLabels[i] = null;
+        }
+        prefs.edit()
+                .remove("token")
+                .remove("play_account_id")
+                .remove("picture_url")
+                .remove("full_name")
+                .remove("verified_purchase_token")
+                .remove("last_play_check")
+                .apply();
+        try {
+            CredentialManager manager = CredentialManager.create(this);
+            manager.clearCredentialStateAsync(new ClearCredentialStateRequest(), null, Runnable::run,
+                    new CredentialManagerCallback<Void, ClearCredentialException>() {
+                        @Override public void onResult(Void ignored) {}
+                        @Override public void onError(@NonNull ClearCredentialException e) {}
+                    });
+        } catch (Exception ignored) {}
         showLogin();
     }
 
@@ -745,6 +794,7 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener {
     }
 
     private void showRetry(String message, Runnable retry) {
+        message = ErrorText.clean(message, ErrorText.GENERIC);
         styleSystemBars(true, true);
         LinearLayout root = Ui.column(this);
         root.setGravity(Gravity.CENTER);
@@ -1030,6 +1080,7 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener {
     }
 
     private View retryContent(String message, Runnable retry) {
+        message = ErrorText.clean(message, ErrorText.GENERIC);
         LinearLayout l = new LinearLayout(this);
         l.setOrientation(LinearLayout.VERTICAL);
         l.setGravity(Gravity.CENTER);
@@ -1232,6 +1283,7 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener {
         String text = Json.str(turn, "Text", "text");
         JSONObject tool = Json.obj(turn, "Tool", "tool");
         boolean user = "user".equalsIgnoreCase(role);
+        if (!user) text = ErrorText.cleanAssistant(text);
         LinearLayout wrapper = Ui.column(this);
         wrapper.setLayoutParams(Ui.margin(this, 0, 0, 0, 14));
         int maxBubble = (int) (getResources().getDisplayMetrics().widthPixels * 0.78f);
@@ -1302,7 +1354,7 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener {
         String id = Json.str(tool, "Id", "id");
         String name = Json.str(tool, "Name", "name");
         String status = Json.str(tool, "Status", "status");
-        String result = Json.str(tool, "Result", "result");
+        String result = ErrorText.clean(Json.str(tool, "Result", "result"), ErrorText.TOOL_FAILED);
         String input = Json.str(tool, "InputJson", "input_json");
 
         int bg;
@@ -1416,7 +1468,7 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener {
             @Override public void ok(JSONObject json) {
                 boolean applied = Json.bool(json, true, "applied");
                 if ("apply".equals(action) && !applied) {
-                    String msg = Json.str(json, "message");
+                    String msg = ErrorText.clean(Json.str(json, "message"), ErrorText.TOOL_FAILED);
                     if (!msg.isEmpty()) toast(msg);
                 }
                 renderAgent(true, "", Json.obj(json, "session", "Session"));
@@ -2060,7 +2112,7 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener {
             main.post(() -> {
                 BillingResult r = billing.launchBillingFlow(MainActivity.this, flow.build());
                 if (r.getResponseCode() != BillingClient.BillingResponseCode.OK) {
-                    toast("تعذّر فتح نافذة الدفع: " + r.getDebugMessage());
+                    toast("تعذّر فتح نافذة الدفع. حاول مرة أخرى.");
                 }
             });
         });

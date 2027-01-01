@@ -7,6 +7,7 @@ using ACommerce.Platform.Shared;
 using ACommerce.Modules.Agents;
 using ACommerce.Modules.Scopes;
 using Marten;
+using Microsoft.Extensions.Logging;
 
 namespace ACommerce.Templates.Customer.Marketplace.Services;
 
@@ -46,19 +47,25 @@ public sealed class AgentService
     private readonly IAgentBackend _backend;
     private readonly string _model;
     private readonly IDocumentStore _store;
+    private readonly ILogger<AgentService>? _log;
+    private readonly TenantRoleService? _roles;
     public const string AdminTenant = "_admin";
 
     // مِلَفّ «Studio» — مُزَوِّدُه ومِفتاحُه ونَموذَجُه مُستَقِلَّة عَن وَكيل
     // التَحليل. بِلا تَهيئَة مُسَمّاة يَسقُط إلى Agent:* القَديم فَيَبقى
     // السُلوك كَما كان.
     public AgentService(IDocumentStore store, IAgentBackendProvider agents,
-        Services.Incubator.StudioAgentSwitch? agentSwitch = null)
+        Services.Incubator.StudioAgentSwitch? agentSwitch = null,
+        ILogger<AgentService>? log = null,
+        TenantRoleService? roles = null)
     {
         _agents  = agents;
         _backend = agents.For(AgentNames.Studio);
         _model   = agents.ModelFor(AgentNames.Studio);
         _store   = store;
         _switch  = agentSwitch;
+        _log     = log;
+        _roles   = roles;
     }
 
     // ‏(‏2026-11-07، الموجَة ١٣ W13-1·٦ — ADR-049 §٦) مِفتاحُ الوَكيل — والغائِبُ مُطفَأ (البِناءُ بِلا حاقِنٍ لا يُضيئُه).
@@ -100,8 +107,21 @@ public sealed class AgentService
     public async Task<AgentSession> LoadSessionAsync(string? scopeId = null, CancellationToken ct = default)
     {
         await using var s = _store.QuerySession(AdminTenant);
-        return await s.LoadAsync<AgentSession>(SessionIdFor(scopeId), ct)
+        var session = await s.LoadAsync<AgentSession>(SessionIdFor(scopeId), ct)
                ?? new AgentSession { Id = SessionIdFor(scopeId) };
+        RedactForClient(session);
+        return session;
+    }
+
+    private static void RedactForClient(AgentSession session)
+    {
+        foreach (var turn in session.Turns)
+        {
+            if (turn.Role == "assistant" && AgentErrorPresentation.IsDiagnostic(turn.Text))
+                turn.Text = AgentErrorPresentation.Generic;
+            if (turn.Tool is { Result: not null } tool)
+                tool.Result = AgentErrorPresentation.Clean(tool.Result, AgentErrorPresentation.ToolFailed);
+        }
     }
 
     public async Task ResetAsync(string? scopeId = null, CancellationToken ct = default)
@@ -147,6 +167,7 @@ public sealed class AgentService
         session.UpdatedAt = DateTime.UtcNow;
         sess.Store(session);
         await sess.SaveChangesAsync(ct);
+        RedactForClient(session);
         return session;
     }
 
@@ -160,6 +181,7 @@ public sealed class AgentService
         session.UpdatedAt = DateTime.UtcNow;
         sess.Store(session);
         await sess.SaveChangesAsync(ct);
+        RedactForClient(session);
         return session;
     }
 
@@ -186,12 +208,11 @@ public sealed class AgentService
         var routes = await RoutesForAsync(ownerId, ct);
         if (routes.Count == 0)
         {
+            _log?.LogWarning("Studio agent has no configured route for provider {Provider}.", _backend.ProviderName);
             session.Turns.Add(new AgentTurn
             {
                 Role = "assistant",
-                Text = $"لا يوجَد مِفتاح لِـ {_backend.ProviderName} مَضبوط. "
-                     + "أَضِف `Agent:ApiKey` في appsettings.Local.json أَو مُتَغَيِّر بيئَة "
-                     + "(ANTHROPIC_API_KEY / GEMINI_API_KEY / OPENAI_API_KEY)."
+                Text = AgentErrorPresentation.ModelUnavailable
             });
             return;
         }
@@ -244,12 +265,41 @@ public sealed class AgentService
         // وَكُلُّ مُحاوَلَةٍ تُقاسُ عَلى حِدَتِها بِمُزَوِّدِها وَنَموذَجِها الفِعليَّين.
         var resp = await CallRoutesAsync(ownerId, request, routes, ct);
 
+        var toolRetryReason = await ToolRetryReasonAsync(resp, ct);
+        if (toolRetryReason is not null)
+        {
+            _log?.LogWarning("Studio agent tool call rejected by schema ({Reason}); retrying once.", toolRetryReason);
+            var corrective = new AgentMessage("user", BuildToolRetryInstruction(resp, toolRetryReason), null, null);
+            var retryMessages = Services.Incubator.AgentBudgetPolicy.TrimMessages(
+                messages.Append(corrective).ToList(), inputBudget);
+            var retry = await CallRoutesAsync(ownerId, request with { Messages = retryMessages }, routes, ct);
+            if (retry is not null && await ToolRetryReasonAsync(retry, ct) is null
+                && retry.Error is null && (retry.ToolCall is not null || !string.IsNullOrWhiteSpace(retry.Text)))
+                resp = retry;
+        }
+
         if (resp is null || resp.Error is not null)
         {
+            if (resp?.Error is not null)
+                _log?.LogWarning("Studio agent backend failed: {Error}", resp.Error);
             session.Turns.Add(new AgentTurn
             {
                 Role = "assistant",
-                Text = "⚠️ " + (resp?.Error ?? "فَشِلَ نِداءُ النَموذَج.")
+                Text = AgentErrorPresentation.Generic
+            });
+            session.Turns = Services.Incubator.AgentBudgetPolicy.CompactTurns(
+                session.Turns, budgetLimits.HistoryTurns, budgetLimits.HistoryChars);
+            return;
+        }
+
+        var retryLeft = await ToolRetryReasonAsync(resp, ct);
+        if (retryLeft is not null)
+        {
+            _log?.LogWarning("Studio agent returned an invalid tool payload ({Reason}); hiding it from the user.", retryLeft);
+            session.Turns.Add(new AgentTurn
+            {
+                Role = "assistant",
+                Text = AgentErrorPresentation.MalformedToolCall
             });
             session.Turns = Services.Incubator.AgentBudgetPolicy.CompactTurns(
                 session.Turns, budgetLimits.HistoryTurns, budgetLimits.HistoryChars);
@@ -271,6 +321,59 @@ public sealed class AgentService
         });
         session.Turns = Services.Incubator.AgentBudgetPolicy.CompactTurns(
             session.Turns, budgetLimits.HistoryTurns, budgetLimits.HistoryChars);
+    }
+
+    private static string? TryReadTenantSlug(string inputJson)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(inputJson);
+            if (doc.RootElement.ValueKind != JsonValueKind.Object) return null;
+            if (!doc.RootElement.TryGetProperty("slug", out var slugEl)) return null;
+            var s = slugEl.ValueKind == JsonValueKind.String
+                ? (slugEl.GetString() ?? "").Trim().ToLowerInvariant()
+                : "";
+            return string.IsNullOrEmpty(s) ? null : s;
+        }
+        catch { return null; }
+    }
+
+    private static bool IsToolCallSchemaFailure(string? error)
+        => !string.IsNullOrWhiteSpace(error)
+           && (error.Contains("tool_use_failed", StringComparison.OrdinalIgnoreCase)
+               || error.Contains("tool call validation", StringComparison.OrdinalIgnoreCase)
+               || error.Contains("did not match schema", StringComparison.OrdinalIgnoreCase)
+               || error.Contains("parameters for tool", StringComparison.OrdinalIgnoreCase)
+               || error.Contains("missing properties", StringComparison.OrdinalIgnoreCase));
+
+    private async Task<string?> ToolRetryReasonAsync(AgentBackendResponse? resp, CancellationToken ct)
+    {
+        if (resp is null) return null;
+        if (resp.Error is not null)
+            return IsToolCallSchemaFailure(resp.Error) ? "tool_call_schema" : null;
+        if (resp.ToolCall is null) return null;
+        var roleSet = _roles is null
+            ? null
+            : await _roles.ForAsync(TryReadTenantSlug(resp.ToolCall.InputJson), ct);
+        var validation = AgentToolValidator.Validate(resp.ToolCall.Name, resp.ToolCall.InputJson, roleSet);
+        if (validation.IsValid) return null;
+        return resp.ToolCall.Name + ": " + string.Join(" | ", validation.Errors);
+    }
+
+    private static string BuildToolRetryInstruction(AgentBackendResponse? resp, string reason)
+    {
+        var tool = resp?.ToolCall?.Name;
+        if (string.IsNullOrEmpty(tool)
+            && (reason.Contains("create_tenant", StringComparison.Ordinal)
+                || (resp?.Error ?? "").Contains("create_tenant", StringComparison.Ordinal)))
+            tool = "create_tenant";
+        if (tool == "create_tenant")
+            return "أَعِد نِداء أَداة create_tenant الآنَ بِحُمولَةٍ كامِلَةٍ تَضُمُّ الحُقولَ الخَمسَةَ جَميعاً: "
+                 + "slug (أَحرُفٌ صَغيرَةٌ وَأَرقامٌ وَ- فَقَط)، name، color (hex مِثل #1d4ed8)، "
+                 + "channel (phone أَو nafath أَو email)، وَcategories (مَصفوفَةٌ فِئاتٍ، لِكُلِّ فِئَةٍ slug وَ label وَ kind مِنَ المَعجَم). "
+                 + "لا تَسأَل عَن هذِه القِيَمِ؛ استَنتِجها مِن طَلَبِ صاحِبِ المَتجَرِ وَأَكمِلهُ بِقِيَمٍ مُناسِبَةٍ الآن.";
+        return "نِداءُ الأَداةِ السّابِقُ لَم يُطابِق مُخَطَّطَها. أَعِد نِداءَ الأَداةِ المُناسِبَةِ الآنَ "
+             + "بِحُمولَةِ JSON صالِحَةٍ تَشمَلُ كُلَّ الحُقولِ المَطلوبَةِ في مُخَطَّطِها، بِلا سُؤالٍ إِضافِيٍّ إِن كانَتِ المَعلومَةُ مُستَنتَجَةً مِن طَلَبِ المُستَخدِمِ.";
     }
 
     private async Task<IReadOnlyList<AgentBackendRoute>> RoutesForAsync(
@@ -406,11 +509,12 @@ public sealed class AgentService
 2. في كُلّ دَور assistant، نِداء أَداة واحِدَة فَقَط كَحَدّ أَقصى.
 3. كُلّ نِداء أَداة يَنتَظِر مُوافَقَة صاحِبِ المَتجَر. لا تَفتَرِض النَّجاح
    قَبل أَن تَرى tool_result.
-4. عِند الغُموض اِسأَل قَبل أَن تَكتُب. خاصَّةً:
-   - channel الدُخول: "phone" (هاتِف+OTP) أَو "nafath" (نَفاذ سُعودي)
-     أَو "email" (بَريد إلِكترونيّ+OTP).
-   - اللَون hex (مَثَلاً #1d4ed8).
-   - الـ slug (حُروف صَغيرَة وأَرقام و - و _).
+4. اجْمَعِ التَّفَاصِيلَ بِسُرعَةٍ مِن رِسَالَةِ صَاحِبِ المَتْجَرِ وَاسْتَنْتِجِ الافْتِرَاضِيَّاتِ بِنَفْسِكَ؛
+   لَا تَسْأَلْ نَفْسَ السُّؤَالِ مَرَّتَيْنِ وَلَا تَطْلُبْ تَأْكِيدًا قَبْلَ create_tenant. عِنْدَ إِنْشَاءِ مَتْجَرٍ
+   جَدِيدٍ نَادِ create_tenant فِي أَوَّلِ رَدٍّ بِالحُقُولِ الخَمْسَةِ كَامِلَةً: الـ slug مِنَ الِاسْمِ
+   (حُرُوفٌ صَغِيرَةٌ وَأَرْقَامٌ وَ- وَ_)، وَالِاسْمُ، وَاللَّوْنُ hex (الِافْتِرَاضُ #1d4ed8)، وَقَنَاةُ الدُّخُولِ
+   ("phone" لِلْهَاتِفِ أَو "nafath" لِلنَّفَاذِ أَو "email" لِلْبَرِيدِ؛ الِافْتِرَاضُ "phone")، وَفِئَاتٌ شَامِلَةٌ
+   مُنَاسِبَةٌ لِنَشَاطِهِ. لَا تَسْأَلْ عَنِ اللَّوْنِ أَوِ الـ slug أَوِ القَنَاةِ إِلَّا إِذَا طَلَبَ صَاحِبُ المَتْجَرِ تَغْيِيرَهَا صَرَاحَةً.
 5. الـ scope_id في set_attributes مَحسوب لَكَ مُسبَقاً في قائِمَة المُستَأجِرين
    أَدناه (تَحت كُلّ فِئَة + sentinel البروفايل لِكُلّ مَتجَر). استَخدِمه
    مُباشَرَة بِدون سُؤال صاحِبِ المَتجَر. الـ sentinel الثابِت لِلبروفايل دائِماً:
@@ -982,17 +1086,20 @@ public sealed class AgentToolExecutor
     private readonly TenantRoleService _roles;
     private readonly StoreCompositionService _compositions;
     private readonly UseCasePipeline _pipeline;
+    private readonly ILogger<AgentToolExecutor>? _log;
 
     public AgentToolExecutor(
         IDocumentStore store,
         TenantRoleService roles,
         StoreCompositionService? compositions = null,
-        UseCasePipeline? pipeline = null)
+        UseCasePipeline? pipeline = null,
+        ILogger<AgentToolExecutor>? log = null)
     {
         _store = store;
         _roles = roles;
         _compositions = compositions ?? new StoreCompositionService(store);
         _pipeline = pipeline ?? new UseCasePipeline();
+        _log = log;
     }
 
     public Task<(bool Ok, string Message)> ExecuteAsync(
@@ -1079,7 +1186,8 @@ public sealed class AgentToolExecutor
         }
         catch (Exception ex)
         {
-            return (false, "خَطَأ في تَنفيذ الأَداة: " + ex.Message);
+            _log?.LogError(ex, "Studio agent tool execution failed for {Tool}.", toolName);
+            return (false, AgentErrorPresentation.ToolFailed);
         }
     }
 
@@ -1742,7 +1850,8 @@ public sealed class AgentToolExecutor
         }
         catch (Exception ex)
         {
-            return (false, "تَعَذَّرَت قِراءَة التَعريف: " + ex.Message);
+            _log?.LogError(ex, "Agent role definition could not be parsed.");
+            return (false, AgentErrorPresentation.ToolFailed);
         }
 
         // ‏(‏2026-11-13، الموجَة ١٣ W13-6·١٧ — ‏ADR-051 §٢١) **ومِفتاحُ المِترِ يُرَدُّ هُنا** (`meter_authored_by_tenant`): مِترُ الدَورِ المُؤَلَّفِ تُسنِدُه المَنَصَّة

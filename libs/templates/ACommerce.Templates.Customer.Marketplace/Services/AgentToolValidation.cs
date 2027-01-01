@@ -82,7 +82,7 @@ public static class AgentToolValidator
         }
         catch (JsonException ex)
         {
-            return AgentToolValidationResult.Failure("JSON تالِف: " + ex.Message);
+            return AgentToolValidationResult.Failure("JSON غير صالح.");
         }
 
         using (doc)

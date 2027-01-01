@@ -37,7 +37,7 @@
             </div>
 
             @if (Saved == "1") { <div class="st-chip st-chip-success" style="margin-bottom:14px;"><AcIcon Name="check" Size="14" /> @L.Markup("studio.app_theme.proposed")</div> }
-            @if (!string.IsNullOrEmpty(Err)) { <div class="st-chip st-chip-danger" style="margin-bottom:14px;">@Err</div> }
+            @if (!string.IsNullOrEmpty(Err)) { <div class="st-chip st-chip-danger" style="margin-bottom:14px;">@L["shell.error.server_hint"]</div> }
 
             <div class="studio-list">
                 @foreach (var p in ThemePresetCatalog.All)

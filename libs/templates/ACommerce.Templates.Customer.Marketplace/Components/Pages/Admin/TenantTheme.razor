@@ -42,7 +42,7 @@
             </a>
         </div>
 
-        @if (Err is not null)   { <AcAlert Variant="danger"  Message="@Err" /> }
+        @if (Err is not null)   { <AcAlert Variant="danger"  Message="@L["shell.error.server_hint"]" /> }
         @if (Saved is not null) { <AcAlert Variant="success" Message="@Saved" /> }
 
         <AcCard>

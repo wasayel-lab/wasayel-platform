@@ -288,11 +288,13 @@ public sealed class MobileStudioService
         await _agent.UpdateToolStatusAsync(
             toolId, ok ? "applied" : "error", message, scope, ct);
         var next = await _agent.ContinueAfterToolAsync(scope, ct);
+        var displayMessage = AgentErrorPresentation.Clean(
+            message, AgentErrorPresentation.ToolFailed);
         return ApiOutcome.Ok(new
         {
             ok = true,
             applied = ok,
-            message,
+            message = displayMessage,
             session = next,
         });
     }

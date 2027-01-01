@@ -52,7 +52,7 @@ public sealed class TenantPlanService
     {
         PlanDefinition parsed;
         try { parsed = PlanDefinitionLoader.ParseDefinition(definitionJson); }
-        catch (Exception ex) { return (false, "تَعَذَّرَت قِراءَة التَعريف: " + ex.Message); }
+        catch (Exception ex) { return (false, "تَعَذَّرَ قِراءَة التَعريف."); }
 
         var violations = PlanDefinitionValidator.ValidateTenantDefinition(parsed);
         if (violations.Count > 0)

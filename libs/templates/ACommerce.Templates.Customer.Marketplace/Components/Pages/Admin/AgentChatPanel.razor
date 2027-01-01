@@ -1,5 +1,6 @@
 @using Microsoft.JSInterop
 @using Microsoft.AspNetCore.Components.Web
+@using ACommerce.Templates.Customer.Marketplace.Services
 @inject ACommerce.Templates.Customer.Marketplace.Services.AgentService Agent
 @inject ACommerce.Templates.Customer.Marketplace.Services.AgentToolExecutor Executor
 @inject ACommerce.Templates.Customer.Marketplace.Services.Incubator.StudioAgentSwitch AgentSwitch
@@ -89,7 +90,7 @@
                     <div class="acm-agent-body">
                         @if (!string.IsNullOrEmpty(turn.Text))
                         {
-                            <div class="acm-agent-text">@turn.Text</div>
+                            <div class="acm-agent-text">@AgentErrorPresentation.Clean(turn.Text)</div>
                         }
                         @if (turn.Tool is not null)
                         {
@@ -104,7 +105,7 @@
                                 </details>
                                 @if (!string.IsNullOrEmpty(turn.Tool.Result))
                                 {
-                                    <div class="acm-agent-tool-result">@turn.Tool.Result</div>
+                                    <div class="acm-agent-tool-result">@AgentErrorPresentation.Clean(turn.Tool.Result, AgentErrorPresentation.ToolFailed)</div>
                                 }
                                 @if (turn.Tool.Status == "pending")
                                 {

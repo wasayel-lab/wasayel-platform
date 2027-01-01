@@ -2,6 +2,7 @@ package com.wasayel.app;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.Insets;
@@ -16,11 +17,14 @@ import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Button;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -28,6 +32,9 @@ public class PreviewActivity extends Activity {
     private WebView webView;
     private TextView titleView;
     private LinearLayout bar;
+    private LinearLayout errorPanel;
+    private String lastUrl;
+    private boolean failed;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -67,21 +74,27 @@ public class PreviewActivity extends Activity {
         bar.addView(titleView);
 
         Button refresh = Ui.headerButton(this, "تحديث");
-        refresh.setOnClickListener(v -> webView.reload());
+        refresh.setOnClickListener(v -> { failed = false; showWeb(); webView.reload(); });
         bar.addView(refresh);
 
         Button external = Ui.headerButton(this, "المتصفح");
         external.setOnClickListener(v -> {
-            try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(webView.getUrl()))); }
-            catch (Exception ignored) {}
+            try {
+                String target = lastUrl != null && !lastUrl.isEmpty() ? lastUrl : url;
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(target)));
+            } catch (Exception ignored) {}
         });
         bar.addView(external);
         root.addView(bar);
 
+        FrameLayout webBox = new FrameLayout(this);
+        webBox.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
         webView = new WebView(this);
         webView.setBackgroundColor(Color.WHITE);
-        webView.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        webView.setLayoutParams(new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
@@ -96,15 +109,76 @@ public class PreviewActivity extends Activity {
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 return false;
             }
+
+            @Override
+            public void onPageStarted(WebView view, String address, Bitmap favicon) {
+                failed = false;
+                if (address != null && !address.startsWith("about:")) lastUrl = address;
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String address) {
+                if (!failed) showWeb();
+            }
+
+            @Override
+            public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+                if (request != null && request.isForMainFrame()) showLoadError();
+            }
+
+            @Override
+            public void onReceivedHttpError(WebView view, WebResourceRequest request, WebResourceResponse errorResponse) {
+                if (request != null && request.isForMainFrame()) showLoadError();
+            }
         });
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
             public void onReceivedTitle(WebView view, String newTitle) {
-                if (newTitle != null && !newTitle.isEmpty()) titleView.setText(newTitle);
+                if (newTitle != null && !newTitle.isEmpty() && errorPanel.getVisibility() != View.VISIBLE)
+                    titleView.setText(newTitle);
             }
         });
+        lastUrl = url;
+
+        errorPanel = new LinearLayout(this);
+        errorPanel.setOrientation(LinearLayout.VERTICAL);
+        errorPanel.setGravity(Gravity.CENTER);
+        errorPanel.setBackgroundColor(Color.WHITE);
+        errorPanel.setPadding(Ui.dp(this, 24), Ui.dp(this, 24), Ui.dp(this, 24), Ui.dp(this, 24));
+        errorPanel.setVisibility(View.GONE);
+        LinearLayout.LayoutParams epLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        errorPanel.setLayoutParams(epLp);
+
+        TextView errTitle = new TextView(this);
+        errTitle.setText("تعذّر فتح الصفحة");
+        errTitle.setTextColor(Ui.INK);
+        errTitle.setTextSize(19);
+        errTitle.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        errTitle.setGravity(Gravity.CENTER);
+        errorPanel.addView(errTitle);
+
+        TextView errBody = new TextView(this);
+        errBody.setText(ErrorText.LOAD_FAILED);
+        errBody.setTextColor(Ui.MUTED);
+        errBody.setTextSize(14);
+        errBody.setGravity(Gravity.CENTER);
+        errBody.setPadding(0, Ui.dp(this, 10), 0, Ui.dp(this, 16));
+        errorPanel.addView(errBody);
+
+        Button retry = Ui.button(this, "إعادة المحاولة", true);
+        retry.setOnClickListener(v -> {
+            failed = false;
+            showWeb();
+            String target = lastUrl != null && !lastUrl.isEmpty() ? lastUrl : url;
+            webView.loadUrl(target);
+        });
+        errorPanel.addView(retry);
+
+        webBox.addView(webView);
+        webBox.addView(errorPanel);
+        root.addView(webBox);
         webView.loadUrl(url);
-        root.addView(webView);
 
         root.setOnApplyWindowInsetsListener((v, insets) -> {
             int top;
@@ -126,6 +200,17 @@ public class PreviewActivity extends Activity {
         });
         root.requestApplyInsets();
         setContentView(root);
+    }
+
+    private void showWeb() {
+        if (webView != null) webView.setVisibility(View.VISIBLE);
+        if (errorPanel != null) errorPanel.setVisibility(View.GONE);
+    }
+
+    private void showLoadError() {
+        failed = true;
+        if (webView != null) webView.setVisibility(View.GONE);
+        if (errorPanel != null) errorPanel.setVisibility(View.VISIBLE);
     }
 
     private void styleBars() {

@@ -66,7 +66,7 @@ public sealed class TenantThemeService : TenantDefinitionService<TenantThemeDefi
     {
         ThemeDefinition parsed;
         try { parsed = ThemeDefinitionLoader.ParseDefinition(definitionJson); }
-        catch (Exception ex) { return (false, "تَعَذَّرَت قِراءَة التَعريف: " + ex.Message); }
+        catch (Exception ex) { return (false, "تَعَذَّرَ قِراءَة التَعريف."); }
 
         var violations = ThemeDefinitionValidator.ValidateTenantDefinition(parsed);
         if (violations.Count > 0)
@@ -85,7 +85,7 @@ public sealed class TenantThemeService : TenantDefinitionService<TenantThemeDefi
     {
         ThemeDefinition parsed;
         try { parsed = ThemeDefinitionLoader.ParseDefinition(doc.DefinitionJson); }
-        catch (Exception ex) { return (false, "تَعَذَّرَت قِراءَة التَعريف: " + ex.Message); }
+        catch (Exception ex) { return (false, "تَعَذَّرَ قِراءَة التَعريف."); }
 
         var violations = ThemeDefinitionValidator.ValidateTenantDefinition(parsed);
         if (violations.Count > 0)

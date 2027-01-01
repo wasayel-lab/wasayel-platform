@@ -80,7 +80,7 @@ public sealed class TenantRoleService : TenantDefinitionService<TenantRoleDefini
     {
         RoleDefinition parsed;
         try { parsed = RoleDefinitionLoader.ParseDefinition(doc.DefinitionJson); }
-        catch (Exception ex) { return (false, "تَعَذَّرَت قِراءَة التَعريف: " + ex.Message); }
+        catch (Exception ex) { return (false, "تَعَذَّرَ قِراءَة التَعريف."); }
 
         // ‏(‏2026-11-13، الموجَة ١٣ W13-6·١٧ — ‏ADR-051 §٢١) **وبابُ الاعتِمادِ يَرُدُّ مِفتاحَ المِترِ كَبابِ الاقتِراح** (`meter_authored_by_tenant`): وَثيقَةٌ مُعَلَّقَةٌ
         // كُتِبَت بِاليَدِ أَو سَبَقَت القاعِدَةَ لا تَصيرُ حَيَّةً وهي تَحمِلُه. وحِزامُ القِراءَةِ لا يَسأَلُ عَنه — فَلا يُسقِطُ مُعتَمَداً قَديماً.

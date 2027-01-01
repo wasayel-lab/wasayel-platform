@@ -117,7 +117,7 @@
                                 <span class="studio-list-icon" style="background:#fee2e2;color:#b91c1c;"><AcIcon Name="alert-circle" Size="16" /></span>
                                 <div class="studio-list-body">
                                     <strong>@(string.IsNullOrEmpty(s.ProjectDescription) ? L["admin.monitor.no_desc"] : Truncate(s.ProjectDescription, 70))</strong>
-                                    <span>@Culture.FormatTime(s.UpdatedAt, "yyyy-MM-dd HH:mm") · @Truncate(s.AnalysisError ?? "", 80)</span>
+                                    <span>@Culture.FormatTime(s.UpdatedAt, "yyyy-MM-dd HH:mm") · @L["admin.study.parse_error"]</span>
                                 </div>
                             </div>
                         }
