@@ -13,6 +13,7 @@ using ACommerce.Templates.Customer.Marketplace.Services.Deals.Chains;
 using ACommerce.Templates.Customer.Marketplace.Services.Features;
 using ACommerce.Modules.Capabilities;
 using ACommerce.Templates.Customer.Marketplace.Services.TenantConfig;
+using ACommerce.Templates.Customer.Marketplace.Services.Mobile;
 using ACommerce.Templates.Customer.Marketplace.Shipping;
 using Marten;
 using Microsoft.AspNetCore.Builder;
@@ -4345,6 +4346,24 @@ public static class MarketplaceTemplateExtensions
 
             return TenantConfigSurface.Outcome(result,
                 $"/studio/apps/{slug}/pwa", $"/studio/apps/{slug}/pwa", "/studio");
+        }).RequireFormBody().DisableAntiforgery();
+
+        // ─── Studio: تَخصيصُ تَطبيقِ الجَوّالِ المُرَكَّبِ (Explore/الرَئيسِيَّة/الوَكيل) ─
+        app.MapPost("/studio/apps/{slug}/app/save", async (
+            string slug, HttpRequest req, IDocumentStore store,
+            Services.Incubator.StudioAuth auth,
+            Services.Audit.AuditWriter audit) =>
+        {
+            if (!await StudioOwnsAsync(store, auth, slug)) return Results.Redirect("/studio");
+            await LogTenantConfigChangeAsync(audit, req, slug, auth, StoreAppConfigWriter.AuditAction);
+
+            await using var s = store.LightweightSession();
+            var result = await StoreAppConfigWriter.SaveAsync(
+                s, slug, StoreAppConfigWriter.ReadForm(req.Form));
+            if (result.Ok) await s.SaveChangesAsync();
+
+            return TenantConfigSurface.Outcome(result,
+                $"/studio/apps/{slug}/app", $"/studio/apps/{slug}/app", "/studio");
         }).RequireFormBody().DisableAntiforgery();
 
         // ─── Studio: save attribute definitions for a scope ─────────────

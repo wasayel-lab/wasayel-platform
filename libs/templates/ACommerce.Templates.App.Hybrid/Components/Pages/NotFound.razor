@@ -1,0 +1,14 @@
+@page "/not-found"
+@inject NavigationManager Nav
+
+<div class="page">
+    <section class="empty-card">
+        <span class="empty-icon"><Icon Name="explore" Size="28" /></span>
+        <h2>الصفحة غير موجودة</h2>
+        <p>الرابط الذي فتحته غير متاح في هذا التطبيق.</p>
+        <button type="button" class="btn btn-primary" @onclick='() => Nav.NavigateTo("/")' >
+            <Icon Name="home" Size="18" />
+            <span>العودة إلى الرئيسية</span>
+        </button>
+    </section>
+</div>

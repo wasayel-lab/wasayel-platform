@@ -1,0 +1,168 @@
+@page "/"
+@inject HybridAppState State
+@inject NavigationManager Nav
+
+@{
+    var cfg = State.Config;
+    var homeLayout = cfg.Home.Layout;
+    var primary = PrimaryHref(cfg);
+    var secondary = SecondaryHref(cfg, primary);
+}
+
+<div class="page home-page layout-@homeLayout">
+    @if (homeLayout == HybridHomeLayouts.Catalog)
+    {
+        <header class="top-brand">
+            <div class="brand-mark" style="background:@cfg.BrandColor;">@cfg.LogoText</div>
+            <div class="brand-copy">
+                <strong>@cfg.AppName</strong>
+                <span>@(string.IsNullOrEmpty(cfg.City) ? "متجر إلكتروني" : cfg.City)</span>
+            </div>
+        </header>
+    }
+
+    <section class="hero hero-@homeLayout">
+        <div class="hero-glow"></div>
+        <div class="hero-content">
+            <div class="hero-top">
+                <div class="brand-mark brand-mark-lg" style="background:@cfg.BrandColor;">@cfg.LogoText</div>
+                <div class="hero-badges">
+                    @if (!string.IsNullOrEmpty(cfg.City))
+                    {
+                        <span class="pill">@cfg.City</span>
+                    }
+                    <span class="pill pill-soft">@(cfg.Mode == HybridAppModes.Platform ? "منصة متاجر" : "متجر متعدد البائعين")</span>
+                </div>
+            </div>
+
+            <h1>@cfg.Home.Headline</h1>
+            @if (!string.IsNullOrEmpty(cfg.Home.Subheadline))
+            {
+                <p class="hero-sub">@cfg.Home.Subheadline</p>
+            }
+
+            @if (homeLayout == HybridHomeLayouts.Catalog)
+            {
+                <button type="button" class="search-pill" @onclick="() => Go(primary)">
+                    <Icon Name="explore" Size="18" />
+                    <span>ابحث عن منتج أو بائع…</span>
+                    <Icon Name="arrow" Size="16" />
+                </button>
+            }
+
+            <div class="hero-actions">
+                @if (primary is not null)
+                {
+                    <button type="button" class="btn btn-primary" @onclick="() => Go(primary)">
+                        <span>@cfg.Home.PrimaryCta</span>
+                        <Icon Name="arrow" Size="18" />
+                    </button>
+                }
+                @if (secondary is not null && !string.IsNullOrEmpty(cfg.Home.SecondaryCta))
+                {
+                    <button type="button" class="btn btn-secondary" @onclick="() => Go(secondary)">
+                        @cfg.Home.SecondaryCta
+                    </button>
+                }
+            </div>
+
+            @if (homeLayout == HybridHomeLayouts.Agent && cfg.Features.AgentEnabled)
+            {
+                <div class="agent-preview">
+                    <div class="agent-preview-head">
+                        <span class="dot"></span>
+                        <span>@cfg.Agent.Title</span>
+                    </div>
+                    <p>@cfg.Agent.Welcome</p>
+                    <button type="button" class="agent-preview-input" @onclick="() => Go(secondary ?? primary)">
+                        <span>@cfg.Agent.Placeholder</span>
+                        <span class="send-dot"><Icon Name="send" Size="15" /></span>
+                    </button>
+                </div>
+            }
+        </div>
+    </section>
+
+    @if (Cards.Count > 0)
+    {
+        <section class="section">
+            <div class="section-head">
+                <h2>@(homeLayout == HybridHomeLayouts.Minimal ? "الوصول السريع" : "أقسام التطبيق")</h2>
+                <span class="section-note">@cfg.AppName</span>
+            </div>
+            <div class="feature-grid">
+                @foreach (var card in Cards)
+                {
+                    <button type="button" class="feature-card tone-@card.Tone" @onclick="() => Go(card.Href)">
+                        <span class="feature-icon"><Icon Name="@card.Icon" Size="22" /></span>
+                        <span class="feature-copy">
+                            <strong>@card.Title</strong>
+                            <span>@card.Desc</span>
+                        </span>
+                        <Icon Name="arrow" Size="16" Class="feature-arrow" />
+                    </button>
+                }
+            </div>
+        </section>
+    }
+
+    <section class="section">
+        <div class="store-banner">
+            <div>
+                <span class="eyebrow">@(cfg.Mode == HybridAppModes.Platform ? "منصة وسايل" : "الواجهة الكاملة")</span>
+                <h3>@cfg.Tagline</h3>
+            </div>
+            <button type="button" class="btn btn-light" @onclick='() => Go("/settings")' >
+                <Icon Name="settings" Size="17" />
+                <span>الإعدادات</span>
+            </button>
+        </div>
+    </section>
+</div>
+
+@code {
+    private sealed record Card(string Title, string Desc, string Href, string Icon, string Tone);
+
+    private List<Card> Cards
+    {
+        get
+        {
+            var f = State.Config.Features;
+            var cards = new List<Card>();
+            if (f.ExploreEnabled)
+                cards.Add(new("الاستكشاف", "تصفّح أقسام المتجر ومنتجاته", "/explore", "explore", "green"));
+            if (f.AgentEnabled)
+                cards.Add(new(State.Config.Agent.Title, State.Config.Agent.Subtitle, "/agent", "agent", "amber"));
+            if (f.NotificationsEnabled)
+                cards.Add(new("الإشعارات", "تابع آخر التحديثات والطلبات", "/notifications", "bell", "blue"));
+            if (f.ComplaintsEnabled)
+                cards.Add(new("الشكاوى", "تواصل مع فريق الدعم", "/complaints", "complaints", "rose"));
+            if (f.SettingsEnabled)
+                cards.Add(new("الإعدادات", "المظهر والروابط وتفاصيل التطبيق", "/settings", "settings", "slate"));
+            return cards;
+        }
+    }
+
+    private static string PrimaryHref(HybridAppConfig cfg)
+    {
+        if (cfg.Features.ExploreEnabled) return "/explore";
+        if (cfg.Features.AgentEnabled) return "/agent";
+        if (cfg.Features.NotificationsEnabled) return "/notifications";
+        if (cfg.Features.ComplaintsEnabled) return "/complaints";
+        if (cfg.Features.SettingsEnabled) return "/settings";
+        return "/";
+    }
+
+    private static string? SecondaryHref(HybridAppConfig cfg, string primary)
+    {
+        if (cfg.Features.AgentEnabled && primary != "/agent") return "/agent";
+        if (cfg.Features.SettingsEnabled && primary != "/settings") return "/settings";
+        return null;
+    }
+
+    private void Go(string? href)
+    {
+        if (!string.IsNullOrEmpty(href) && href != "/") Nav.NavigateTo(href);
+        else if (string.IsNullOrEmpty(href)) Nav.NavigateTo("/settings");
+    }
+}

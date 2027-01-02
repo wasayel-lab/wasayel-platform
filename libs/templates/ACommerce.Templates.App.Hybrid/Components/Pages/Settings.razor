@@ -1,0 +1,153 @@
+@page "/settings"
+@inject HybridAppState State
+@inject NavigationManager Nav
+@inject HybridLauncher Launcher
+
+@{
+    var cfg = State.Config;
+}
+
+<div class="page">
+    <header class="page-head">
+        <div>
+            <span class="eyebrow">@cfg.AppName</span>
+            <h1>الإعدادات</h1>
+        </div>
+        <button type="button" class="icon-btn" @onclick='() => Nav.NavigateTo("/")'  aria-label="الرئيسية">
+            <Icon Name="home" Size="20" />
+        </button>
+    </header>
+
+    @if (!cfg.Features.SettingsEnabled)
+    {
+        <section class="empty-card">
+            <span class="empty-icon"><Icon Name="settings" Size="28" /></span>
+            <h2>الإعدادات غير مفعّلة</h2>
+            <p>يمكن إيقاف قسم الإعدادات من إعدادات تطبيق المتجر.</p>
+        </section>
+    }
+    else
+    {
+        <section class="profile-card">
+            <div class="profile-mark" style="background:@cfg.BrandColor;">@cfg.LogoText</div>
+            <div class="profile-copy">
+                <h2>@cfg.AppName</h2>
+                <p>@cfg.Tagline</p>
+                <div class="profile-pills">
+                    <span class="pill">@(cfg.Mode == HybridAppModes.Platform ? "تطبيق المنصة" : "تطبيق متجر")</span>
+                    @if (!string.IsNullOrEmpty(cfg.City))
+                    {
+                        <span class="pill pill-soft">@cfg.City</span>
+                    }
+                    @if (cfg.Mode == HybridAppModes.Store && !string.IsNullOrEmpty(cfg.StoreSlug))
+                    {
+                        <span class="pill pill-soft" dir="ltr">/@cfg.StoreSlug</span>
+                    }
+                </div>
+            </div>
+        </section>
+
+        <section class="section">
+            <div class="section-head"><h2>الهوية والتصميم</h2></div>
+            <div class="settings-card">
+                <div class="settings-row">
+                    <span>اللون الأساسي</span>
+                    <span class="color-chip"><i style="background:@cfg.BrandColor;"></i> @cfg.BrandColor</span>
+                </div>
+                <div class="settings-row">
+                    <span>تصميم الرئيسية</span>
+                    <strong>@LayoutLabel(cfg.Home.Layout)</strong>
+                </div>
+                <div class="settings-row">
+                    <span>العنوان الرئيسي</span>
+                    <strong>@cfg.Home.Headline</strong>
+                </div>
+            </div>
+
+            <div class="section-head"><h2>الأقسام</h2></div>
+            <div class="settings-card">
+                <div class="settings-row"><span>الاستكشاف</span><span class="state-pill @(cfg.Features.ExploreEnabled ? "on" : "off")">@(cfg.Features.ExploreEnabled ? "مفعّل" : "مخفي")</span></div>
+                <div class="settings-row"><span>@cfg.Agent.Title</span><span class="state-pill @(cfg.Features.AgentEnabled ? "on" : "off")">@(cfg.Features.AgentEnabled ? "مفعّل" : "مخفي")</span></div>
+                <div class="settings-row"><span>الإشعارات</span><span class="state-pill @(cfg.Features.NotificationsEnabled ? "on" : "off")">@(cfg.Features.NotificationsEnabled ? "مفعّل" : "مخفي")</span></div>
+                <div class="settings-row"><span>الشكاوى</span><span class="state-pill @(cfg.Features.ComplaintsEnabled ? "on" : "off")">@(cfg.Features.ComplaintsEnabled ? "مفعّل" : "مخفي")</span></div>
+                <div class="settings-row"><span>الإعدادات</span><span class="state-pill @(cfg.Features.SettingsEnabled ? "on" : "off")">@(cfg.Features.SettingsEnabled ? "مفعّل" : "مخفي")</span></div>
+            </div>
+
+            <div class="section-head"><h2>الروابط</h2></div>
+            <div class="settings-card">
+                <button type="button" class="settings-link" @onclick="() => Open(cfg.WebUrl)">
+                    <span class="feature-icon tone-green"><Icon Name="store" Size="20" /></span>
+                    <span class="settings-link-copy">
+                        <strong>فتح الواجهة الكاملة</strong>
+                        <span dir="ltr">@cfg.WebUrl</span>
+                    </span>
+                    <Icon Name="external" Size="17" />
+                </button>
+                <button type="button" class="settings-link" @onclick="() => Open(cfg.SupportUrl)">
+                    <span class="feature-icon tone-rose"><Icon Name="complaints" Size="20" /></span>
+                    <span class="settings-link-copy">
+                        <strong>الدعم والشكاوى</strong>
+                        <span dir="ltr">@cfg.SupportUrl</span>
+                    </span>
+                    <Icon Name="external" Size="17" />
+                </button>
+            </div>
+
+            <div class="section-head"><h2>عن التطبيق</h2></div>
+            <div class="settings-card">
+                <div class="settings-row"><span>الإصدار</span><strong dir="ltr">@version</strong></div>
+                <div class="settings-row"><span>نوع النسخة</span><strong>@(State.LoadedFromServer ? "متزامنة مع الخادم" : "نسخة مدمجة")</strong></div>
+                <div class="settings-row"><span>المصدر</span><strong dir="ltr">@cfg.BaseUrl</strong></div>
+            </div>
+
+            <button type="button" class="btn btn-secondary btn-block" @onclick="RefreshConfig" disabled="@refreshing">
+                <Icon Name="refresh" Size="18" />
+                <span>@(refreshing ? "جارٍ التحديث…" : "تحديث الإعدادات من الخادم")</span>
+            </button>
+            @if (refreshNote is not null)
+            {
+                <p class="muted-note">@refreshNote</p>
+            }
+        </section>
+    }
+</div>
+
+@code {
+    private string version = "1.0.0";
+    private bool refreshing;
+    private string? refreshNote;
+
+    protected override void OnInitialized()
+    {
+        try
+        {
+            version = $"{AppInfo.Current.VersionString} ({AppInfo.Current.BuildString})";
+        }
+        catch (Exception)
+        {
+            version = "1.0.0";
+        }
+    }
+
+    private async Task Open(string url) => await Launcher.OpenAsync(url);
+
+    private async Task RefreshConfig()
+    {
+        refreshing = true;
+        refreshNote = null;
+        await State.ReloadAsync();
+        refreshNote = State.LoadedFromServer
+            ? "تم تحديث الإعدادات من الخادم."
+            : "تعذّر الوصول إلى الخادم؛ تم الاحتفاظ بالإعدادات المدمجة.";
+        refreshing = false;
+    }
+
+    private static string LayoutLabel(string layout) => layout switch
+    {
+        HybridHomeLayouts.Showcase => "واجهة عرض",
+        HybridHomeLayouts.Catalog => "كتالوج وبحث",
+        HybridHomeLayouts.Agent => "الوكيل أولاً",
+        HybridHomeLayouts.Minimal => "بسيطة ومركّزة",
+        _ => layout,
+    };
+}

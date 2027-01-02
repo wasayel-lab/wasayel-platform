@@ -79,6 +79,11 @@ public sealed class Tenant
     public string? SuspensionReason { get; set; }
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    /// <summary>تَخَصيصُ تَطبيقِ الجَوّالِ المُرَكَّبِ لِهذا المَتجَر — كُلُّ
+    /// الحُقولِ <c>null</c> تَعني «اِستَخدِم الافتِراضيّ». وَثيقَةٌ
+    /// بِلا مَخطوط (Marten) فَإضافَةُ الحَقلِ لا تَحتاجُ هِجرَة.</summary>
+    public StoreAppSettings? App { get; set; }
 }
 
 public sealed class Category

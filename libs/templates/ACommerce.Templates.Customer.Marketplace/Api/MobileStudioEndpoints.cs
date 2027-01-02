@@ -1,3 +1,4 @@
+using ACommerce.Templates.App.Hybrid.Core;
 using ACommerce.Templates.Customer.Marketplace.Api;
 using ACommerce.Templates.Customer.Marketplace.Services.Incubator;
 using ACommerce.Templates.Customer.Marketplace.Services.Mobile;
@@ -12,6 +13,19 @@ public static class MobileStudioEndpoints
 {
     public static void Map(IEndpointRouteBuilder app)
     {
+        app.MapGet("/api/mobile/app/config", (HttpRequest req, MobileStudioQueries queries) =>
+            Results.Json(queries.PlatformAppConfig(StoreUrl.PlatformOrigin(req)), HybridAppConfigJson.Options));
+
+        app.MapGet("/api/{slug}/app/config", async (
+            string slug, HttpRequest req, MobileStudioQueries queries, CancellationToken ct) =>
+        {
+            var cfg = await queries.StoreAppConfigAsync(
+                slug, StoreUrl.ViewOf(req.HttpContext), StoreUrl.PlatformOrigin(req), ct);
+            return cfg is null
+                ? Results.NotFound()
+                : Results.Json(cfg, HybridAppConfigJson.Options);
+        });
+
         app.MapPost("/api/mobile/auth/send", async (HttpContext http, MobileStudioService service, CancellationToken ct) =>
         {
             var body = await ApiBody.ReadAsync<MobileSendCodeRequest>(http);

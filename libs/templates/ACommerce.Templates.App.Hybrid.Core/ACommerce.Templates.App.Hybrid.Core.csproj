@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>ACommerce.Templates.App.Hybrid.Core</RootNamespace>
+  </PropertyGroup>
+</Project>

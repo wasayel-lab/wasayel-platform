@@ -1,0 +1,86 @@
+@page "/explore"
+@inject HybridAppState State
+@inject NavigationManager Nav
+@inject HybridLauncher Launcher
+
+@{
+    var cfg = State.Config;
+}
+
+<div class="page">
+    <header class="page-head">
+        <div>
+            <span class="eyebrow">@cfg.AppName</span>
+            <h1>الاستكشاف</h1>
+        </div>
+        <button type="button" class="icon-btn" @onclick='() => Nav.NavigateTo("/")'  aria-label="الرئيسية">
+            <Icon Name="home" Size="20" />
+        </button>
+    </header>
+
+    @if (!cfg.Features.ExploreEnabled)
+    {
+        <section class="empty-card">
+            <span class="empty-icon"><Icon Name="explore" Size="28" /></span>
+            <h2>صفحة الاستكشاف غير مفعّلة</h2>
+            <p>يمكن لصاحب المتجر إيقاف صفحة الاستكشاف من إعدادات تطبيق المتجر، فتختفي من الشريط السفلي ومن الرئيسية.</p>
+            <button type="button" class="btn btn-primary" @onclick='() => Nav.NavigateTo("/")' >
+                <Icon Name="home" Size="18" />
+                <span>العودة إلى الرئيسية</span>
+            </button>
+        </section>
+    }
+    else
+    {
+        <section class="hero hero-catalog compact-hero">
+            <div class="hero-content">
+                <span class="pill pill-soft">واجهة المتجر</span>
+                <h1>تصفّح @cfg.AppName</h1>
+                <p class="hero-sub">@cfg.Tagline</p>
+                <div class="hero-actions">
+                    <button type="button" class="btn btn-primary" @onclick="OpenStore">
+                        <Icon Name="store" Size="18" />
+                        <span>فتح المتجر</span>
+                    </button>
+                    @if (cfg.Features.AgentEnabled)
+                    {
+                        <button type="button" class="btn btn-secondary" @onclick='() => Nav.NavigateTo("/agent")' >
+                            <Icon Name="agent" Size="18" />
+                            <span>@cfg.Agent.Title</span>
+                        </button>
+                    }
+                </div>
+            </div>
+        </section>
+
+        <section class="section">
+            <div class="info-card">
+                <span class="feature-icon tone-green"><Icon Name="store" Size="22" /></span>
+                <div>
+                    <strong>واجهة المتجر الكاملة</strong>
+                    <p>تفتح صفحة المتجر في المتصفح لتكمل التصفّح والشراء والتعامل مع البائعين.</p>
+                </div>
+            </div>
+            <div class="info-card">
+                <span class="feature-icon tone-blue"><Icon Name="external" Size="22" /></span>
+                <div>
+                    <strong>@cfg.WebUrl</strong>
+                    <p>هذا هو العنوان المرتبط بهذا التطبيق.</p>
+                </div>
+            </div>
+            @if (opened == false)
+            {
+                <p class="muted-note">تعذّر فتح الرابط تلقائياً. جرّب مرة أخرى.</p>
+            }
+        </section>
+    }
+</div>
+
+@code {
+    private bool? opened;
+
+    private async Task OpenStore()
+    {
+        opened = await Launcher.OpenAsync(State.Config.WebUrl);
+    }
+}

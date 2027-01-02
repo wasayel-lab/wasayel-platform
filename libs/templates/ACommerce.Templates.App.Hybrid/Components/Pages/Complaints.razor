@@ -1,0 +1,77 @@
+@page "/complaints"
+@inject HybridAppState State
+@inject NavigationManager Nav
+@inject HybridLauncher Launcher
+
+@{
+    var cfg = State.Config;
+}
+
+<div class="page">
+    <header class="page-head">
+        <div>
+            <span class="eyebrow">@cfg.AppName</span>
+            <h1>الشكاوى</h1>
+        </div>
+        <button type="button" class="icon-btn" @onclick='() => Nav.NavigateTo("/")'  aria-label="الرئيسية">
+            <Icon Name="home" Size="20" />
+        </button>
+    </header>
+
+    @if (!cfg.Features.ComplaintsEnabled)
+    {
+        <section class="empty-card">
+            <span class="empty-icon"><Icon Name="complaints" Size="28" /></span>
+            <h2>قسم الشكاوى غير مفعّل</h2>
+            <p>يمكن إيقاف قسم الشكاوى من إعدادات تطبيق المتجر.</p>
+        </section>
+    }
+    else
+    {
+        <section class="hero hero-minimal compact-hero">
+            <div class="hero-content">
+                <span class="pill pill-soft">حقّك مسموع</span>
+                <h1>تقديم شكوى أو طلب دعم</h1>
+                <p class="hero-sub">سجّل شكواك عبر صفحة الدعم الرسمية ليصل طلبك إلى الفريق المختص مع رقم متابعة.</p>
+                <div class="hero-actions">
+                    <button type="button" class="btn btn-primary" @onclick="OpenSupport">
+                        <Icon Name="complaints" Size="18" />
+                        <span>فتح صفحة الشكاوى</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <section class="section">
+            <div class="section-head"><h2>قبل أن ترسل</h2></div>
+            <div class="info-card">
+                <span class="feature-icon tone-amber"><Icon Name="check" Size="22" /></span>
+                <div>
+                    <strong>وضّح الموضوع</strong>
+                    <p>اذكر رقم الطلب أو اسم البائع إن وُجد لتسريع المعالجة.</p>
+                </div>
+            </div>
+            <div class="info-card">
+                <span class="feature-icon tone-blue"><Icon Name="bell" Size="22" /></span>
+                <div>
+                    <strong>تابع حالة الشكوى</strong>
+                    <p>تصلك التحديثات على حسابك في المتجر أو المنصة.</p>
+                </div>
+            </div>
+            <div class="info-card">
+                <span class="feature-icon tone-green"><Icon Name="shield" Size="22" /></span>
+                <div>
+                    <strong>سرّية البيانات</strong>
+                    <p>لا ترسل كلمات مرور أو بيانات بطاقة داخل نص الشكوى.</p>
+                </div>
+            </div>
+        </section>
+    }
+</div>
+
+@code {
+    private bool? opened;
+
+    private async Task OpenSupport()
+        => opened = await Launcher.OpenAsync(State.Config.SupportUrl);
+}

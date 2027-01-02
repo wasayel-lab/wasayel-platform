@@ -179,6 +179,7 @@ internal static class PinnedRoutes
         "/studio/apps/{slug}/roles/save",
         "/studio/apps/{slug}/regions/save",
         "/studio/apps/{slug}/pwa/save",
+        "/studio/apps/{slug}/app/save",
         // نُقطَةُ النِطاقِ المُخَصَّصِ تَأخُذُ المَخزَنَ لِأَنّ `StudioOwnsAsync` يَقرَأُ `Tenant` العامَّة.
         "/studio/apps/{slug}/domain/save",
         "/studio/apps/{slug}/attributes/save",

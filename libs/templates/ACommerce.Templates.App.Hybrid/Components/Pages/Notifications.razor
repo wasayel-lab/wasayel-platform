@@ -1,0 +1,76 @@
+@page "/notifications"
+@inject HybridAppState State
+@inject HybridLocalPreferences Prefs
+@inject NavigationManager Nav
+
+@{
+    var cfg = State.Config;
+}
+
+<div class="page">
+    <header class="page-head">
+        <div>
+            <span class="eyebrow">@cfg.AppName</span>
+            <h1>الإشعارات</h1>
+        </div>
+        <button type="button" class="icon-btn" @onclick='() => Nav.NavigateTo("/")'  aria-label="الرئيسية">
+            <Icon Name="home" Size="20" />
+        </button>
+    </header>
+
+    @if (!cfg.Features.NotificationsEnabled)
+    {
+        <section class="empty-card">
+            <span class="empty-icon"><Icon Name="bell" Size="28" /></span>
+            <h2>الإشعارات غير مفعّلة</h2>
+            <p>يمكن إيقاف قسم الإشعارات من إعدادات تطبيق المتجر.</p>
+        </section>
+    }
+    else
+    {
+        <section class="pref-card">
+            <div class="pref-copy">
+                <span class="feature-icon tone-blue"><Icon Name="bell" Size="21" /></span>
+                <div>
+                    <strong>تنبيهات هذا الجهاز</strong>
+                    <span>@(enabled ? "مفعّلة لهذا الجهاز" : "موقوفة على هذا الجهاز")</span>
+                </div>
+            </div>
+            <button type="button" class="switch @(enabled ? "on" : "")" role="switch"
+                    aria-checked="@(enabled ? "true" : "false")" aria-label="تفعيل الإشعارات"
+                    @onclick="Toggle">
+                <span></span>
+            </button>
+        </section>
+
+        <section class="empty-card notifications-empty">
+            <span class="empty-icon"><Icon Name="bell" Size="28" /></span>
+            <h2>لا توجد إشعارات جديدة</h2>
+            <p>ستظهر هنا تحديثات الطلبات والرسائل والعروض عند وصولها إلى حسابك.</p>
+            <button type="button" class="btn btn-secondary" @onclick="Refresh">
+                <Icon Name="refresh" Size="17" />
+                <span>تحديث</span>
+            </button>
+            @if (justRefreshed)
+            {
+                <p class="muted-note">لا توجد إشعارات جديدة الآن.</p>
+            }
+        </section>
+    }
+</div>
+
+@code {
+    private bool enabled;
+    private bool justRefreshed;
+
+    protected override void OnInitialized()
+        => enabled = Prefs.NotificationsEnabled(State.Config.Features.NotificationsEnabled);
+
+    private void Toggle()
+    {
+        enabled = !enabled;
+        Prefs.SetNotificationsEnabled(enabled);
+    }
+
+    private void Refresh() => justRefreshed = true;
+}

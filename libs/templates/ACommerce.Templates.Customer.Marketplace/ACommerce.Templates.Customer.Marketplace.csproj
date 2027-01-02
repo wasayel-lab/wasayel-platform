@@ -40,6 +40,7 @@
 
     <ProjectReference Include="..\..\widgets\ACommerce.Widgets\ACommerce.Widgets.csproj" />
     <ProjectReference Include="..\ACommerce.Templates.Shared\ACommerce.Templates.Shared.csproj" />
+    <ProjectReference Include="..\ACommerce.Templates.App.Hybrid.Core\ACommerce.Templates.App.Hybrid.Core.csproj" />
 
     <ProjectReference Include="..\..\core\ACommerce.Platform.Shared\ACommerce.Platform.Shared.csproj" />
     <ProjectReference Include="..\..\core\ACommerce.Platform.Manifests\ACommerce.Platform.Manifests.csproj" />

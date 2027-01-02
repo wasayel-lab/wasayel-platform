@@ -1,4 +1,5 @@
 using ACommerce.Kit.Tenants;
+using ACommerce.Templates.App.Hybrid.Core;
 using ACommerce.Templates.Customer.Marketplace.Services.Incubator;
 using ACommerce.Templates.Customer.Marketplace.Services.Queries;
 using ACommerce.Templates.Customer.Marketplace.Services.Ux;
@@ -88,6 +89,17 @@ public sealed class MobileStudioQueries
             },
             stores = stores.Select(s => MapStore(s, view, origin)).ToArray(),
         };
+    }
+
+    public HybridAppConfig PlatformAppConfig(string origin)
+        => HybridAppConfigBuilder.ForPlatform(origin);
+
+    public async Task<HybridAppConfig?> StoreAppConfigAsync(
+        string slug, HostView view, string origin, CancellationToken ct = default)
+    {
+        var tenant = await _tenants.FindAsync(slug, ct);
+        if (tenant is null || tenant.IsSuspended) return null;
+        return HybridAppConfigBuilder.ForStore(tenant, view, origin);
     }
 
     public Task<object> PlansAsync(CancellationToken ct = default)

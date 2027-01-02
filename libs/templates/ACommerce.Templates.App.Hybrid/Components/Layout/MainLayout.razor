@@ -1,0 +1,83 @@
+@inherits LayoutComponentBase
+@implements IDisposable
+@inject HybridAppState State
+@inject NavigationManager Nav
+
+<div class="app-shell" dir="rtl"
+     style="@($"--brand:{State.Config.BrandColor};--accent:{State.Config.AccentColor};")">
+    @if (!State.Loaded)
+    {
+        <div class="boot-screen">
+            <div class="boot-mark" style="background:@State.Config.BrandColor;">@State.Config.LogoText</div>
+            <div class="boot-title">@State.Config.AppName</div>
+            <div class="boot-note">جارٍ تجهيز التطبيق…</div>
+            <div class="boot-bar"><span></span></div>
+        </div>
+    }
+    else
+    {
+        <main class="app-main">
+            @Body
+        </main>
+
+        @if (NavItems.Count > 0)
+        {
+            <nav class="bottom-nav" aria-label="التنقل الرئيسي">
+                @foreach (var item in NavItems)
+                {
+                    var active = IsActive(item.Href);
+                    <button type="button" class="nav-item @(active ? "is-active" : "")"
+                            aria-current="@(active ? "page" : null)" @onclick="() => Go(item.Href)">
+                        <span class="nav-icon"><Icon Name="@item.Icon" Size="21" /></span>
+                        <span class="nav-label">@item.Label</span>
+                    </button>
+                }
+            </nav>
+        }
+    }
+</div>
+
+@code {
+    private sealed record NavEntry(string Href, string Label, string Icon);
+
+    protected override async Task OnInitializedAsync()
+    {
+        State.Changed += OnStateChanged;
+        Nav.LocationChanged += OnLocationChanged;
+        await State.LoadAsync();
+    }
+
+    private void OnStateChanged() => _ = InvokeAsync(StateHasChanged);
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => _ = InvokeAsync(StateHasChanged);
+
+    private IReadOnlyList<NavEntry> NavItems
+    {
+        get
+        {
+            var cfg = State.Config;
+            var items = new List<NavEntry> { new("/", "الرئيسية", "home") };
+            if (cfg.Features.ExploreEnabled) items.Add(new("/explore", "الاستكشاف", "explore"));
+            if (cfg.Features.AgentEnabled) items.Add(new("/agent", cfg.Mode == HybridAppModes.Platform ? "الوكيل" : "المساعد", "agent"));
+            if (cfg.Features.NotificationsEnabled) items.Add(new("/notifications", "الإشعارات", "bell"));
+            if (cfg.Features.ComplaintsEnabled) items.Add(new("/complaints", "الشكاوى", "complaints"));
+            if (cfg.Features.SettingsEnabled) items.Add(new("/settings", "الإعدادات", "settings"));
+            return items;
+        }
+    }
+
+    private bool IsActive(string href)
+    {
+        var path = "/" + Nav.ToBaseRelativePath(Nav.Uri).Split('?')[0].Split('#')[0].Trim('/');
+        if (href == "/") return path == "/";
+        return path.Equals(href, StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith(href + "/", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private void Go(string href) => Nav.NavigateTo(href);
+
+    public void Dispose()
+    {
+        State.Changed -= OnStateChanged;
+        Nav.LocationChanged -= OnLocationChanged;
+    }
+}

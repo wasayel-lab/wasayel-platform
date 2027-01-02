@@ -1,0 +1,200 @@
+@page "/studio/apps/{slug}/app"
+@inject Services.Incubator.StudioAuth Auth
+@inject Services.Queries.TenantDirectory Tenants
+@inject L L
+@using ACommerce.Kit.Tenants
+@using ACommerce.Templates.App.Hybrid.Core
+@using ACommerce.Templates.Customer.Marketplace.Services.Mobile
+@using ACommerce.Templates.Customer.Marketplace.Services.Ux
+
+<StudioShell Title="@($"تطبيق الجوال المركّب — {tenant?.Name ?? Slug}")" Active="home">
+    <TopBarActions>
+        <a class="st-btn st-btn-ghost" href="@($"/studio/apps/{Slug}")">← @L.Markup("studio.app_nav.settings")</a>
+    </TopBarActions>
+    <ChildContent>
+        @if (tenant is null)
+        {
+            <div class="st-card">@L.Markup("studio.app.not_found")</div>
+        }
+        else
+        {
+            <div class="studio-page-head">
+                <h1>تطبيق الجوال المركّب</h1>
+                <p>
+                    قالب Blazor Hybrid مبني على .NET MAUI يستخدم هذا الإعداد لتخصيص التطبيق
+                    بنفس هوية المتجر. أوقف صفحة الاستكشاف أو اختر تصميم الرئيسية أو فعّل صفحة الوكيل.
+                </p>
+            </div>
+
+            @if (Saved == "1") { <div class="st-chip st-chip-success" style="margin-bottom:14px;"><AcIcon Name="check" Size="16" /> تم حفظ إعدادات التطبيق</div> }
+            @if (Err == "app_layout_invalid") { <div class="st-chip st-chip-danger" style="margin-bottom:14px;">تصميم الرئيسية المختار غير معروف.</div> }
+            @if (Err == "app_link_invalid") { <div class="st-chip st-chip-danger" style="margin-bottom:14px;">رابط الدعم أو نقطة الوكيل يجب أن يكون http/https أو مساراً محلياً يبدأ بـ /.</div> }
+
+            <div class="st-card" style="margin-bottom:16px;">
+                <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                    <span class="studio-list-icon" style="background:#dcfce7;color:#15803d;"><AcIcon Name="phone" Size="16" /></span>
+                    <div style="flex:1;min-width:220px;">
+                        <strong>ملف إعداد التطبيق</strong>
+                        <div style="color:var(--st-muted);font-size:13px;direction:ltr;word-break:break-all;">
+                            /api/@Slug/app/config
+                        </div>
+                    </div>
+                    <a class="st-btn st-btn-light" href="@($"/api/{Slug}/app/config")" target="_blank" rel="noopener">معاينة الإعداد</a>
+                </div>
+            </div>
+
+            <form method="post" action="@($"/studio/apps/{Slug}/app/save")" class="st-card">
+                <div class="st-section-title" style="margin-top:0;">هوية التطبيق</div>
+                <div class="st-field">
+                    <label class="st-label">اسم التطبيق داخل التطبيق</label>
+                    <input class="st-input" name="app_name" maxlength="80"
+                           value="@(tenant.App?.AppName ?? tenant.Name)"
+                           placeholder="@tenant.Name" />
+                    <small style="color:var(--st-muted);">اتركه فارغاً لاستخدام اسم المتجر الحالي.</small>
+                </div>
+
+                <div class="st-section-title">أقسام التطبيق</div>
+                <div class="st-field">
+                    <label style="display:flex;align-items:center;gap:8px;">
+                        <input type="checkbox" name="explore_enabled" value="1" checked="@(tenant.App?.ExploreEnabled ?? true)" />
+                        صفحة الاستكشاف
+                    </label>
+                    <small style="color:var(--st-muted);">عند الإيقاف تختفي الصفحة من شريط التنقل وتُخفى بطاقات الاستكشاف من الرئيسية.</small>
+                </div>
+                <div class="st-field">
+                    <label style="display:flex;align-items:center;gap:8px;">
+                        <input type="checkbox" name="agent_enabled" value="1" checked="@(tenant.App?.AgentEnabled ?? false)" />
+                        صفحة الوكيل
+                    </label>
+                    <small style="color:var(--st-muted);">أضف صفحة محادثة للوكيل داخل التطبيق وخصّص نصوصها.</small>
+                </div>
+                <div class="st-field">
+                    <label style="display:flex;align-items:center;gap:8px;">
+                        <input type="checkbox" name="notifications_enabled" value="1" checked="@(tenant.App?.NotificationsEnabled ?? true)" />
+                        قسم الإشعارات
+                    </label>
+                </div>
+                <div class="st-field">
+                    <label style="display:flex;align-items:center;gap:8px;">
+                        <input type="checkbox" name="complaints_enabled" value="1" checked="@(tenant.App?.ComplaintsEnabled ?? true)" />
+                        قسم الشكاوى والدعم
+                    </label>
+                </div>
+                <div class="st-field">
+                    <label style="display:flex;align-items:center;gap:8px;">
+                        <input type="checkbox" name="settings_enabled" value="1" checked="@(tenant.App?.SettingsEnabled ?? true)" />
+                        قسم الإعدادات
+                    </label>
+                </div>
+
+                <div class="st-section-title">تصميم الرئيسية</div>
+                <div class="st-field">
+                    <label class="st-label">نمط الرئيسية</label>
+                    <select class="st-input" name="home_layout">
+                        @foreach (var layoutChoice in Layouts)
+                        {
+                            <option value="@layoutChoice.Value" selected="@(layoutChoice.Value == currentLayout)">@layoutChoice.Label</option>
+                        }
+                    </select>
+                </div>
+                <div class="st-field">
+                    <label class="st-label">العنوان الرئيسي</label>
+                    <input class="st-input" name="hero_headline" maxlength="140"
+                           value="@(tenant.App?.HeroHeadline ?? "")"
+                           placeholder="@defaultCfg.Home.Headline" />
+                </div>
+                <div class="st-field">
+                    <label class="st-label">النص التعريفي</label>
+                    <textarea class="st-input" name="hero_subheadline" maxlength="300" rows="2"
+                              placeholder="@defaultCfg.Home.Subheadline">@(tenant.App?.HeroSubheadline ?? "")</textarea>
+                </div>
+                <div class="st-field">
+                    <label class="st-label">نص الزر الرئيسي</label>
+                    <input class="st-input" name="primary_cta" maxlength="48"
+                           value="@(tenant.App?.PrimaryCta ?? "")"
+                           placeholder="@defaultCfg.Home.PrimaryCta" />
+                </div>
+                <div class="st-field">
+                    <label class="st-label">نص الزر الثانوي</label>
+                    <input class="st-input" name="secondary_cta" maxlength="48"
+                           value="@(tenant.App?.SecondaryCta ?? "")"
+                           placeholder="@defaultCfg.Home.SecondaryCta" />
+                </div>
+
+                <div class="st-section-title">صفحة الوكيل</div>
+                <div class="st-field">
+                    <label class="st-label">عنوان الصفحة</label>
+                    <input class="st-input" name="agent_title" maxlength="80"
+                           value="@(tenant.App?.AgentTitle ?? "")"
+                           placeholder="@defaultCfg.Agent.Title" />
+                </div>
+                <div class="st-field">
+                    <label class="st-label">الوصف المختصر</label>
+                    <input class="st-input" name="agent_subtitle" maxlength="180"
+                           value="@(tenant.App?.AgentSubtitle ?? "")"
+                           placeholder="@defaultCfg.Agent.Subtitle" />
+                </div>
+                <div class="st-field">
+                    <label class="st-label">رسالة الترحيب</label>
+                    <textarea class="st-input" name="agent_welcome" maxlength="400" rows="2"
+                              placeholder="@defaultCfg.Agent.Welcome">@(tenant.App?.AgentWelcome ?? "")</textarea>
+                </div>
+                <div class="st-field">
+                    <label class="st-label">نص مربع الكتابة</label>
+                    <input class="st-input" name="agent_placeholder" maxlength="120"
+                           value="@(tenant.App?.AgentPlaceholder ?? "")"
+                           placeholder="@defaultCfg.Agent.Placeholder" />
+                </div>
+                <div class="st-field">
+                    <label class="st-label">نقطة الوكيل (اختياري)</label>
+                    <input class="st-input" name="agent_endpoint" maxlength="300" dir="ltr"
+                           value="@(tenant.App?.AgentEndpoint ?? "")"
+                           placeholder="https://… أو /api/…" />
+                    <small style="color:var(--st-muted);">اتركها فارغة لعرض صفحة الوكيل دون إرسال محادثة حتى تُربط الخدمة.</small>
+                </div>
+                <div class="st-field">
+                    <label class="st-label">رابط الدعم والشكاوى (اختياري)</label>
+                    <input class="st-input" name="support_url" maxlength="300" dir="ltr"
+                           value="@(tenant.App?.SupportUrl ?? "")"
+                           placeholder="@defaultCfg.SupportUrl" />
+                </div>
+
+                <button type="submit" class="st-btn st-btn-primary">
+                    <AcIcon Name="check" Size="18" /> حفظ إعدادات التطبيق
+                </button>
+            </form>
+        }
+    </ChildContent>
+</StudioShell>
+
+@code {
+    [Parameter] public string Slug { get; set; } = "";
+    [SupplyParameterFromQuery(Name = "saved")] public string? Saved { get; set; }
+    [SupplyParameterFromQuery(Name = "err")] public string? Err { get; set; }
+    Tenant? tenant;
+    HybridAppConfig defaultCfg = HybridAppConfigDefaults.StoreMode();
+    string currentLayout = HybridHomeLayouts.Showcase;
+
+    private static readonly (string Value, string Label)[] Layouts =
+    {
+        (HybridHomeLayouts.Showcase, "واجهة العرض (Showcase)"),
+        (HybridHomeLayouts.Catalog, "واجهة الكتالوج مع البحث (Catalog)"),
+        (HybridHomeLayouts.Agent, "واجهة الوكيل (Agent)"),
+        (HybridHomeLayouts.Minimal, "واجهة مختصرة (Minimal)"),
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        Auth.Load();
+        if (!Auth.IsAuthenticated) return;
+        tenant = await Tenants.FindAsync(Slug);
+        if (tenant is not null && tenant.OwnerUserId != Auth.UserId!.Value) { tenant = null; return; }
+        if (tenant is not null)
+        {
+            defaultCfg = HybridAppConfigBuilder.ForStore(tenant, default, null);
+            currentLayout = tenant.App?.HomeLayout is { } chosen && HybridHomeLayouts.IsValid(chosen)
+                ? chosen
+                : HybridHomeLayouts.Showcase;
+        }
+    }
+}

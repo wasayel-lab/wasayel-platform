@@ -126,6 +126,12 @@ public static class TenantConfigCodes
     public const string DomainUnavailable = "domain_unavailable";
     public const string DomainCloudflareError = "domain_cloudflare_error";
 
+    /// <summary>تَصميمُ الرَئيسِيَّةِ المُختارُ لِقالَبِ التَطبيقِ خارِجَ المَعجَم.</summary>
+    public const string AppLayoutInvalid = "app_layout_invalid";
+
+    /// <summary>رابِطُ الدَعمِ أَو نُقطَةُ الوَكيلِ في إعداداتِ التَطبيقِ لَيسَ http/https أَو مَساراً مَحَلِّيّاً.</summary>
+    public const string AppLinkInvalid = "app_link_invalid";
+
     /// <summary>المُعجَم كامِلاً — مَقروءٌ في <see cref="TenantConfigResult.Reject"/>
     /// وفي فاحِصِ الانغِلاق.</summary>
     public static readonly IReadOnlySet<string> All = new HashSet<string>(StringComparer.Ordinal)
@@ -138,5 +144,6 @@ public static class TenantConfigCodes
         RoleLimitTrial,
         RegionsSparse,
         DomainInvalid, DomainManaged, DomainTaken, DomainNotSet, DomainUnavailable, DomainCloudflareError,
+        AppLayoutInvalid, AppLinkInvalid,
     };
 }

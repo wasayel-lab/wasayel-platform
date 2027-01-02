@@ -102,6 +102,7 @@
     <Project Path="libs/kits/Tenants/ACommerce.Kit.Tenants.Server/ACommerce.Kit.Tenants.Server.csproj" />
   </Folder>
   <Folder Name="/libs/templates/">
+    <Project Path="libs/templates/ACommerce.Templates.App.Hybrid.Core/ACommerce.Templates.App.Hybrid.Core.csproj" />
     <Project Path="libs/templates/ACommerce.Templates.Customer.Marketplace/ACommerce.Templates.Customer.Marketplace.csproj" />
     <Project Path="libs/templates/ACommerce.Templates.Shared/ACommerce.Templates.Shared.csproj" />
   </Folder>

@@ -1,0 +1,197 @@
+@page "/agent"
+@inject HybridAppState State
+@inject NavigationManager Nav
+@inject HybridLauncher Launcher
+
+@{
+    var cfg = State.Config;
+}
+
+<div class="page agent-page">
+    <header class="page-head">
+        <div>
+            <span class="eyebrow">@(cfg.Mode == HybridAppModes.Platform ? "وسايل" : cfg.AppName)</span>
+            <h1>@cfg.Agent.Title</h1>
+            <p class="page-sub">@cfg.Agent.Subtitle</p>
+        </div>
+        <button type="button" class="icon-btn" @onclick='() => Nav.NavigateTo("/")'  aria-label="الرئيسية">
+            <Icon Name="home" Size="20" />
+        </button>
+    </header>
+
+    @if (!cfg.Features.AgentEnabled)
+    {
+        <section class="empty-card">
+            <span class="empty-icon"><Icon Name="agent" Size="28" /></span>
+            <h2>صفحة الوكيل غير مفعّلة</h2>
+            <p>يمكن تفعيل صفحة الوكيل وتخصيص عنوانها ورسالتها من إعدادات تطبيق المتجر.</p>
+            <button type="button" class="btn btn-primary" @onclick='() => Nav.NavigateTo("/")' >
+                <Icon Name="home" Size="18" />
+                <span>العودة إلى الرئيسية</span>
+            </button>
+        </section>
+    }
+    else
+    {
+        <section class="chat-shell">
+            <div class="chat-scroll" id="agent-chat">
+                @foreach (var msg in messages)
+                {
+                    <div class="bubble-row @msg.Role">
+                        @if (msg.Role == "assistant")
+                        {
+                            <span class="bubble-avatar" style="background:@cfg.BrandColor;">@cfg.LogoText</span>
+                        }
+                        <div class="bubble @msg.Role">
+                            <p>@msg.Text</p>
+                        </div>
+                    </div>
+                }
+                @if (sending)
+                {
+                    <div class="bubble-row assistant">
+                        <span class="bubble-avatar" style="background:@cfg.BrandColor;">@cfg.LogoText</span>
+                        <div class="bubble assistant typing"><span></span><span></span><span></span></div>
+                    </div>
+                }
+            </div>
+
+            @if (messages.Count <= 1)
+            {
+                <div class="quick-prompts">
+                    @foreach (var prompt in QuickPrompts)
+                    {
+                        <button type="button" class="chip-btn" @onclick="() => AskPrompt(prompt)">@prompt</button>
+                    }
+                </div>
+            }
+
+            <form class="composer" @onsubmit="SendAsync" @onsubmit:preventDefault="true">
+                <input type="text" @bind="draft" placeholder="@cfg.Agent.Placeholder"
+                       autocomplete="off" maxlength="2000" disabled="@sending" />
+                <button type="submit" class="send-btn" disabled="@(sending || string.IsNullOrWhiteSpace(draft))" aria-label="إرسال">
+                    <Icon Name="send" Size="19" />
+                </button>
+            </form>
+        </section>
+    }
+</div>
+
+@code {
+    private sealed record ChatMessage(string Role, string Text);
+
+    private readonly List<ChatMessage> messages = new();
+    private string draft = "";
+    private bool sending;
+
+    protected override void OnInitialized()
+    {
+        messages.Add(new("assistant", State.Config.Agent.Welcome));
+    }
+
+    private IReadOnlyList<string> QuickPrompts => State.Config.Mode == HybridAppModes.Platform
+        ? new[] { "جهّز متجري", "أضف منتجات إلى المتجر", "راجع إعدادات متجري" }
+        : new[] { "أبحث عن منتج", "أين طلبي؟", "أريد التواصل مع البائع" };
+
+    private void AskPrompt(string prompt)
+    {
+        draft = prompt;
+        _ = SendAsync();
+    }
+
+    private async Task SendAsync()
+    {
+        var text = (draft ?? "").Trim();
+        if (text.Length == 0 || sending) return;
+        draft = "";
+        messages.Add(new("user", text));
+        sending = true;
+        StateHasChanged();
+
+        try
+        {
+            var cfg = State.Config;
+            var endpoint = ResolveEndpoint(cfg);
+            if (endpoint is null)
+            {
+                messages.Add(new("assistant", "صفحة الوكيل جاهزة في القالب، لكن خدمة المحادثة غير مربوطة بهذا البناء بعد. يمكن ربطها من إعدادات القالب على الخادم."));
+                return;
+            }
+
+            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+            using var response = await http.PostAsJsonAsync(endpoint, new { message = text });
+            if (!response.IsSuccessStatusCode)
+            {
+                messages.Add(new("assistant", "تعذّر الوصول إلى الوكيل الآن. حاول مرة أخرى بعد قليل."));
+                return;
+            }
+
+            var body = await response.Content.ReadAsStringAsync();
+            var reply = ExtractReply(body);
+            messages.Add(new("assistant", string.IsNullOrWhiteSpace(reply)
+                ? "تم إرسال رسالتك إلى خدمة الوكيل."
+                : reply));
+        }
+        catch (Exception)
+        {
+            messages.Add(new("assistant", "تعذّر الاتصال بالخدمة الآن. تحقّق من اتصالك وحاول مرة أخرى."));
+        }
+        finally
+        {
+            sending = false;
+        }
+    }
+
+    private static Uri? ResolveEndpoint(HybridAppConfig cfg)
+    {
+        var endpoint = cfg.Agent.Endpoint?.Trim();
+        if (string.IsNullOrEmpty(endpoint)) return null;
+        if (Uri.TryCreate(endpoint, UriKind.Absolute, out var absolute)
+            && (absolute.Scheme == Uri.UriSchemeHttps || absolute.Scheme == Uri.UriSchemeHttp))
+            return absolute;
+        if (!endpoint.StartsWith('/')) return null;
+        return Uri.TryCreate(cfg.BaseUrl.TrimEnd('/') + endpoint, UriKind.Absolute, out var combined)
+            && combined.Scheme == Uri.UriSchemeHttps ? combined : null;
+    }
+
+    private static string? ExtractReply(string json)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            var root = doc.RootElement;
+            foreach (var name in new[] { "reply", "message", "text", "content" })
+            {
+                if (root.ValueKind == JsonValueKind.Object
+                    && root.TryGetProperty(name, out var prop)
+                    && prop.ValueKind == JsonValueKind.String)
+                {
+                    var value = prop.GetString()?.Trim();
+                    if (!string.IsNullOrEmpty(value)) return value;
+                }
+            }
+            if (root.ValueKind == JsonValueKind.Object
+                && root.TryGetProperty("session", out var session)
+                && session.ValueKind == JsonValueKind.Object
+                && session.TryGetProperty("turns", out var turns)
+                && turns.ValueKind == JsonValueKind.Array)
+            {
+                for (var i = turns.GetArrayLength() - 1; i >= 0; i--)
+                {
+                    var turn = turns[i];
+                    if (turn.ValueKind != JsonValueKind.Object) continue;
+                    if (turn.TryGetProperty("role", out var role) && role.GetString() == "user") continue;
+                    if (turn.TryGetProperty("text", out var t) && t.ValueKind == JsonValueKind.String)
+                    {
+                        var value = t.GetString()?.Trim();
+                        if (!string.IsNullOrEmpty(value)) return value;
+                    }
+                }
+            }
+        }
+        catch (JsonException)
+        {
+        }
+        return null;
+    }
+}
