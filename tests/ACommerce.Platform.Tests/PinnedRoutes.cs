@@ -66,6 +66,8 @@ internal static class PinnedRoutes
         "/api/{slug}/r/{role}/manifest.json",
         "/api/{slug}/icon.svg",
         "/api/{slug}/r/{role}/icon.svg",
+        "/api/{slug}/icon-{size:int}.png",
+        "/api/{slug}/r/{role}/icon-{size:int}.png",
         "/api/{slug}/og.png",
         "/api/{slug}/push/subscribe",
         "/api/{slug}/unread-counts",

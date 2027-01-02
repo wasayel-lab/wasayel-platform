@@ -57,12 +57,13 @@ public class PwaManifestDecisionTests
         Assert.False(PwaManifestDecision.IsLauncher("/"));
     }
 
-    /// <summary><b>بَوّابَةُ مَتجَرِ الأَدوارِ مُنتَقٍ لِلدَور</b>
-    /// فَلا تُمَثِّلُ التَطبيق — والتَثبيتُ مِنها يُثَبِّتُ شاشَةَ
-    /// اختِيار. <b>وهذا الصَفُّ لَم يَتَغَيَّر</b>.</summary>
+    /// <summary><b>بَوّابَةُ مَتجَرِ الأَدوارِ تَحمِلُ بَيانَ المَتجَرِ نَفسِه</b>
+    /// كَي يَظهَر زِرُّ التَثبيتِ وَيَعمَلَ مِن أَوَّلِ صَفحَةٍ يَفتَحُها
+    /// الزائِر — وَالدَورُ بِعَينِه يَبقى لَه بَيانُه عَلى <c>/r/{role}</c>.</summary>
     [Fact]
-    public void The_launcher_of_a_role_ful_store_still_carries_no_manifest()
-        => Assert.Null(PwaManifestDecision.Resolve("/injez", true, "injez", null, true));
+    public void The_launcher_of_a_role_ful_store_carries_the_slug_manifest()
+        => Assert.Equal("/api/injez",
+            PwaManifestDecision.Resolve("/injez", true, "injez", null, true));
 
     /// <summary><b>والصَفُّ الوَحيدُ الَّذي تَغَيَّر</b>: بَوّابَةُ
     /// مَتجَرٍ بِلا أَدوارٍ <b>هي التَطبيق</b> — وهي الصَفحَةُ الَّتي

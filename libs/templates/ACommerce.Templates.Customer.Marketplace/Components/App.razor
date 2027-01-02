@@ -205,7 +205,7 @@
     {
         <link rel="manifest" href="@($"{pwaPath}/manifest.json")" />
         <link rel="icon" type="image/svg+xml" href="@($"{pwaPath}/icon.svg")" />
-        <link rel="apple-touch-icon" href="@($"{pwaPath}/icon.svg")" />
+        <link rel="apple-touch-icon" href="@($"{pwaPath}/icon-192.png")" />
         @* theme-color يُكتَب مَرَّة واحِدَة في كُتلَة الـ SEO أَعلاه. *@
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -534,6 +534,7 @@
             var ua = navigator.userAgent;
             var isIOS = /iPad|iPhone|iPod/.test(ua) && !window.MSStream;
             var isAndroid = /Android/.test(ua);
+            var isWebView = isAndroid && /\bwv\b/.test(ua);
             var isChromiumBased = /Chrome|CriOS|Edg|EdgA/.test(ua);
             var isStandalone =
                 window.matchMedia('(display-mode: standalone)').matches ||
@@ -553,7 +554,6 @@
                            || p.startsWith('/admin');
             if (isTransient) return;
             var hasRole = !!t.role;
-            if (t.home && !hasRole) return;   // launcher أَو جَذر
 
             // Chrome لا يَعرِض «تَثبيت» إلّا عَلى https أَو localhost.
             var isLocalhost = /^(localhost|127\.|\[::1\])/.test(location.hostname)
@@ -572,6 +572,13 @@
             // المَحَلّيّ.
             @* ‏(‏2026-11-11، W13-4·C2z·1) ومِفتاحُ التَثبيتِ هُوَ نِطاقُ العامِلِ نَفسُه — مِن `t.base`. *@
             var scopeKey = t.base + (hasRole ? '/r/' + t.role : '') + '/';
+            // في وَضعِ المَسارِ يَنتَهي نِطاقُ العامِلِ بِشَرطَةٍ وَجَذرُ المَتجَرِ
+            // يُكتَبُ بِلا شَرطَة: زيارةُ /{slug} تَخرُجُ مِنَ النِطاقِ فَلا
+            // يَحكُمُها العامِلُ وَلا يُطلِقُ Chrome التَّثبيت. نُثبِّت الشَرطَة.
+            if (scopeKey.length > 1 && location.pathname === scopeKey.slice(0, -1)) {
+                location.replace(scopeKey + location.search + location.hash);
+                return;
+            }
             var installedKey = 'ac.pwa.installed.' + scopeKey;
             function isInstalled() {
                 try { return localStorage.getItem(installedKey) === '1'; }
@@ -599,7 +606,10 @@
 
             function showInstructions() {
                 var body;
-                if (isIOS) {
+                if (isWebView) {
+                    body = '<p><strong>@L.Js("pwa.webview.title")</strong></p>' +
+                           '<p style="line-height:2;">@L.Js("pwa.webview.body")</p>';
+                } else if (isIOS) {
                     body = '<p><strong>@L.Js("pwa.ios.title")</strong></p>' +
                            '<ol style="padding-inline-start:18px;line-height:2;">' +
                            '<li>@L.Js("pwa.ios.step_share") <span style="font-size:18px;">⬆︎</span> @L.Js("pwa.ios.step_share_in")</li>' +
@@ -638,6 +648,10 @@
             }
 
             window.acInstall = async function () {
+                if (isWebView && window.WasayelApp && window.WasayelApp.openInChrome) {
+                    window.WasayelApp.openInChrome(location.origin + scopeKey);
+                    return;
+                }
                 if (deferredPrompt) {
                     deferredPrompt.prompt();
                     try {

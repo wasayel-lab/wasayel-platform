@@ -69,12 +69,13 @@ public class LivePwaManifestCharacterizationTests(ITestOutputHelper output)
             output.WriteLine($"[live] مَتجَرٌ لا وُجودَ لَه ⇒ {missing.Status}");
 
             Assert.Equal((200, "application/manifest+json"), (store.Status, store.ContentType));
-            Assert.Equal($"id=/{slug}/ start=/{slug}/ scope=/{slug}/ shortcuts=[/{slug}/explore,/{slug}/me] icons=[/api/{slug}/icon.svg,/api/{slug}/icon.svg?mask=1]",
+            Assert.Equal($"id=/{slug}/ start=/{slug}/ scope=/{slug}/ shortcuts=[/{slug}/explore,/{slug}/me] " +
+                         $"icons=[/api/{slug}/icon-192.png,/api/{slug}/icon-512.png,/api/{slug}/icon-512.png?mask=1,/api/{slug}/icon.svg]",
                 Shape(store.Body));
             Assert.Equal(200, vendor.Status);
             Assert.Equal($"id=/{slug}/r/vendor/ start=/{slug}/r/vendor/ scope=/{slug}/r/vendor/ " +
                          $"shortcuts=[/{slug}/r/vendor/create-listing,/{slug}/r/vendor/me/listings,/{slug}/r/vendor/chats] " +
-                         $"icons=[/api/{slug}/r/vendor/icon.svg,/api/{slug}/r/vendor/icon.svg?mask=1]", Shape(vendor.Body));
+                         $"icons=[/api/{slug}/r/vendor/icon-192.png,/api/{slug}/r/vendor/icon-512.png,/api/{slug}/r/vendor/icon-512.png?mask=1,/api/{slug}/r/vendor/icon.svg]", Shape(vendor.Body));
             Assert.Equal(200, customer.Status);
             Assert.StartsWith($"id=/{slug}/r/customer/ start=/{slug}/r/customer/ scope=/{slug}/r/customer/ shortcuts=[/{slug}/r/customer/", Shape(customer.Body));
             Assert.Equal(404, missing.Status);

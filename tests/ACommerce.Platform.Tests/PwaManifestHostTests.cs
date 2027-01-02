@@ -37,7 +37,7 @@ public class PwaManifestHostTests(ITestOutputHelper output)
     [Theory]
     [InlineData("/ashare/explore", false, "/api/ashare")]
     [InlineData("/ashare/r/vendor/me", true, "/api/ashare/r/vendor")]
-    [InlineData("/ashare", true, null)]
+    [InlineData("/ashare", true, "/api/ashare")]
     [InlineData("/ashare/login", false, null)]
     public void The_manifest_tag_is_read_from_the_injected_path(string injectedPath, bool hasRoles, string? root)
         => Assert.Equal(root, PwaManifestDecision.Resolve(injectedPath, true, "ashare",

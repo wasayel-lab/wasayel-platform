@@ -16,6 +16,7 @@ import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -27,6 +28,7 @@ import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
 public class PreviewActivity extends Activity {
     private WebView webView;
@@ -34,7 +36,46 @@ public class PreviewActivity extends Activity {
     private LinearLayout bar;
     private LinearLayout errorPanel;
     private String lastUrl;
+    private String startHost;
     private boolean failed;
+
+    private static final class BrowserBridge {
+        private final PreviewActivity activity;
+        BrowserBridge(PreviewActivity activity) { this.activity = activity; }
+
+        @JavascriptInterface
+        public void openInChrome(String target) {
+            activity.runOnUiThread(() -> activity.openInBrowser(target));
+        }
+    }
+
+    private void openInBrowser(String target) {
+        if (target == null || target.isEmpty()) target = lastUrl != null ? lastUrl : "";
+        Uri uri;
+        try { uri = Uri.parse(target); } catch (Exception e) { return; }
+        String scheme = uri.getScheme();
+        String host = uri.getHost();
+        if (scheme == null || host == null) return;
+        if (!"https".equalsIgnoreCase(scheme) && !"http".equalsIgnoreCase(scheme)) return;
+        String currentHost = null;
+        if (lastUrl != null && !lastUrl.isEmpty()) {
+            try { currentHost = Uri.parse(lastUrl).getHost(); } catch (Exception ignored) {}
+        }
+        if (!host.equalsIgnoreCase(startHost) && !host.equalsIgnoreCase(currentHost)) return;
+
+        Intent chrome = new Intent(Intent.ACTION_VIEW, uri);
+        chrome.setPackage("com.android.chrome");
+        try {
+            startActivity(chrome);
+            Toast.makeText(this, "اِختَر «تَثبيت التَّطبيق» مِن قائِمَة Chrome أَو أَيقونَة التَّثبيت في شَريطِ العُنوان", Toast.LENGTH_LONG).show();
+            return;
+        } catch (Exception ignored) {}
+        try {
+            Intent any = new Intent(Intent.ACTION_VIEW, uri);
+            startActivity(Intent.createChooser(any, "اِفتَح المَتجَرَ في Chrome"));
+            Toast.makeText(this, "اِختَر Chrome ثُمَّ «تَثبيت التَّطبيق» مِن قائِمَة ⋮", Toast.LENGTH_LONG).show();
+        } catch (Exception ignored) {}
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -46,6 +87,7 @@ public class PreviewActivity extends Activity {
             finish();
             return;
         }
+        try { startHost = Uri.parse(url).getHost(); } catch (Exception ignored) {}
         styleBars();
 
         LinearLayout root = new LinearLayout(this);
@@ -77,12 +119,10 @@ public class PreviewActivity extends Activity {
         refresh.setOnClickListener(v -> { failed = false; showWeb(); webView.reload(); });
         bar.addView(refresh);
 
-        Button external = Ui.headerButton(this, "المتصفح");
+        Button external = Ui.headerButton(this, "تثبيت");
         external.setOnClickListener(v -> {
-            try {
-                String target = lastUrl != null && !lastUrl.isEmpty() ? lastUrl : url;
-                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(target)));
-            } catch (Exception ignored) {}
+            String target = lastUrl != null && !lastUrl.isEmpty() ? lastUrl : url;
+            openInBrowser(target);
         });
         bar.addView(external);
         root.addView(bar);
@@ -104,6 +144,7 @@ public class PreviewActivity extends Activity {
         settings.setBuiltInZoomControls(true);
         settings.setDisplayZoomControls(false);
         settings.setLayoutAlgorithm(WebSettings.LayoutAlgorithm.TEXT_AUTOSIZING);
+        webView.addJavascriptInterface(new BrowserBridge(this), "WasayelApp");
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {

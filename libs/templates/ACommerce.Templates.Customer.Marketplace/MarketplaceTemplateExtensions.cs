@@ -2102,6 +2102,16 @@ public static class MarketplaceTemplateExtensions
             string slug, string role, IDocumentStore store, HttpResponse res) =>
             await BuildIconAsync(slug, role, store, res));
 
+        // أَيقونَة PNG بِمَقاسَي التَثبيت — Chrome/Android يَطلُبُ 192 و512
+        // نُقَطِيَّتَين لِيَعتَبِرَ التَطبيق قابِلاً لِلتَّثبيت.
+        app.MapGet("/api/{slug}/icon-{size:int}.png", async (
+            string slug, int size, IDocumentStore store, HttpResponse res) =>
+            await BuildIconPngAsync(slug, role: null, size, store, res));
+
+        app.MapGet("/api/{slug}/r/{role}/icon-{size:int}.png", async (
+            string slug, string role, int size, IDocumentStore store, HttpResponse res) =>
+            await BuildIconPngAsync(slug, role, size, store, res));
+
         // ─── بِطاقَة المُشارَكَة — PNG نُقَطِيّ ──────────────────────────
         // أَيقونَة الـ PWA أَعلاه SVG، وأَكثَر مِنَصّات المُشارَكَة
         // (واتساب، فيسبوك، تويتر، لينكدإن) تَرفُض SVG في og:image فَتَعرِض
@@ -4832,6 +4842,13 @@ public static class MarketplaceTemplateExtensions
         var iconUrl   = string.IsNullOrEmpty(role)
             ? $"/api/{slug}/icon.svg"
             : $"/api/{slug}/r/{role}/icon.svg";
+        var pngBase   = string.IsNullOrEmpty(role)
+            ? $"/api/{slug}/icon"
+            : $"/api/{slug}/r/{role}/icon";
+        var iconPng192 = $"{pngBase}-192.png";
+        var iconPng512 = $"{pngBase}-512.png";
+        var iconType = Services.TenantConfig.PwaSaveService
+            .StoredRaster(r?.PwaIconDataUrl)?.ContentType ?? "image/png";
         var appName   = !string.IsNullOrEmpty(r?.PwaName) ? r!.PwaName!
                       : r is not null            ? $"{tenant.Name} — {r.Label}"
                                                  : tenant.Name;
@@ -4861,13 +4878,11 @@ public static class MarketplaceTemplateExtensions
             handle_links = "preferred",
             icons = new object[]
             {
-                // Chrome's installability checklist يَتَطَلَّب maskable + at-least
-                // واحِد ≥ 192x192. SVG واحِدَة تُغَطّي كُلّ الأَحجام لكِنّ
-                // نَذكُرها بِأَحجام مُحَدَّدَة لِيَقتَنِع المُتَصَفِّح.
-                new { src = iconUrl, sizes = "192x192", type = "image/svg+xml", purpose = "any" },
-                new { src = iconUrl, sizes = "512x512", type = "image/svg+xml", purpose = "any" },
-                new { src = iconUrl + "?mask=1", sizes = "192x192", type = "image/svg+xml", purpose = "maskable" },
-                new { src = iconUrl + "?mask=1", sizes = "512x512", type = "image/svg+xml", purpose = "maskable" },
+                // Chrome Android's installability gate wants raster 192 and 512
+                // plus a maskable icon. SVG alone is not accepted for WebAPK.
+                new { src = iconPng192, sizes = "192x192", type = iconType, purpose = "any" },
+                new { src = iconPng512, sizes = "512x512", type = iconType, purpose = "any" },
+                new { src = iconPng512 + "?mask=1", sizes = "512x512", type = iconType, purpose = "maskable" },
                 new { src = iconUrl, sizes = "any", type = "image/svg+xml", purpose = "any" }
             },
             shortcuts,
@@ -4990,6 +5005,28 @@ public static class MarketplaceTemplateExtensions
         font-size=""280"" font-weight=""700"" fill=""#ffffff"">{System.Net.WebUtility.HtmlEncode(label)}</text>
 </svg>";
         return Results.Content(svg, "image/svg+xml; charset=utf-8");
+    }
+
+    // ─── PWA — icon builder (PNG نُقَطِيّ لِلتَّثبيت) ──────────────────
+    private static async Task<IResult> BuildIconPngAsync(
+        string slug, string? role, int size, IDocumentStore store, HttpResponse res)
+    {
+        if (size != 192 && size != 512) return Results.NotFound();
+        res.Headers.XContentTypeOptions = "nosniff";
+        res.Headers.CacheControl = "public, max-age=86400";
+
+        var tenant = await LoadTenantWithRolesAsync(store, slug);
+        if (tenant is null) return Results.NotFound();
+
+        ACommerce.Kit.Roles.Role? r = null;
+        if (!string.IsNullOrEmpty(role))
+            r = tenant.Roles.FirstOrDefault(x => x.Slug == role);
+
+        if (Services.TenantConfig.PwaSaveService.StoredRaster(r?.PwaIconDataUrl) is { } raster)
+            return Results.File(raster.Bytes, raster.ContentType);
+
+        var png = ACommerce.Kit.Tenants.SocialCard.RenderPng(tenant.BrandColor, size, size);
+        return Results.File(png, "image/png");
     }
 
     // إشعار live بِأَنّ عَدّاد الغَير-مَقروء تَغَيَّر لِمُستَخدِم مُعَيَّن.
