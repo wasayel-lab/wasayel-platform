@@ -99,10 +99,10 @@
                                     <strong>@ToolLabel(turn.Tool.Name)</strong>
                                     <span class="ac-chip ac-chip-sm">@StatusLabel(turn.Tool.Status)</span>
                                 </div>
-                                <details class="acm-agent-tool-input">
-                                    <summary>@L.Markup("agent.chat.params_toggle")</summary>
-                                    <pre>@FormatJson(turn.Tool.InputJson)</pre>
-                                </details>
+                                @if (!string.IsNullOrEmpty(turn.Tool.Summary))
+                                {
+                                    <div class="acm-agent-tool-summary">@turn.Tool.Summary</div>
+                                }
                                 @if (!string.IsNullOrEmpty(turn.Tool.Result))
                                 {
                                     <div class="acm-agent-tool-result">@AgentErrorPresentation.Clean(turn.Tool.Result, AgentErrorPresentation.ToolFailed)</div>
@@ -336,6 +336,8 @@
 .acm-agent-tool.is-error { background:#fef2f2; border-color:#fecaca; }
 .acm-agent-tool-head { display:flex; justify-content:space-between;
     align-items:center; margin-bottom:8px; }
+.acm-agent-tool-summary { font-size:13px; line-height:1.7; white-space:pre-wrap;
+    overflow-wrap:anywhere; }
 .acm-agent-tool-input { font-size:12px; }
 .acm-agent-tool-input summary { cursor:pointer; color:var(--ac-text-muted); }
 .acm-agent-tool-input pre { background:#fff; padding:8px; border-radius:6px;

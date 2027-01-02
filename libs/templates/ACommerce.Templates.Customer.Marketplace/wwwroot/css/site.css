@@ -717,6 +717,13 @@
     gap: 8px;
     margin-bottom: 8px;
 }
+.acm-agent-tool-summary {
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--ac-text);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
 .acm-agent-tool-input {
     font-size: 12px;
 }

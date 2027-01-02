@@ -1970,7 +1970,7 @@
   "admin.agent.placeholder": "اُكتُب طَلَبَك… مَثَلاً: أَنشِئ مَتجَر «sukna» لِلسَكَن المُشتَرَك بِلَون أَخضَر زيتوني",
   "admin.agent.title": "وَكيل إداري",
   "agent.chat.apply": "تَطبيق",
-  "agent.chat.params_toggle": "عَرض المُعامِلات (JSON)",
+  "agent.chat.params_toggle": "وَصفُ الإِجراء",
   "agent.chat.reject": "رَفض",
   "agent.chat.send": "إرسال",
   "agent.chat.thinking": "جارٍ التَّفكير…",

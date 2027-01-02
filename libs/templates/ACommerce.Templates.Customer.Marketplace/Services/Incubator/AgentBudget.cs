@@ -41,8 +41,8 @@ public static class AgentBudgetCatalog
         SystemPromptChars: 8000, InputTokens: 2200, OutputTokens: 1024,
         UserMessageChars: 700, EditChars: 15000,
         MessagesPerDay: 8, MessagesPerWeek: 20, MessagesPerMonth: 35,
-        WorksPerDay: 4, WorksPerWeek: 10, WorksPerMonth: 18,
-        EditsPerDay: 3, EditsPerWeek: 8, EditsPerMonth: 14,
+        WorksPerDay: 20, WorksPerWeek: 50, WorksPerMonth: 100,
+        EditsPerDay: 20, EditsPerWeek: 50, EditsPerMonth: 100,
         HistoryTurns: 4, HistoryChars: 2200, ToolChars: 400);
 
     /// <summary>سَقفُ فَترَةِ التَجرِبَة المَجّانِيَّة — أَضيقُ ما يَكفي لِبِناءِ مَتجَرٍ
@@ -54,8 +54,8 @@ public static class AgentBudgetCatalog
         SystemPromptChars: 8000, InputTokens: 2200, OutputTokens: 1024,
         UserMessageChars: 700, EditChars: 15000,
         MessagesPerDay: 8, MessagesPerWeek: 20, MessagesPerMonth: 35,
-        WorksPerDay: 4, WorksPerWeek: 10, WorksPerMonth: 18,
-        EditsPerDay: 3, EditsPerWeek: 8, EditsPerMonth: 14,
+        WorksPerDay: 20, WorksPerWeek: 50, WorksPerMonth: 100,
+        EditsPerDay: 20, EditsPerWeek: 50, EditsPerMonth: 100,
         HistoryTurns: 4, HistoryChars: 2200, ToolChars: 400);
 
     public static readonly AgentBudgetLimits Lite = new(

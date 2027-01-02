@@ -106,10 +106,10 @@
                                             <strong>@ToolLabel(turn.Tool.Name)</strong>
                                             <span class="st-chip">@StatusLabel(turn.Tool.Status)</span>
                                         </div>
-                                        <details class="acm-agent-tool-input">
-                                            <summary>@L.Markup("agent.chat.params_toggle")</summary>
-                                            <pre>@FormatJson(turn.Tool.InputJson)</pre>
-                                        </details>
+                                        @if (!string.IsNullOrEmpty(turn.Tool.Summary))
+                                        {
+                                            <div class="acm-agent-tool-summary">@turn.Tool.Summary</div>
+                                        }
                                         @if (!string.IsNullOrEmpty(turn.Tool.Result))
                                         {
                                             <div class="acm-agent-tool-result">@AgentErrorPresentation.Clean(turn.Tool.Result, AgentErrorPresentation.ToolFailed)</div>

@@ -13,6 +13,7 @@ public static partial class AgentErrorPresentation
     public const string Timeout = "اِستَغرَقَ رَدُّ الوَكيلِ وَقتاً أَطوَلَ مِنَ المُعتادِ. أَعِدِ المُحَاوَلَةَ بَعدَ لَحظَةٍ.";
     public const string Incomplete = "لَم يَصِل رَدٌّ مُكتَمِلٌ مِنَ الوَكيلِ. أَعِدِ المُحَاوَلَةَ بَعدَ لَحظَةٍ.";
     public const string RequestTooLong = "طَلَبُكَ أَطوَلُ مِنَ الحَدِّ المَسموحِ. اِختَصِر رِسالَتَكَ أَوِ اِبدَأ مُحاوَلَةً أُخرَى.";
+    public const string AfterAppliedTool = "تَمَّ تَنفيذُ الخُطوَّةِ بِنَجاحٍ. اِكتُب «أَكمِل» لِمُتابَعَةِ بَقِيَّةِ تَجهيزِ المَتجَرِ.";
 
     [GeneratedRegex(@"^(?:\s*⚠️|.*(?:tool_use_failed|Tool call validation failed|did not match schema|parameters for tool|missing properties|failed_generation)|.*(?:groq|openai|anthropic|gemini|cerebras|openrouter|ollama)\s*\([^)]*\)\s*\d{3}:|.*""error""\s*:\s*\{)", RegexOptions.IgnoreCase | RegexOptions.Singleline)]
     private static partial Regex DiagnosticPattern();
@@ -22,7 +23,7 @@ public static partial class AgentErrorPresentation
 
     public static bool IsFailureText(string? text)
         => text is Generic or ModelUnavailable or ToolFailed or MalformedToolCall
-            or Busy or Timeout or Incomplete or RequestTooLong;
+            or Busy or Timeout or Incomplete or RequestTooLong or AfterAppliedTool;
 
     /// <summary>سَبَبٌ عَرَبِيٌّ آمِنٌ لِلمُستَخدِمِ مِن تَشخيصٍ خامٍ — التَفاصيلُ الخامُّ تَبقى في سِجِلِّ الخادِمِ فَقَط.</summary>
     public static string ReasonFor(string? diagnostic)
@@ -46,7 +47,21 @@ public static partial class AgentErrorPresentation
     public static string Clean(string? text, string fallback = Generic)
     {
         if (string.IsNullOrWhiteSpace(text)) return fallback;
+        var trimmed = text.Trim();
+        if (trimmed.StartsWith("category_kind_unknown", StringComparison.OrdinalIgnoreCase))
+            return "تَجميعُ الفِئَةِ غَيرُ مَعروفٍ. اِختَر تَجميعاً صالِحاً مِنَ القائِمَةِ المُتاحَةِ.";
+        if (trimmed.StartsWith("regions_sparse", StringComparison.OrdinalIgnoreCase))
+            return "التَغطِيَةُ الجُغرافِيَّةُ غَيرُ كافِيَةٍ. أَضِف مَزيداً مِنَ المُدُنِ وَالأَحياءِ.";
+        var prefix = CodePrefixPattern().Match(trimmed);
+        if (prefix.Success)
+        {
+            var rest = trimmed[prefix.Length..].Trim();
+            if (rest.Length == 0) return fallback;
+            trimmed = rest;
+        }
         if (IsDiagnostic(text)
+            || IsDiagnostic(trimmed)
+            || LooksLikeRawJson(trimmed)
             || text.Contains("Exception:", StringComparison.OrdinalIgnoreCase)
             || text.Contains("System.", StringComparison.Ordinal)
             || text.Contains("رُفِضَت الحُمولَة", StringComparison.Ordinal)
@@ -56,6 +71,13 @@ public static partial class AgentErrorPresentation
             || text.Contains("لا يوجَد مِفتاح", StringComparison.Ordinal)
             || text.Contains("فَشِلَ نِداءُ النَموذَج", StringComparison.Ordinal))
             return fallback;
-        return text;
+        return trimmed;
     }
+
+    [GeneratedRegex(@"^[a-z][a-z0-9_]{2,40}:\s*")]
+    private static partial Regex CodePrefixPattern();
+
+    private static bool LooksLikeRawJson(string text)
+        => (text.StartsWith('{') && text.EndsWith('}'))
+           || (text.StartsWith('[') && text.EndsWith(']'));
 }

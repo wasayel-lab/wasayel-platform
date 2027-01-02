@@ -36,6 +36,7 @@ public sealed class AgentToolCall
     public string Id { get; set; } = "";
     public string Name { get; set; } = "";
     public string InputJson { get; set; } = "";
+    public string Summary { get; set; } = "";
     public string Status { get; set; } = "pending"; // pending | applied | rejected | error
     public string? Result { get; set; }
 }
@@ -119,9 +120,26 @@ public sealed class AgentService
         {
             if (turn.Role == "assistant" && AgentErrorPresentation.IsDiagnostic(turn.Text))
                 turn.Text = AgentErrorPresentation.Generic;
-            if (turn.Tool is { Result: not null } tool)
-                tool.Result = AgentErrorPresentation.Clean(tool.Result, AgentErrorPresentation.ToolFailed);
+            if (turn.Tool is { } tool)
+            {
+                tool.Summary = AgentToolSummary.Describe(tool.Name, tool.InputJson);
+                if (tool.Result is not null)
+                    tool.Result = AgentErrorPresentation.Clean(tool.Result, AgentErrorPresentation.ToolFailed);
+            }
         }
+    }
+
+    public static AgentSession ForMobileClient(AgentSession session)
+    {
+        RedactForClient(session);
+        foreach (var turn in session.Turns)
+        {
+            if (turn.Tool is not { } tool) continue;
+            if (string.IsNullOrEmpty(tool.Summary))
+                tool.Summary = AgentToolSummary.Describe(tool.Name, tool.InputJson);
+            tool.InputJson = tool.Summary;
+        }
+        return session;
     }
 
     public async Task ResetAsync(string? scopeId = null, CancellationToken ct = default)
@@ -163,7 +181,7 @@ public sealed class AgentService
         var session = await sess.LoadAsync<AgentSession>(id, ct)
                       ?? new AgentSession { Id = id };
         session.Turns.Add(new AgentTurn { Role = "user", Text = userMessage });
-        await CallBackendAsync(session, ct);
+        await CallBackendAsync(session, chargeMessage: true, followingTool: false, ct);
         session.UpdatedAt = DateTime.UtcNow;
         sess.Store(session);
         await sess.SaveChangesAsync(ct);
@@ -177,7 +195,9 @@ public sealed class AgentService
         await using var sess = _store.LightweightSession(AdminTenant);
         var session = await sess.LoadAsync<AgentSession>(SessionIdFor(scopeId), ct);
         if (session is null) return new AgentSession { Id = SessionIdFor(scopeId) };
-        await CallBackendAsync(session, ct);
+        var lastTool = session.Turns.LastOrDefault(t => t.Tool is not null)?.Tool;
+        var chargeMessage = !string.Equals(lastTool?.Status, "applied", StringComparison.Ordinal);
+        await CallBackendAsync(session, chargeMessage, followingTool: true, ct);
         session.UpdatedAt = DateTime.UtcNow;
         sess.Store(session);
         await sess.SaveChangesAsync(ct);
@@ -201,7 +221,8 @@ public sealed class AgentService
     }
 
     // ───────────────────────── نِداء الـ Backend ─────────────────────
-    private async Task CallBackendAsync(AgentSession session, CancellationToken ct)
+    private async Task CallBackendAsync(
+        AgentSession session, bool chargeMessage, bool followingTool, CancellationToken ct)
     {
         if (!Enabled) return;   // ‏W13-1·٦ — لا نِداءَ نَموذَجٍ والمِفتاحُ مُطفَأ، أَيّاً كانَ المُنادي.
         var ownerId = UserIdFromSessionId(session.Id);
@@ -212,7 +233,9 @@ public sealed class AgentService
             session.Turns.Add(new AgentTurn
             {
                 Role = "assistant",
-                Text = AgentErrorPresentation.ModelUnavailable
+                Text = followingTool && LastToolApplied(session)
+                    ? AgentErrorPresentation.AfterAppliedTool
+                    : AgentErrorPresentation.ModelUnavailable
             });
             return;
         }
@@ -226,17 +249,25 @@ public sealed class AgentService
             }
             else
             {
-                var reservation = await new Services.Incubator.StudioTierService(_store)
-                    .ReserveAgentAsync(uid, Services.Incubator.AgentBudgetMeter.Messages, ct);
-                budgetLimits = reservation.Limits;
-                if (!reservation.Allowed)
+                var tierService = new Services.Incubator.StudioTierService(_store);
+                if (chargeMessage)
                 {
-                    session.Turns.Add(new AgentTurn
+                    var reservation = await tierService
+                        .ReserveAgentAsync(uid, Services.Incubator.AgentBudgetMeter.Messages, ct);
+                    budgetLimits = reservation.Limits;
+                    if (!reservation.Allowed)
                     {
-                        Role = "assistant",
-                        Text = Services.Incubator.AgentBudgetPolicy.RefusalText(reservation.Refusal!)
-                    });
-                    return;
+                        session.Turns.Add(new AgentTurn
+                        {
+                            Role = "assistant",
+                            Text = Services.Incubator.AgentBudgetPolicy.RefusalText(reservation.Refusal!)
+                        });
+                        return;
+                    }
+                }
+                else
+                {
+                    budgetLimits = await tierService.AgentLimitsAsync(uid, ct);
                 }
             }
         }
@@ -298,7 +329,9 @@ public sealed class AgentService
             session.Turns.Add(new AgentTurn
             {
                 Role = "assistant",
-                Text = AgentErrorPresentation.ReasonFor(resp?.Error)
+                Text = followingTool && LastToolApplied(session)
+                    ? AgentErrorPresentation.AfterAppliedTool
+                    : AgentErrorPresentation.ReasonFor(resp?.Error)
             });
             session.Turns = Services.Incubator.AgentBudgetPolicy.CompactTurns(
                 session.Turns, budgetLimits.HistoryTurns, budgetLimits.HistoryChars);
@@ -312,7 +345,9 @@ public sealed class AgentService
             session.Turns.Add(new AgentTurn
             {
                 Role = "assistant",
-                Text = AgentErrorPresentation.MalformedToolCall
+                Text = followingTool && LastToolApplied(session)
+                    ? AgentErrorPresentation.AfterAppliedTool
+                    : AgentErrorPresentation.MalformedToolCall
             });
             session.Turns = Services.Incubator.AgentBudgetPolicy.CompactTurns(
                 session.Turns, budgetLimits.HistoryTurns, budgetLimits.HistoryChars);
@@ -335,6 +370,11 @@ public sealed class AgentService
         session.Turns = Services.Incubator.AgentBudgetPolicy.CompactTurns(
             session.Turns, budgetLimits.HistoryTurns, budgetLimits.HistoryChars);
     }
+
+    private static bool LastToolApplied(AgentSession session)
+        => string.Equals(
+            session.Turns.LastOrDefault(t => t.Tool is not null)?.Tool?.Status,
+            "applied", StringComparison.Ordinal);
 
     private static string? TryReadTenantSlug(string inputJson)
     {
@@ -379,9 +419,46 @@ public sealed class AgentService
             ? null
             : await _roles.ForAsync(TryReadTenantSlug(resp.ToolCall.InputJson), ct);
         var validation = AgentToolValidator.Validate(resp.ToolCall.Name, resp.ToolCall.InputJson, roleSet);
-        if (validation.IsValid) return null;
-        return resp.ToolCall.Name + ": " + string.Join(" | ", validation.Errors);
+        if (!validation.IsValid)
+            return resp.ToolCall.Name + ": " + string.Join(" | ", validation.Errors);
+        var semantic = SemanticToolRetryReason(resp.ToolCall.Name, resp.ToolCall.InputJson);
+        return semantic is null ? null : resp.ToolCall.Name + ": " + semantic;
     }
+
+    private static string? SemanticToolRetryReason(string toolName, string inputJson)
+    {
+        if (toolName is not ("create_tenant" or "set_categories")) return null;
+        try
+        {
+            using var doc = JsonDocument.Parse(inputJson);
+            var root = doc.RootElement;
+            if (root.ValueKind != JsonValueKind.Object) return "categories_empty";
+            if (!root.TryGetProperty("categories", out var arr)
+                || arr.ValueKind != JsonValueKind.Array
+                || arr.GetArrayLength() == 0)
+                return "categories_empty";
+            foreach (var c in arr.EnumerateArray())
+            {
+                if (c.ValueKind != JsonValueKind.Object) return "categories_empty";
+                var cslug = JsonString(c, "slug").Trim();
+                var clabel = JsonString(c, "label").Trim();
+                if (string.IsNullOrEmpty(cslug) || string.IsNullOrEmpty(clabel))
+                    return "categories_empty";
+                var kind = JsonString(c, "kind").Trim().ToLowerInvariant();
+                if (!Patterns.CategoryKinds.IsKnown(kind))
+                    return "categories_kind_invalid";
+            }
+            return null;
+        }
+        catch
+        {
+            return "categories_empty";
+        }
+    }
+
+    private static string JsonString(JsonElement e, string key)
+        => e.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.String
+            ? v.GetString() ?? "" : "";
 
     private static string BuildToolRetryInstruction(AgentBackendResponse? resp, string reason)
     {
@@ -392,6 +469,21 @@ public sealed class AgentService
             && (reason.Contains("create_tenant", StringComparison.Ordinal)
                 || (resp?.Error ?? "").Contains("create_tenant", StringComparison.Ordinal)))
             tool = "create_tenant";
+        var allowedKinds = string.Join("، ", Patterns.CategoryKinds.All.Select(k => k.Length == 0 ? "فارغ" : k));
+        if (reason.Contains("categories_empty", StringComparison.Ordinal)
+            || reason.Contains("categories_kind_invalid", StringComparison.Ordinal)
+            || reason.Contains("category_kind_unknown", StringComparison.Ordinal))
+        {
+            if (tool == "set_categories")
+                return "أعد نداء أداة set_categories الآن بحمولة كاملة تضم slug وcategories غير فارغة فيها فئة واحدة على الأقل، "
+                     + "ولكل فئة slug وlabel وkind. قيم kind المسموحة حصراً هي: " + allowedKinds
+                     + "؛ لا تستعمل commerce ولا أي قيمة خارج هذه القائمة أبداً.";
+            return "أعد نداء أداة create_tenant الآن بحمولة كاملة تضم الحقول الخمسة جميعاً: "
+                 + "slug (لاتيني صغير فقط a-z0-9_- مثل abha-clothing ولا يقبل العربية أبداً)، name، color (hex مثل #1d4ed8)، "
+                 + "channel (phone أو nafath أو email)، وcategories غير فارغة فيها فئة واحدة على الأقل، "
+                 + "ولكل فئة slug وlabel وkind من هذه القيم حصراً: " + allowedKinds
+                 + "؛ لا تستعمل commerce ولا أي قيمة خارج القائمة. لا تسأل عن هذه القيم؛ استنتجها من طلب صاحب المتجر وأكمله الآن.";
+        }
         if (tool == "create_tenant")
             return "أعد نداء أداة create_tenant الآن بحمولة كاملة تضم الحقول الخمسة جميعاً: "
                  + "slug (لاتيني صغير فقط a-z0-9_- مثل abha-clothing ولا يقبل العربية أبداً)، name، color (hex مثل #1d4ed8)، "

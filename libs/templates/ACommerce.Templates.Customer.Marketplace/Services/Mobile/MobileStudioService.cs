@@ -266,7 +266,12 @@ public sealed class MobileStudioService
         if (text.Length == 0) return Invalid("message_required");
         var scope = ScopeOf(session.UserId);
         var sessionState = await _agent.AskAsync(text, scope, ct);
-        return ApiOutcome.Ok(new { ok = true, available = true, session = sessionState });
+        return ApiOutcome.Ok(new
+        {
+            ok = true,
+            available = true,
+            session = AgentService.ForMobileClient(sessionState),
+        });
     }
 
     public async Task<ApiOutcome> AgentApplyAsync(
@@ -295,7 +300,7 @@ public sealed class MobileStudioService
             ok = true,
             applied = ok,
             message = displayMessage,
-            session = next,
+            session = AgentService.ForMobileClient(next),
         });
     }
 
@@ -315,7 +320,12 @@ public sealed class MobileStudioService
             return Invalid("tool_not_pending");
         await _agent.UpdateToolStatusAsync(toolId, "rejected", null, scope, ct);
         var next = await _agent.ContinueAfterToolAsync(scope, ct);
-        return ApiOutcome.Ok(new { ok = true, rejected = true, session = next });
+        return ApiOutcome.Ok(new
+        {
+            ok = true,
+            rejected = true,
+            session = AgentService.ForMobileClient(next),
+        });
     }
 
     public async Task<ApiOutcome> AgentResetAsync(
@@ -327,7 +337,7 @@ public sealed class MobileStudioService
         var scope = ScopeOf(session.UserId);
         await _agent.ResetAsync(scope, ct);
         var next = await _agent.LoadSessionAsync(scope, ct);
-        return ApiOutcome.Ok(new { ok = true, session = next });
+        return ApiOutcome.Ok(new { ok = true, session = AgentService.ForMobileClient(next) });
     }
 
     public async Task<ApiOutcome> VerifyPlayAsync(

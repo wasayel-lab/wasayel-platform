@@ -10,7 +10,7 @@ public sealed class MobileStudioQueries
     private readonly TenantDirectory _tenants;
     private readonly StudioQueries _studio;
     private readonly StudioTierService _tiers;
-    private readonly AgentService _agent;
+    private readonly AgentService Agent;
     private readonly StudioAgentSwitch _switch;
     private readonly GooglePlayBillingOptions _play;
 
@@ -25,7 +25,7 @@ public sealed class MobileStudioQueries
         _tenants = tenants;
         _studio = studio;
         _tiers = tiers;
-        _agent = agent;
+        Agent = agent;
         _switch = agentSwitch;
         _play = play;
     }
@@ -138,7 +138,7 @@ public sealed class MobileStudioQueries
     public async Task<object> AgentSessionAsync(Guid userId, CancellationToken ct = default)
     {
         var scope = "studio-" + userId.ToString("N");
-        var session = await _agent.LoadSessionAsync(scope, ct);
+        var session = AgentService.ForMobileClient(await Agent.LoadSessionAsync(scope, ct));
         var reason = AgentReason();
         return new
         {
@@ -151,7 +151,8 @@ public sealed class MobileStudioQueries
     public string? AgentReason()
     {
         if (!_switch.Enabled) return "agent_disabled";
-        if (!StudioAgentDoor.Opens(_agent.IsConfigured, studioSignedIn: true))
+        var studioSignedIn = true;
+        if (!StudioAgentDoor.Opens(Agent.IsConfigured, studioSignedIn))
             return "agent_not_configured";
         return null;
     }
